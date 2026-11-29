@@ -126,48 +126,62 @@
             $reportesConFechas = $livewire->getReportesIdsConFechas($reportesSeccion);
             $mostrarControlesFecha = count($reportesConFechas) > 0;
             $usaFechasInicial = $activoId !== null && in_array($activoId, $reportesConFechas, true);
+            $infoSeccion = $pestanasNivel1[$seccionActiva] ?? [
+                'emoji' => '📊',
+                'label_short' => ucfirst($seccionActiva),
+            ];
+            $coloresSeccion = $livewire->getColoresSeccion($seccionActiva);
         @endphp
 
         <div wire:key="sigem-seccion-panel-{{ $seccionActiva }}"
              x-data="{ openId: @js($activoId), reportesConFechas: @js($reportesConFechas) }">
-            {{-- Barra de Filtros contextuales --}}
-            <x-reportes.filtros
-                :livewire="$livewire"
-                :deptosFiltros="$deptosFiltros"
-                :mostrarControlesFecha="$mostrarControlesFecha"
-                :usaFechasInicial="$usaFechasInicial"
-            />
-
             @if ($reportesSeccion->isNotEmpty() && $repActivo)
-                {{-- NIVEL 2: Pestañas horizontales de los reportes de esta sección --}}
-                <div class="sigem-subtabs-bar sigem-level2-tabs"
-                     role="tablist"
-                     aria-label="Reportes de {{ $pestanasNivel1[$seccionActiva]['label_short'] ?? $seccionActiva }}"
-                     wire:key="sigem-level2-tabs-{{ $seccionActiva }}">
-                    @foreach ($reportesSeccion as $repTab)
-                        @php
-                            $tabId = $repTab['id'];
-                            $esTabActivo = $tabId === $activoId;
-                            $tabTituloUi = $repTab['titulo_ui'] ?? $repTab['titulo'];
-                            $tabTituloLegacy = $repTab['titulo'] ?? $tabTituloUi;
-                            $tabConteo = count($repTab['rows'] ?? []);
-                        @endphp
-                        <button type="button"
-                                role="tab"
-                                aria-selected="{{ $esTabActivo ? 'true' : 'false' }}"
-                                wire:key="sigem-level2-tab-{{ $tabId }}"
-                                wire:click="cambiarReporteActivo('{{ $tabId }}')"
-                                @click="openId = '{{ $tabId }}'"
-                                title="{{ $tabTituloUi }} ({{ $tabConteo }})"
-                                class="sigem-subtab-btn sigem-level2-btn {{ $esTabActivo ? 'is-active' : '' }}">
-                            <span>{{ $repTab['emoji'] }} {{ $tabTituloUi }}</span>
-                            @if ($tabTituloLegacy !== $tabTituloUi)
-                                <span class="sr-only">{{ $tabTituloLegacy }}</span>
-                            @endif
-                            <span class="sigem-subtab-count">({{ $tabConteo }})</span>
-                        </button>
-                    @endforeach
+                {{-- NIVEL 2 ANTES DE FILTROS: Breadcrumb + sub-pestañas horizontales con color pastel de la sección --}}
+                <div class="sigem-level2-bar sigem-section-{{ $seccionActiva }}"
+                     style="--sigem-section-bg: {{ $coloresSeccion['bg'] }}; --sigem-section-color: {{ $coloresSeccion['color'] }};"
+                     wire:key="sigem-level2-bar-{{ $seccionActiva }}">
+                    <div class="sigem-level2-breadcrumb" aria-label="Sección activa: {{ $infoSeccion['label_short'] }}">
+                        <span>{{ $infoSeccion['emoji'] }}</span>
+                        <span>{{ $infoSeccion['label_short'] }}</span>
+                    </div>
+
+                    <div class="sigem-subtabs-bar sigem-level2-tabs"
+                         role="tablist"
+                         aria-label="Reportes de {{ $infoSeccion['label_short'] }}"
+                         wire:key="sigem-level2-tabs-{{ $seccionActiva }}">
+                        @foreach ($reportesSeccion as $repTab)
+                            @php
+                                $tabId = $repTab['id'];
+                                $esTabActivo = $tabId === $activoId;
+                                $tabTituloUi = $repTab['titulo_ui'] ?? $repTab['titulo'];
+                                $tabTituloLegacy = $repTab['titulo'] ?? $tabTituloUi;
+                                $tabConteo = count($repTab['rows'] ?? []);
+                            @endphp
+                            <button type="button"
+                                    role="tab"
+                                    aria-selected="{{ $esTabActivo ? 'true' : 'false' }}"
+                                    wire:key="sigem-level2-tab-{{ $tabId }}"
+                                    wire:click="cambiarReporteActivo('{{ $tabId }}')"
+                                    @click="openId = '{{ $tabId }}'"
+                                    title="{{ $tabTituloUi }} ({{ $tabConteo }})"
+                                    class="sigem-subtab-btn sigem-level2-btn {{ $esTabActivo ? 'is-active' : '' }}">
+                                <span>{{ $repTab['emoji'] }} {{ $tabTituloUi }}</span>
+                                @if ($tabTituloLegacy !== $tabTituloUi)
+                                    <span class="sr-only">{{ $tabTituloLegacy }}</span>
+                                @endif
+                                <span class="sigem-subtab-count">({{ $tabConteo }})</span>
+                            </button>
+                        @endforeach
+                    </div>
                 </div>
+
+                {{-- Barra de Filtros contextuales DESPUÉS del sub-menú Nivel 2 --}}
+                <x-reportes.filtros
+                    :livewire="$livewire"
+                    :deptosFiltros="$deptosFiltros"
+                    :mostrarControlesFecha="$mostrarControlesFecha"
+                    :usaFechasInicial="$usaFechasInicial"
+                />
 
                 {{-- Panel único del reporte activo (sin acordeón vertical) --}}
                 <div wire:key="sigem-level2-active-{{ $seccionActiva }}-{{ $repActivo['id'] }}">
@@ -186,6 +200,14 @@
                     @endif
                 </div>
             @else
+                {{-- Barra de Filtros contextuales --}}
+                <x-reportes.filtros
+                    :livewire="$livewire"
+                    :deptosFiltros="$deptosFiltros"
+                    :mostrarControlesFecha="$mostrarControlesFecha"
+                    :usaFechasInicial="$usaFechasInicial"
+                />
+
                 <div style="padding: 24px; text-align: center; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; color: #64748b; margin-bottom: 32px;">
                     No hay reportes disponibles para esta sección.
                 </div>

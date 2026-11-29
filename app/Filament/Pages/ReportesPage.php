@@ -311,13 +311,43 @@ class ReportesPage extends Page
     }
 
     /**
+     * Paleta de colores pastel (fondo y borde inferior) para la barra de jerarquía Nivel 2 por sección.
+     *
+     * @return array<string, array{bg: string, color: string}>
+     */
+    public static function getColoresSecciones(): array
+    {
+        return [
+            'principales' => ['bg' => '#eff6ff', 'color' => '#3b82f6'],
+            'formatos' => ['bg' => '#fdf2f8', 'color' => '#ec4899'],
+            'inventario' => ['bg' => '#eff6ff', 'color' => '#3b82f6'],
+            'estadisticas' => ['bg' => '#f0f9ff', 'color' => '#0ea5e9'],
+            'mantenimiento' => ['bg' => '#fff7ed', 'color' => '#f97316'],
+            'rentas' => ['bg' => '#fefce8', 'color' => '#eab308'],
+            'historico' => ['bg' => '#f5f3ff', 'color' => '#8b5cf6'],
+            'graficas' => ['bg' => '#f0fdf4', 'color' => '#22c55e'],
+        ];
+    }
+
+    /**
+     * Retorna el par fondo/borde de color para una sección específica.
+     *
+     * @return array{bg: string, color: string}
+     */
+    public function getColoresSeccion(string $seccion): array
+    {
+        return self::getColoresSecciones()[$seccion] ?? ['bg' => '#eff6ff', 'color' => '#3b82f6'];
+    }
+
+    /**
      * Retorna las 8 pestañas principales de Nivel 1 (sin contenedor "Nuevos Reportes").
      *
-     * @return array<string, array{emoji: string, label_short: string, label_desc: string, label: string, count: int}>
+     * @return array<string, array{emoji: string, label_short: string, label_desc: string, label: string, count: int, bg: string, color: string}>
      */
     public function getPestanasPrincipalesUi(): array
     {
         $secciones = $this->getSubpestanasUi();
+        $colores = self::getColoresSecciones();
 
         $tabs = [
             'principales' => [
@@ -326,6 +356,8 @@ class ReportesPage extends Page
                 'label_desc' => '6 Reportes Principales del Inventario',
                 'label' => '📋 Reportes Principales',
                 'count' => count($this->getReportes()),
+                'bg' => $colores['principales']['bg'],
+                'color' => $colores['principales']['color'],
             ],
             'formatos' => [
                 'emoji' => '📄',
@@ -333,11 +365,14 @@ class ReportesPage extends Page
                 'label_desc' => '5 Formatos Institucionales Oficiales en PDF',
                 'label' => '📄 Formatos PDF',
                 'count' => 5,
+                'bg' => $colores['formatos']['bg'],
+                'color' => $colores['formatos']['color'],
             ],
         ];
 
         foreach ($secciones as $clave => $info) {
-            $tabs[$clave] = $info;
+            $paleta = $colores[$clave] ?? ['bg' => '#eff6ff', 'color' => '#3b82f6'];
+            $tabs[$clave] = array_merge($info, $paleta);
         }
 
         return $tabs;

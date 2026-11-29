@@ -151,7 +151,66 @@ class Reestructuracion8PestanasReportesTest extends TestCase
         // CSS responsive móvil (scroll horizontal en nivel 1 y nivel 2)
         $css = file_get_contents(public_path('css/sigem-reportes.css'));
         $this->assertIsString($css);
+        $this->assertStringContainsString('.sigem-level2-bar', $css);
+        $this->assertStringContainsString('.sigem-level2-breadcrumb', $css);
+        $this->assertStringContainsString("content: '›';", $css);
         $this->assertStringContainsString('.sigem-level2-tabs', $css);
         $this->assertStringContainsString('overflow-x: auto;', $css);
+    }
+
+    public function test_submenu_nivel_2_aparece_antes_de_filtros_con_breadcrumb_y_colores_por_seccion(): void
+    {
+        $this->actingAs($this->admin);
+
+        // Paleta exacta de los 8 módulos
+        $paletaEsperada = [
+            'principales' => ['#eff6ff', '#3b82f6'],
+            'formatos' => ['#fdf2f8', '#ec4899'],
+            'inventario' => ['#eff6ff', '#3b82f6'],
+            'estadisticas' => ['#f0f9ff', '#0ea5e9'],
+            'mantenimiento' => ['#fff7ed', '#f97316'],
+            'rentas' => ['#fefce8', '#eab308'],
+            'historico' => ['#f5f3ff', '#8b5cf6'],
+            'graficas' => ['#f0fdf4', '#22c55e'],
+        ];
+
+        $page = new ReportesPage();
+        foreach ($paletaEsperada as $seccion => [$bg, $color]) {
+            $colores = $page->getColoresSeccion($seccion);
+            $this->assertSame($bg, $colores['bg'], "Fondo incorrecto para {$seccion}");
+            $this->assertSame($color, $colores['color'], "Color borde incorrecto para {$seccion}");
+        }
+
+        // En las 6 secciones con filtros: .sigem-level2-bar + breadcrumb ANTES de .sigem-filter-toolbar
+        $seccionesConFiltros = [
+            'inventario' => 'Inventario',
+            'estadisticas' => 'Estadísticas',
+            'mantenimiento' => 'Mantenimiento',
+            'rentas' => 'Rentas',
+            'historico' => 'Histórico',
+            'graficas' => 'Gráficas',
+        ];
+
+        foreach ($seccionesConFiltros as $seccion => $nombreBreadcrumb) {
+            $html = Livewire::test(ReportesPage::class)
+                ->call('cambiarPestanaPrincipal', $seccion)
+                ->html();
+
+            [$bg, $color] = $paletaEsperada[$seccion];
+
+            $posBar = strpos($html, 'sigem-level2-bar');
+            $posBreadcrumb = strpos($html, 'sigem-level2-breadcrumb');
+            $posFiltros = strpos($html, 'sigem-filter-toolbar');
+
+            $this->assertNotFalse($posBar, "Debe existir .sigem-level2-bar en {$seccion}");
+            $this->assertNotFalse($posBreadcrumb, "Debe existir .sigem-level2-breadcrumb en {$seccion}");
+            $this->assertNotFalse($posFiltros, "Debe existir .sigem-filter-toolbar en {$seccion}");
+            $this->assertTrue($posBar < $posFiltros, "El sub-menú nivel 2 debe renderizarse ANTES de los filtros en {$seccion}");
+            $this->assertTrue($posBreadcrumb < $posFiltros, "El breadcrumb debe renderizarse ANTES de los filtros en {$seccion}");
+
+            $this->assertStringContainsString("--sigem-section-bg: {$bg};", $html);
+            $this->assertStringContainsString("--sigem-section-color: {$color};", $html);
+            $this->assertStringContainsString("aria-label=\"Sección activa: {$nombreBreadcrumb}\"", $html);
+        }
     }
 }

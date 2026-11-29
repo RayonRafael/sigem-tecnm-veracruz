@@ -33,27 +33,38 @@
         </div>
     </div>
 
-    {{-- Pestañas horizontales de los 6 Reportes Principales (mismo estilo que Nuevos Reportes) --}}
+    {{-- Pestañas horizontales de los 6 Reportes Principales con indicador de jerarquía visual --}}
     @if ($listaColeccion->isNotEmpty() && $repActivo)
-        <div class="sigem-subtabs-bar sigem-principales-tabs" role="tablist" aria-label="Reportes Principales">
-            @foreach ($listaColeccion as $rep)
-                @php
-                    $repId = $rep['id'];
-                    $esActiva = $repId === $activoId;
-                    $datosTab = $datosReportes[$repId] ?? ['rows' => []];
-                    $conteoTab = count($datosTab['rows'] ?? []);
-                    $tituloTab = $datosTab['titulo_ui'] ?? ($rep['titulo_ui'] ?? $rep['titulo']);
-                @endphp
-                <button type="button"
-                        role="tab"
-                        aria-selected="{{ $esActiva ? 'true' : 'false' }}"
-                        wire:key="sigem-principal-tab-{{ $repId }}"
-                        wire:click="cambiarReportePrincipal('{{ $repId }}')"
-                        class="sigem-subtab-btn {{ $esActiva ? 'is-active' : '' }}">
-                    <span>{{ $rep['emoji'] }} {{ $tituloTab }}</span>
-                    <span class="sigem-subtab-count">({{ $conteoTab }})</span>
-                </button>
-            @endforeach
+        @php
+            $coloresPrincipales = $livewire->getColoresSeccion('principales');
+        @endphp
+        <div class="sigem-level2-bar sigem-section-principales"
+             style="--sigem-section-bg: {{ $coloresPrincipales['bg'] }}; --sigem-section-color: {{ $coloresPrincipales['color'] }};">
+            <div class="sigem-level2-breadcrumb" aria-label="Sección activa: Principales">
+                <span>📋</span>
+                <span>Principales</span>
+            </div>
+
+            <div class="sigem-subtabs-bar sigem-level2-tabs sigem-principales-tabs" role="tablist" aria-label="Reportes Principales">
+                @foreach ($listaColeccion as $rep)
+                    @php
+                        $repId = $rep['id'];
+                        $esActiva = $repId === $activoId;
+                        $datosTab = $datosReportes[$repId] ?? ['rows' => []];
+                        $conteoTab = count($datosTab['rows'] ?? []);
+                        $tituloTab = $datosTab['titulo_ui'] ?? ($rep['titulo_ui'] ?? $rep['titulo']);
+                    @endphp
+                    <button type="button"
+                            role="tab"
+                            aria-selected="{{ $esActiva ? 'true' : 'false' }}"
+                            wire:key="sigem-principal-tab-{{ $repId }}"
+                            wire:click="cambiarReportePrincipal('{{ $repId }}')"
+                            class="sigem-subtab-btn sigem-level2-btn {{ $esActiva ? 'is-active' : '' }}">
+                        <span>{{ $rep['emoji'] }} {{ $tituloTab }}</span>
+                        <span class="sigem-subtab-count">({{ $conteoTab }})</span>
+                    </button>
+                @endforeach
+            </div>
         </div>
 
         {{-- Contenido de la pestaña activa (solo 1 reporte visible a la vez) --}}
