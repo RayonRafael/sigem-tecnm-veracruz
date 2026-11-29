@@ -439,7 +439,8 @@ class AdminResourceTest extends TestCase
 
         \Livewire\Livewire::actingAs($user)
             ->test(ReportesPage::class)
-            ->assertSee('Equipos por área')
+            ->call('cambiarReportePrincipal', 'equipos_area')
+            ->assertSee('Distribución por área')
             ->assertSee('Laboratorio Redes Test')
             ->assertSee('Depto Sistemas Test');
     }

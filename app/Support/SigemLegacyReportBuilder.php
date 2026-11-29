@@ -17,35 +17,41 @@ use Spatie\Activitylog\Models\Activity;
 class SigemLegacyReportBuilder
 {
     /**
-     * Metadata visual (título UI y descripción corta) de los 6 Reportes Principales.
+     * Metadata visual (título UI descriptivo, emoji y descripción corta) de los 6 Reportes Principales.
      *
-     * @return array<string, array{titulo_ui: string, descripcion_corta: string}>
+     * @return array<string, array{titulo_ui: string, emoji: string, descripcion_corta: string}>
      */
     public static function getMetadataPrincipales(): array
     {
         return [
             'inventario_categoria' => [
                 'titulo_ui' => 'Inventario por categoría',
+                'emoji' => '📦',
                 'descripcion_corta' => 'Concentrado de equipos agrupados por categoría (CPU, Monitores, RAM, etc.)',
             ],
             'equipos_area' => [
-                'titulo_ui' => 'Equipos por área',
+                'titulo_ui' => 'Distribución por área',
+                'emoji' => '🏢',
                 'descripcion_corta' => 'Distribución física de activos por área y estatus de operación',
             ],
             'equipos_mantenimiento' => [
                 'titulo_ui' => 'Equipos en mantenimiento',
+                'emoji' => '🔧',
                 'descripcion_corta' => 'Equipos actualmente en proceso de reparación o revisión técnica',
             ],
             'equipos_baja_danados' => [
-                'titulo_ui' => 'Equipos con solicitud de baja',
+                'titulo_ui' => 'Solicitudes de baja',
+                'emoji' => '⚠️',
                 'descripcion_corta' => 'Equipos con solicitud de baja pendiente de autorización',
             ],
             'solicitudes_tipo_estado' => [
                 'titulo_ui' => 'Solicitudes de material',
+                'emoji' => '📋',
                 'descripcion_corta' => 'Solicitudes de material y autorizaciones de mantenimiento del Centro',
             ],
             'movimientos_recientes' => [
-                'titulo_ui' => 'Movimientos SS',
+                'titulo_ui' => 'Movimientos Servicio Social',
+                'emoji' => '📊',
                 'descripcion_corta' => 'Registro de movimientos realizados por Servicio Social (cambios de área, asignaciones, etc.)',
             ],
         ];

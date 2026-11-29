@@ -166,31 +166,55 @@ class FixCatalogosPrincipalesPestanasTest extends TestCase
         $this->assertSame('· 2 categorías · 3 equipos', $repCat['resumen_inline']);
         $this->assertSame('Concentrado de equipos agrupados por categoría (CPU, Monitores, RAM, etc.)', $repCat['descripcion_corta']);
 
-        $html = Livewire::test(ReportesPage::class)
+        $component = Livewire::test(ReportesPage::class)
             ->assertSet('pestanaPrincipal', 'principales')
-            ->html();
+            ->assertSet('reportePrincipalActivo', 'inventario_categoria');
 
-        // Clases visuales reutilizadas de Nuevos Reportes
-        $this->assertStringContainsString('sigem-rep-acc-trigger-rich', $html);
-        $this->assertStringContainsString('sigem-rep-acc-summary', $html);
-        $this->assertStringContainsString('sigem-rep-acc-subdesc', $html);
+        $html = $component->html();
 
-        // Resúmenes inline y descripciones de los 6 Reportes Principales
+        // Barra horizontal de 6 pestañas con nombres descriptivos y badges (sin acordeón vertical)
+        $this->assertStringContainsString('sigem-principales-tabs', $html);
+        $this->assertStringContainsString('sigem-subtab-btn', $html);
+        $this->assertStringContainsString('sigem-principal-panel', $html);
+        $this->assertStringNotContainsString('sigem-rep-accordion', $html);
+
+        // Los 6 nombres descriptivos + badges en las pestañas
+        $this->assertStringContainsString('📦 Inventario por categoría', $html);
+        $this->assertStringContainsString('🏢 Distribución por área', $html);
+        $this->assertStringContainsString('🔧 Equipos en mantenimiento', $html);
+        $this->assertStringContainsString('⚠️ Solicitudes de baja', $html);
+        $this->assertStringContainsString('📋 Solicitudes de material', $html);
+        $this->assertStringContainsString('📊 Movimientos Servicio Social', $html);
+        $this->assertStringContainsString('(2)', $html);
+        $this->assertStringContainsString('(1)', $html);
+
+        // Pestaña inicial (Inventario por categoría): título + resumen inline + descripción + controles + tabla
         $this->assertStringContainsString('· 2 categorías · 3 equipos', $html);
         $this->assertStringContainsString('Concentrado de equipos agrupados por categoría (CPU, Monitores, RAM, etc.)', $html);
+        // Solo 1 reporte visible a la vez
+        $this->assertStringNotContainsString('Distribución física de activos por área y estatus de operación', $html);
 
-        $this->assertStringContainsString('· 1 áreas · 3 equipos', $html);
-        $this->assertStringContainsString('Distribución física de activos por área y estatus de operación', $html);
+        // Verificar cambio a cada una de las demás 5 pestañas horizontales
+        $verificaciones = [
+            'equipos_area' => ['· 1 áreas · 3 equipos', 'Distribución física de activos por área y estatus de operación'],
+            'equipos_mantenimiento' => ['· 0 equipos', 'Equipos actualmente en proceso de reparación o revisión técnica'],
+            'equipos_baja_danados' => ['· 0 equipos', 'Equipos con solicitud de baja pendiente de autorización'],
+            'solicitudes_tipo_estado' => ['· 0 solicitudes', 'Solicitudes de material y autorizaciones de mantenimiento del Centro'],
+            'movimientos_recientes' => ['movimientos', 'Registro de movimientos realizados por Servicio Social (cambios de área, asignaciones, etc.)'],
+        ];
 
-        $this->assertStringContainsString('· 0 equipos', $html);
-        $this->assertStringContainsString('Equipos actualmente en proceso de reparación o revisión técnica', $html);
-        $this->assertStringContainsString('Equipos con solicitud de baja pendiente de autorización', $html);
+        foreach ($verificaciones as $repId => [$resumenEsperado, $descEsperada]) {
+            $htmlTab = $component
+                ->call('cambiarReportePrincipal', $repId)
+                ->assertSet('reportePrincipalActivo', $repId)
+                ->html();
 
-        $this->assertStringContainsString('· 0 solicitudes', $html);
-        $this->assertStringContainsString('Solicitudes de material y autorizaciones de mantenimiento del Centro', $html);
-
-        $this->assertStringContainsString('movimientos', $html);
-        $this->assertStringContainsString('Registro de movimientos realizados por Servicio Social (cambios de área, asignaciones, etc.)', $html);
+            $this->assertStringContainsString($resumenEsperado, $htmlTab);
+            $this->assertStringContainsString($descEsperada, $htmlTab);
+            $this->assertStringContainsString('Visible para Servicio Social', $htmlTab);
+            $this->assertStringContainsString('↓ Excel', $htmlTab);
+            $this->assertStringContainsString('↓ CSV', $htmlTab);
+        }
     }
 
     public function test_subpestanas_nuevos_reportes_tienen_graficas_al_final_inventario_inicial_y_deeplink_activo(): void

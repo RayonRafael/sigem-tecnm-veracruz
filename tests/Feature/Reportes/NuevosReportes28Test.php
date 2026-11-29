@@ -418,23 +418,29 @@ class NuevosReportes28Test extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
 
         $livewire = Livewire::test(ReportesPage::class)
+            ->assertSet('reportePrincipalActivo', 'inventario_categoria')
             ->assertSee('Reportes Principales del Inventario')
-            ->assertSee('sigem-rep-accordion', false)
-            ->assertSee("openId: 'inventario_categoria'", false)
-            ->assertSee('sigem-rep-acc-badge', false)
-            ->assertSee('▼')
-            ->assertSee('▶')
+            ->assertSee('sigem-principales-tabs', false)
+            ->assertSee('sigem-subtab-btn', false)
+            ->assertSee('sigem-principal-panel', false)
             ->assertSee('Inventario por categoría')
-            ->assertSee('Equipos por área')
+            ->assertSee('Distribución por área')
             ->assertSee('Equipos en mantenimiento')
-            ->assertSee('Equipos con solicitud de baja')
+            ->assertSee('Solicitudes de baja')
             ->assertSee('Solicitudes de material')
-            ->assertSee('Movimientos SS')
+            ->assertSee('Movimientos Servicio Social')
             ->assertSee('Visible para Servicio Social')
             ->assertSee('Categoría')
             ->assertSee('↓ Excel')
             ->assertSee('↓ CSV')
             ->assertDontSee('wire:click="verReporte(', false);
+
+        // Cambiar de pestaña horizontal muestra solo el reporte seleccionado
+        $livewire->call('cambiarReportePrincipal', 'equipos_area')
+            ->assertSet('reportePrincipalActivo', 'equipos_area')
+            ->assertSee('Distribución física de activos por área y estatus de operación')
+            ->call('cambiarReportePrincipal', 'inventario_categoria')
+            ->assertSet('reportePrincipalActivo', 'inventario_categoria');
 
         // Toggle visibilidad SS funciona
         $estadoInicial = $livewire->get('visibilidadServicioSocial')['inventario_categoria'] ?? true;
@@ -455,6 +461,8 @@ class NuevosReportes28Test extends TestCase
         }
 
         Livewire::test(ReportesPage::class)
+            ->call('cambiarReportePrincipal', 'movimientos_recientes')
+            ->assertSet('reportePrincipalActivo', 'movimientos_recientes')
             ->assertSee('Mostrando 1–10 de')
             ->assertSee('Página 1 de')
             ->call('cambiarPaginaReportePrincipal', 'movimientos_recientes', 2)

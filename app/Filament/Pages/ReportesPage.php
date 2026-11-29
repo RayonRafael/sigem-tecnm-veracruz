@@ -38,6 +38,8 @@ class ReportesPage extends Page
 
     public string $pestanaPrincipal = 'principales';
 
+    public string $reportePrincipalActivo = 'inventario_categoria';
+
     public string $subpestanaReportes = 'inventario';
 
     /** Opcional: reporte inicial a abrir por deep-link (ej. ?reporte=rent_seguimiento). */
@@ -117,9 +119,21 @@ class ReportesPage extends Page
             ->send();
     }
 
+    public function cambiarReportePrincipal(string $reportId): void
+    {
+        $validos = array_column($this->getReportes(), 'id');
+        if (in_array($reportId, $validos, true)) {
+            $this->reportePrincipalActivo = $reportId;
+        }
+    }
+
     public function cambiarPaginaReportePrincipal(string $reportId, int $pagina): void
     {
         $this->paginasReportesPrincipales[$reportId] = max(1, $pagina);
+        $validos = array_column($this->getReportes(), 'id');
+        if (in_array($reportId, $validos, true)) {
+            $this->reportePrincipalActivo = $reportId;
+        }
     }
 
     public function getPaginaReportePrincipal(string $reportId): int
@@ -229,7 +243,7 @@ class ReportesPage extends Page
             ],
             [
                 'id' => 'movimientos_recientes',
-                'emoji' => '📝',
+                'emoji' => $meta['movimientos_recientes']['emoji'],
                 'titulo' => 'Movimientos SS',
                 'titulo_ui' => $meta['movimientos_recientes']['titulo_ui'],
                 'descripcion_corta' => $meta['movimientos_recientes']['descripcion_corta'],
