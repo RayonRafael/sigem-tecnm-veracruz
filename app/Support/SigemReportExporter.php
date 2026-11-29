@@ -210,6 +210,7 @@ class SigemReportExporter
             'nota_grafica' => $meta['nota_grafica'] ?? null,
             'usa_fechas' => (bool) ($meta['usa_fechas'] ?? false),
             'resumen_inline' => $resumenInline,
+            'empty_state' => self::getEmptyState($reportId),
             'headers' => $headers,
             'rows' => $rows,
             'total' => count($rows),
@@ -228,6 +229,172 @@ class SigemReportExporter
     public static function buildChartConfig(array $meta, array $headers, array $rows): ?array
     {
         return SigemReportChartBuilder::build($meta, $headers, $rows);
+    }
+
+    /**
+     * Retorna el estado vacío amigable (icono, título y descripción) para cada uno de los 29 Nuevos Reportes.
+     *
+     * @return array{icono: string, titulo: string, descripcion: string}
+     */
+    public static function getEmptyState(string $id): array
+    {
+        $canonical = self::$aliasMap[$id] ?? $id;
+        if ($canonical === 'mantenimiento_historial') {
+            $canonical = 'mantenimiento_historial_equipo';
+        }
+
+        return match ($canonical) {
+            'inventario_general' => [
+                'icono' => '📋',
+                'titulo' => 'No hay equipos registrados aún',
+                'descripcion' => 'Registra equipos usando el botón "+ Registrar equipo" para comenzar.',
+            ],
+            'inventario_por_departamento' => [
+                'icono' => '📊',
+                'titulo' => 'Sin datos de departamentos',
+                'descripcion' => 'Asigna equipos a departamentos para ver su distribución.',
+            ],
+            'inventario_por_area' => [
+                'icono' => '🏢',
+                'titulo' => 'No hay equipos asignados a áreas',
+                'descripcion' => 'Asigna equipos a un área desde la sección de Inventario.',
+            ],
+            'inventario_por_tipo' => [
+                'icono' => '🍩',
+                'titulo' => 'Sin equipos clasificados por tipo',
+                'descripcion' => 'Registra equipos con su tipo de material para ver esta distribución.',
+            ],
+            'inventario_por_estado' => [
+                'icono' => '🍩',
+                'titulo' => 'Sin datos de estado operativo',
+                'descripcion' => 'Registra equipos para consultar su distribución por estado actual.',
+            ],
+            'inventario_por_aula' => [
+                'icono' => '📋',
+                'titulo' => 'No hay equipos asignados a aulas',
+                'descripcion' => 'Asigna equipos a un aula desde la sección de Inventario.',
+            ],
+            'estadisticas_antiguos' => [
+                'icono' => '📅',
+                'titulo' => 'No hay equipos para mostrar',
+                'descripcion' => 'Registra equipos para comenzar a ver su antigüedad.',
+            ],
+            'estadisticas_sin_asignar' => [
+                'icono' => '❓',
+                'titulo' => 'Todos los equipos están asignados',
+                'descripcion' => 'No hay equipos pendientes de asignación de área o receptor.',
+            ],
+            'estadisticas_depto_mas_equipos' => [
+                'icono' => '📊',
+                'titulo' => 'Sin datos de departamentos',
+                'descripcion' => 'Asigna equipos a departamentos para ver esta estadística.',
+            ],
+            'estadisticas_mas_movidos' => [
+                'icono' => '📊',
+                'titulo' => 'Sin movimientos registrados',
+                'descripcion' => 'Los equipos aparecerán aquí cuando tengan cambios de área o estado.',
+            ],
+            'estadisticas_propio_vs_rentado' => [
+                'icono' => '🥧',
+                'titulo' => 'Sin datos de propiedad',
+                'descripcion' => 'Registra equipos con su tipo de propiedad (Propio/Rentado) para ver la comparativa.',
+            ],
+            'estadisticas_resumen_general' => [
+                'icono' => '📊',
+                'titulo' => 'Sin datos para resumir',
+                'descripcion' => 'Registra equipos para ver el resumen general del inventario.',
+            ],
+            'mantenimiento_depto_pide_mas' => [
+                'icono' => '📊',
+                'titulo' => 'Sin solicitudes de mantenimiento por departamento',
+                'descripcion' => 'Las solicitudes de mantenimiento por departamento aparecerán aquí cuando se registren.',
+            ],
+            'mantenimiento_tipo_mas_frecuente' => [
+                'icono' => '🔧',
+                'titulo' => 'Sin mantenimientos registrados',
+                'descripcion' => 'Los tipos con más mantenimiento aparecerán aquí cuando haya registros.',
+            ],
+            'mantenimiento_por_mes' => [
+                'icono' => '📈',
+                'titulo' => 'Sin mantenimientos mensuales registrados',
+                'descripcion' => 'La evolución mensual aparecerá aquí cuando se registren órdenes de mantenimiento.',
+            ],
+            'mantenimiento_en_curso' => [
+                'icono' => '🔧',
+                'titulo' => 'No hay equipos en mantenimiento actualmente',
+                'descripcion' => 'Cuando un equipo entre a mantenimiento, aparecerá aquí con su historial de reparaciones.',
+            ],
+            'mantenimiento_tiempo_promedio' => [
+                'icono' => '⏱️',
+                'titulo' => 'Sin datos de tiempo de mantenimiento',
+                'descripcion' => 'Se calculará automáticamente cuando haya mantenimientos completados.',
+            ],
+            'mantenimiento_historial_equipo' => [
+                'icono' => '📜',
+                'titulo' => 'Sin historial de mantenimientos',
+                'descripcion' => 'El historial aparecerá aquí cuando se registren mantenimientos para cada equipo.',
+            ],
+            'rentas_equipos' => [
+                'icono' => '💰',
+                'titulo' => 'No hay equipos rentados actualmente',
+                'descripcion' => 'Los equipos rentados aparecerán aquí con su proveedor y costo.',
+            ],
+            'rentas_proximas_vencer' => [
+                'icono' => '⚠️',
+                'titulo' => 'No hay rentas próximas a vencer',
+                'descripcion' => 'Los contratos que se acerquen a su vencimiento aparecerán aquí.',
+            ],
+            'rentas_vencidas' => [
+                'icono' => '⚠️',
+                'titulo' => 'No hay rentas vencidas',
+                'descripcion' => '¡Bien! Todos los contratos de renta están vigentes.',
+            ],
+            'rentas_gasto_mensual' => [
+                'icono' => '📈',
+                'titulo' => 'Sin gasto de rentas registrado',
+                'descripcion' => 'El gasto mensual se calculará cuando haya contratos de renta activos.',
+            ],
+            'rentas_por_proveedor' => [
+                'icono' => '🏢',
+                'titulo' => 'Sin rentas por proveedor',
+                'descripcion' => 'Las rentas aparecerán agrupadas por proveedor cuando haya contratos.',
+            ],
+            'rent_seguimiento' => [
+                'icono' => '📊',
+                'titulo' => 'Sin contratos de seguimiento',
+                'descripcion' => 'Los contratos de renta aparecerán aquí para su seguimiento.',
+            ],
+            'historico_cambios_area' => [
+                'icono' => '📈',
+                'titulo' => 'Sin cambios de área registrados',
+                'descripcion' => 'Los movimientos de equipo entre áreas aparecerán aquí.',
+            ],
+            'historico_bajas' => [
+                'icono' => '📉',
+                'titulo' => 'No hay equipos dados de baja',
+                'descripcion' => 'Los equipos dados de baja aparecerán aquí con su fecha y motivo.',
+            ],
+            'historico_entregas' => [
+                'icono' => '📦',
+                'titulo' => 'No hay entregas registradas',
+                'descripcion' => 'Las entregas de equipos a receptores aparecerán aquí.',
+            ],
+            'historico_actividad_usuario' => [
+                'icono' => '📊',
+                'titulo' => 'Sin actividad registrada',
+                'descripcion' => 'La actividad de cada usuario aparecerá aquí cuando haya movimientos.',
+            ],
+            'historico_general' => [
+                'icono' => '📜',
+                'titulo' => 'Sin historial de operaciones',
+                'descripcion' => 'Todas las operaciones del sistema aparecerán aquí cronológicamente.',
+            ],
+            default => [
+                'icono' => '📊',
+                'titulo' => 'Sin registros disponibles',
+                'descripcion' => 'No se encontraron datos con los filtros aplicados actualmente.',
+            ],
+        };
     }
 
     /**

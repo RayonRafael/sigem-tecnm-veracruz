@@ -74,6 +74,12 @@
             $tituloUi = $datos['titulo_ui'] ?? ($repActivo['titulo_ui'] ?? $repActivo['titulo']);
             $resumenInline = $datos['resumen_inline'] ?? \App\Support\SigemLegacyReportBuilder::computeResumenInline($repId, $todasFilas);
             $descCorta = $datos['descripcion_corta'] ?? ($repActivo['descripcion_corta'] ?? ($repActivo['descripcion'] ?? ''));
+            $emptyState = $datos['empty_state'] ?? \App\Support\SigemLegacyReportBuilder::getEmptyStatePrincipales($repId);
+            $esTablaVacia = $totalFilas === 0
+                || ($repId === 'solicitudes_tipo_estado' && array_sum(array_map(
+                    fn ($r) => (int) preg_replace('/[^0-9]/', '', strip_tags((string) (is_array($r) ? ($r['total'] ?? 0) : 0))),
+                    $todasFilas
+                )) === 0);
         @endphp
 
         <div class="sigem-rep-card sigem-principal-panel"
@@ -125,34 +131,36 @@
                 </div>
             </div>
 
-            {{-- LÍNEA 4: Tabla completa a todo el ancho, paginada de 10 en 10 --}}
-            <div class="sigem-rep-table-wrap sigem-rep-principal-table-wrap">
-                <table class="sigem-rep-table sigem-rep-principal-table">
-                    <thead>
-                        <tr>
-                            @foreach ($headers as $header)
-                                <th class="{{ $esColNum($header) ? 'sigem-col-num' : '' }}">{{ $header }}</th>
-                            @endforeach
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($filasPagina as $row)
+            {{-- LÍNEA 4: Tabla completa a todo el ancho, paginada de 10 en 10, o estado vacío amigable --}}
+            @if (! $esTablaVacia)
+                <div class="sigem-rep-table-wrap sigem-rep-principal-table-wrap">
+                    <table class="sigem-rep-table sigem-rep-principal-table">
+                        <thead>
                             <tr>
-                                @foreach (array_values((array) $row) as $cIdx => $celda)
-                                    @php $hdr = $headers[$cIdx] ?? ''; @endphp
-                                    <td class="{{ $esColNum($hdr) ? 'sigem-col-num' : '' }}">{!! $celda !!}</td>
+                                @foreach ($headers as $header)
+                                    <th class="{{ $esColNum($header) ? 'sigem-col-num' : '' }}">{{ $header }}</th>
                                 @endforeach
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="{{ max(1, count($headers)) }}" style="text-align: center; color: #94a3b8; padding: 20px;">
-                                    Sin registros disponibles para este reporte
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @foreach ($filasPagina as $row)
+                                <tr>
+                                    @foreach (array_values((array) $row) as $cIdx => $celda)
+                                        @php $hdr = $headers[$cIdx] ?? ''; @endphp
+                                        <td class="{{ $esColNum($hdr) ? 'sigem-col-num' : '' }}">{!! $celda !!}</td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="sigem-empty-state">
+                    <div class="sigem-empty-icon">{{ $emptyState['icono'] }}</div>
+                    <div class="sigem-empty-title">{{ $emptyState['titulo'] }}</div>
+                    <div class="sigem-empty-desc">{{ $emptyState['descripcion'] }}</div>
+                </div>
+            @endif
 
             {{-- Pie del reporte: conteo y paginación (10 por tabla) --}}
             <div class="sigem-rep-principal-footer">

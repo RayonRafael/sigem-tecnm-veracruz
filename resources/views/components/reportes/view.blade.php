@@ -126,14 +126,18 @@
             $usaFechasInicial = $inicialAbiertoId !== null && in_array($inicialAbiertoId, $reportesConFechas, true);
         @endphp
 
-        {{-- Barra de 6 Sub-pestañas: 5 pestañas de tablas + Gráficas (12) al final --}}
-        <div class="sigem-subtabs-bar">
+        {{-- Barra de 6 Sub-pestañas ultra descriptivas y responsivas: 5 tablas + Gráficas (12) al final --}}
+        <div class="sigem-subtabs-bar sigem-nuevos-subtabs">
             @foreach ($subpestanasUi as $claveSub => $tabInfo)
                 <button type="button"
                         wire:key="sigem-subtab-{{ $claveSub }}"
                         wire:click="cambiarSubpestanaReportes('{{ $claveSub }}')"
-                        class="sigem-subtab-btn {{ $claveSub === 'graficas' ? 'is-graficas' : '' }} {{ $subpestanaActual === $claveSub ? 'is-active' : '' }}">
-                    <span>{{ $tabInfo['label'] }}</span>
+                        title="{{ $tabInfo['label'] }} ({{ $tabInfo['count'] }})"
+                        class="sigem-subtab-btn sigem-subtab-descriptive {{ $claveSub === 'graficas' ? 'is-graficas' : '' }} {{ $subpestanaActual === $claveSub ? 'is-active' : '' }}">
+                    <span class="sigem-subtab-emoji">{{ $tabInfo['emoji'] }}</span>
+                    <span class="sigem-subtab-text">
+                        <span class="sigem-subtab-short">{{ $tabInfo['label_short'] }}</span><span class="sigem-subtab-desc"> — {{ $tabInfo['label_desc'] }}</span>
+                    </span>
                     <span class="sigem-subtab-count">({{ $tabInfo['count'] }})</span>
                 </button>
             @endforeach

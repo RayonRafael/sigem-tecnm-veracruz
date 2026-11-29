@@ -1,13 +1,23 @@
 @props([
     'header' => '',
     'valor' => '',
+    'rowNumber' => null,
 ])
 
 @php
     $raw = (string) $valor;
     $trimmed = trim($raw);
+    $plainTrimmed = trim(strip_tags($raw));
     $headerNorm = mb_strtolower(trim((string) $header), 'UTF-8');
     $tieneHtml = str_contains($raw, '<');
+
+    // Evitar exponer IDs crudos de TiDB (#150002, #30002, etc.) en cualquier celda de reportes
+    $esIdCrudoDb = $rowNumber !== null && (bool) preg_match('/^#\d+$/', $plainTrimmed);
+    if ($esIdCrudoDb) {
+        $raw = '#' . $rowNumber;
+        $trimmed = $raw;
+        $tieneHtml = false;
+    }
 
     $esNumerica = (bool) preg_match('/^(cantidad|total|propios|rentados|solicitudes|completadas|pendientes|porcentaje|%|días|dias|mín|min|máx|max|equipos|deptos|áreas|areas|usuarios|acciones|costo|año|frecuencia)/u', $headerNorm)
         || str_contains($headerNorm, 'cantidad')

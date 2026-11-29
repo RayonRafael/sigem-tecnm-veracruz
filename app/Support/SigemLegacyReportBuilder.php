@@ -90,6 +90,52 @@ class SigemLegacyReportBuilder
         };
     }
 
+    /**
+     * Estados vacíos amigables (icono, título y descripción) para los 6 Reportes Principales.
+     *
+     * @return array{icono: string, titulo: string, descripcion: string}
+     */
+    public static function getEmptyStatePrincipales(string $reportId): array
+    {
+        return match ($reportId) {
+            'inventario_categoria' => [
+                'icono' => '📦',
+                'titulo' => 'No hay equipos por categoría',
+                'descripcion' => 'Registra equipos para ver la distribución por categoría.',
+            ],
+            'equipos_area' => [
+                'icono' => '🏢',
+                'titulo' => 'No hay equipos por área',
+                'descripcion' => 'Asigna equipos a un área para ver la distribución.',
+            ],
+            'equipos_mantenimiento' => [
+                'icono' => '🔧',
+                'titulo' => 'No hay equipos en mantenimiento actualmente',
+                'descripcion' => 'Cuando un equipo entre a mantenimiento, aparecerá aquí.',
+            ],
+            'equipos_baja_danados' => [
+                'icono' => '⚠️',
+                'titulo' => 'No hay solicitudes de baja pendientes',
+                'descripcion' => '¡Bien! No hay equipos esperando autorización de baja.',
+            ],
+            'solicitudes_tipo_estado' => [
+                'icono' => '📋',
+                'titulo' => 'No hay solicitudes de material',
+                'descripcion' => 'Las solicitudes de material aparecerán aquí cuando se registren.',
+            ],
+            'movimientos_recientes' => [
+                'icono' => '📊',
+                'titulo' => 'Sin movimientos de Servicio Social',
+                'descripcion' => 'Los movimientos de SS aparecerán aquí cronológicamente.',
+            ],
+            default => [
+                'icono' => '📊',
+                'titulo' => 'Sin registros disponibles',
+                'descripcion' => 'No se encontraron datos para este reporte.',
+            ],
+        };
+    }
+
     public static function generar(string $reportId, string $formato = 'pantalla'): ?array
     {
         $fecha = Carbon::now()->format('d/m/Y H:i');
@@ -112,6 +158,7 @@ class SigemLegacyReportBuilder
         $reporte['titulo_ui'] = $meta['titulo_ui'] ?? ($reporte['titulo'] ?? 'Reporte');
         $reporte['descripcion_corta'] = $meta['descripcion_corta'] ?? '';
         $reporte['resumen_inline'] = self::computeResumenInline($reportId, $reporte['rows'] ?? []);
+        $reporte['empty_state'] = self::getEmptyStatePrincipales($reportId);
 
         return $reporte;
     }

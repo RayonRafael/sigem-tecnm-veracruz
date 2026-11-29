@@ -755,3 +755,95 @@ select.sigem-filter-input::-ms-expand,
     color: #64748b;
     line-height: 1.45;
 }
+
+/* ==========================================================================
+ * Estados vacíos amigables (Nuevos Reportes + Reportes Principales)
+ * ========================================================================== */
+.sigem-empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: #64748b;
+    background: #ffffff;
+}
+.sigem-empty-icon {
+    font-size: 48px;
+    line-height: 1;
+    margin-bottom: 16px;
+}
+.sigem-empty-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 8px;
+}
+.sigem-empty-desc {
+    font-size: 13px;
+    max-width: 400px;
+    margin: 0 auto;
+    line-height: 1.5;
+    color: #64748b;
+}
+
+/* Columna secuencial # en tablas de Nuevos Reportes */
+.sigem-rep-principal-table thead th.sigem-col-id,
+.sigem-rep-principal-table tbody td.sigem-col-id {
+    width: 56px;
+    min-width: 52px;
+    max-width: 68px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+ * Sub-pestañas ultra descriptivas y responsivas en Nuevos Reportes
+ * Desktop (> 1200px): nombre completo visible
+ * Tablet (768px - 1200px): nombre truncado con "..." + tooltip completo
+ * Móvil (< 768px): solo emoji + badge + tooltip completo
+ * ========================================================================== */
+.sigem-subtab-descriptive {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    text-align: left;
+}
+.sigem-subtab-emoji {
+    flex-shrink: 0;
+    line-height: 1;
+}
+.sigem-subtab-text {
+    display: inline-block;
+    min-width: 0;
+    line-height: 1.3;
+}
+.sigem-subtab-short {
+    font-weight: 700;
+}
+.sigem-subtab-desc {
+    font-weight: 400;
+    opacity: 0.88;
+}
+.sigem-subtab-btn.is-active .sigem-subtab-desc {
+    opacity: 0.94;
+}
+
+@media (max-width: 1200px) and (min-width: 768px) {
+    .sigem-subtab-descriptive {
+        max-width: 280px;
+    }
+    .sigem-subtab-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 767px) {
+    .sigem-subtab-descriptive {
+        padding: 8px 12px;
+        gap: 4px;
+    }
+    .sigem-subtab-text {
+        display: none;
+    }
+}

@@ -430,7 +430,7 @@ class NuevosReportes28Test extends TestCase
             ->assertSee('Solicitudes de material')
             ->assertSee('Movimientos Servicio Social')
             ->assertSee('Visible para Servicio Social')
-            ->assertSee('Categoría')
+            ->assertSee('No hay equipos por categoría')
             ->assertSee('↓ Excel')
             ->assertSee('↓ CSV')
             ->assertDontSee('wire:click="verReporte(', false);

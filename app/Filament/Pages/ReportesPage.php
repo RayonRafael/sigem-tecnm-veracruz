@@ -276,15 +276,14 @@ class ReportesPage extends Page
     }
 
     /**
-     * Retorna las 6 sub-pestañas de UI para Nuevos Reportes:
+     * Retorna las 6 sub-pestañas de UI para Nuevos Reportes con nombres ultra descriptivos:
      * 5 sub-pestañas de solo tablas (3, 3, 4, 4, 3 = 17) + Gráficas (12) al final. Total: 29.
      *
-     * @return array<string, array{label: string, count: int}>
+     * @return array<string, array{emoji: string, label_short: string, label_desc: string, label: string, count: int}>
      */
     public function getSubpestanasUi(): array
     {
         $catalogo = SigemReportExporter::getCatalogo();
-        $labelsBase = SigemReportExporter::getSubpestanas();
 
         $totalGraficas = 0;
         $conteosTablas = [];
@@ -301,17 +300,51 @@ class ReportesPage extends Page
             $conteosTablas[$claveSub] = $soloTablas;
         }
 
+        $definiciones = [
+            'inventario' => [
+                'emoji' => '🏢',
+                'label_short' => 'Inventario',
+                'label_desc' => 'Equipos registrados, estado actual y ubicación física',
+            ],
+            'estadisticas' => [
+                'emoji' => '📊',
+                'label_short' => 'Estadísticas',
+                'label_desc' => 'Antigüedad, distribución y comparativas del parque',
+            ],
+            'mantenimiento' => [
+                'emoji' => '🔧',
+                'label_short' => 'Mantenimiento',
+                'label_desc' => 'Solicitudes, reparaciones y tiempos de atención',
+            ],
+            'rentas' => [
+                'emoji' => '💰',
+                'label_short' => 'Rentas',
+                'label_desc' => 'Contratos activos, vencimientos y gasto mensual',
+            ],
+            'historico' => [
+                'emoji' => '📉',
+                'label_short' => 'Histórico',
+                'label_desc' => 'Bajas, entregas y registro de movimientos',
+            ],
+        ];
+
         $tabs = [];
 
-        foreach ($labelsBase as $claveSub => $nombreSub) {
+        foreach ($definiciones as $claveSub => $def) {
             $tabs[$claveSub] = [
-                'label' => $nombreSub,
+                'emoji' => $def['emoji'],
+                'label_short' => $def['label_short'],
+                'label_desc' => $def['label_desc'],
+                'label' => "{$def['emoji']} {$def['label_short']} — {$def['label_desc']}",
                 'count' => $conteosTablas[$claveSub] ?? 0,
             ];
         }
 
         $tabs['graficas'] = [
-            'label' => '📊 Gráficas',
+            'emoji' => '📊',
+            'label_short' => 'Gráficas',
+            'label_desc' => 'Visualización interactiva de todos los datos',
+            'label' => '📊 Gráficas — Visualización interactiva de todos los datos',
             'count' => $totalGraficas,
         ];
 

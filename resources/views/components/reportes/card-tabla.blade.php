@@ -29,6 +29,7 @@
     $tituloLegacy = $rep['titulo'] ?? $tituloUi;
     $resumenInline = $rep['resumen_inline'] ?? ("· {$totalFilas} registros");
     $descCorta = $rep['descripcion_corta'] ?? ($rep['descripcion'] ?? '');
+    $emptyState = $rep['empty_state'] ?? \App\Support\SigemReportExporter::getEmptyState($repId);
 @endphp
 
 <div class="sigem-rep-card sigem-rep-acc-item"
@@ -102,33 +103,38 @@
             </div>
         </div>
 
-        {{-- Tabla completa con TODAS las columnas, zebra, hover y badges --}}
-        <div class="sigem-rep-table-wrap sigem-rep-principal-table-wrap">
-            <table class="sigem-rep-table sigem-rep-principal-table">
-                <thead>
-                    <tr>
-                        @foreach ($headers as $header)
-                            <th class="{{ $esColNum($header) ? 'sigem-col-num' : '' }}">{{ $header }}</th>
-                        @endforeach
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($filasPagina as $row)
+        {{-- Tabla completa con IDs secuenciales (#1, #2, ...) o estado vacío amigable --}}
+        @if ($totalFilas > 0)
+            <div class="sigem-rep-table-wrap sigem-rep-principal-table-wrap">
+                <table class="sigem-rep-table sigem-rep-principal-table">
+                    <thead>
                         <tr>
-                            @foreach (array_values((array) $row) as $cIdx => $celda)
-                                <x-reportes.tabla-celda :header="$headers[$cIdx] ?? ''" :valor="$celda" />
+                            <th class="sigem-col-id">#</th>
+                            @foreach ($headers as $header)
+                                <th class="{{ $esColNum($header) ? 'sigem-col-num' : '' }}">{{ $header }}</th>
                             @endforeach
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="{{ max(1, count($headers)) }}" style="text-align: center; color: #94a3b8; padding: 20px;">
-                                Sin registros disponibles para los filtros actuales
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        @foreach ($filasPagina as $rowIdx => $row)
+                            @php $numFila = $offset + $rowIdx + 1; @endphp
+                            <tr wire:key="rep-row-{{ $repId }}-{{ $paginaActual }}-{{ $rowIdx }}-{{ md5(json_encode($row)) }}">
+                                <td class="sigem-col-id"><span class="sigem-td-folio">#{{ $numFila }}</span></td>
+                                @foreach (array_values((array) $row) as $cIdx => $celda)
+                                    <x-reportes.tabla-celda :header="$headers[$cIdx] ?? ''" :valor="$celda" :rowNumber="$numFila" />
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="sigem-empty-state">
+                <div class="sigem-empty-icon">{{ $emptyState['icono'] }}</div>
+                <div class="sigem-empty-title">{{ $emptyState['titulo'] }}</div>
+                <div class="sigem-empty-desc">{{ $emptyState['descripcion'] }}</div>
+            </div>
+        @endif
 
         {{-- Pie de la tabla: conteo y paginación (10 por página) --}}
         <div class="sigem-rep-principal-footer">
