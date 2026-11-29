@@ -9,12 +9,15 @@
 @endphp
 
 <section class="sigem-fmt-section" aria-labelledby="sigem-fmt-heading" style="margin-bottom: 32px;">
-    {{-- Mismo patrón Nivel 2 en UNA SOLA LÍNEA: Breadcrumb + pastel rosa + sub-pestañas compactas --}}
+    {{-- Mismo patrón Nivel 2 en 1 línea SIN scroll: Breadcrumb con pill integrado + pastel rosa + sub-pestañas ultra compactas --}}
     <div class="sigem-level2-bar sigem-level2-bar--single-row sigem-section-formatos"
          style="--sigem-section-bg: {{ $coloresFormatos['bg'] }}; --sigem-section-color: {{ $coloresFormatos['color'] }};">
-        <div class="sigem-level2-breadcrumb" aria-label="Sección activa: Formatos PDF">
+        <div class="sigem-level2-breadcrumb"
+             aria-label="Sección activa: Formatos PDF"
+             title="Formatos oficiales del TecNM Veracruz">
             <span>📄</span>
             <span>Formatos PDF</span>
+            <span class="sigem-level2-breadcrumb-pill">(Oficiales TecNM)</span>
         </div>
         <span id="sigem-fmt-heading" class="sr-only">📄 Formatos Institucionales (PDF)</span>
 
@@ -25,7 +28,8 @@
                     wire:click="cambiarPestanaFormato('entrega')"
                     title="Entrega de Equipo"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'entrega' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">📋 Entrega de Equipo</span>
+                <span class="sigem-level2-btn-label">📋 Entrega</span>
+                <span class="sr-only">de Equipo</span>
                 <span class="sigem-subtab-count">({{ $conteos['entrega'] }})</span>
             </button>
 
@@ -35,7 +39,8 @@
                     wire:click="cambiarPestanaFormato('orden_trabajo')"
                     title="Orden de Trabajo"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'orden_trabajo' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">🔧 Orden de Trabajo</span>
+                <span class="sigem-level2-btn-label">🔧 Orden</span>
+                <span class="sr-only">de Trabajo</span>
                 <span class="sigem-subtab-count">({{ $conteos['orden_trabajo'] }})</span>
             </button>
 
@@ -43,9 +48,10 @@
                     role="tab"
                     aria-selected="{{ $pestanaFormatoActiva === 'lista_verificacion' ? 'true' : 'false' }}"
                     wire:click="cambiarPestanaFormato('lista_verificacion')"
-                    title="Lista Verificación"
+                    title="Lista de Verificación"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'lista_verificacion' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">✅ Lista Verificación</span>
+                <span class="sigem-level2-btn-label">✅ Lista</span>
+                <span class="sr-only">Verificación</span>
                 <span class="sigem-subtab-count">({{ $conteos['lista_verificacion'] }})</span>
             </button>
 
@@ -55,8 +61,8 @@
                     wire:click="cambiarPestanaFormato('baja')"
                     title="Trámite de Baja"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'baja' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">⚠️ Trámite de Baja</span>
-                <span class="sr-only">⚠️ Baja</span>
+                <span class="sigem-level2-btn-label">⚠️ Baja</span>
+                <span class="sr-only">Trámite de Baja</span>
                 <span class="sigem-subtab-count">({{ $conteos['baja'] }})</span>
             </button>
 
@@ -64,9 +70,10 @@
                     role="tab"
                     aria-selected="{{ $pestanaFormatoActiva === 'cambio_area' ? 'true' : 'false' }}"
                     wire:click="cambiarPestanaFormato('cambio_area')"
-                    title="Formato de Cambio de Área"
+                    title="Cambio de Área"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'cambio_area' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">🔄 Cambio de Área</span>
+                <span class="sigem-level2-btn-label">🔄 Cambio</span>
+                <span class="sr-only">de Área</span>
                 <span class="sigem-subtab-count">({{ $conteos['cambio_area'] }})</span>
             </button>
 
@@ -76,12 +83,10 @@
                     wire:click="cambiarPestanaFormato('filtrar')"
                     title="Filtrar formatos existentes"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'filtrar' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">🔍 Filtrar existentes</span>
-                <span class="sr-only">Filtrar formatos existentes — Descargar seleccionados</span>
+                <span class="sigem-level2-btn-label">🔍 Filtrar</span>
+                <span class="sr-only">🔍 Filtrar existentes — Descargar seleccionados</span>
             </button>
         </div>
-
-        <div class="sigem-level2-meta-pill">Oficiales TecNM</div>
     </div>
 
     {{-- Tablas Desglosadas (carga perezosa: SOLO consulta la sub-pestaña activa) --}}
