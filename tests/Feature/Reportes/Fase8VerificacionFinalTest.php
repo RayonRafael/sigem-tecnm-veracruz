@@ -288,7 +288,7 @@ class Fase8VerificacionFinalTest extends TestCase
         $invDisponible = $this->crearInventario(['estado' => 'Disponible']);
 
         $this->get(route('sigem.pdf.baja', ['inventario' => $invBaja]))
-            ->assertForbidden();
+            ->assertRedirect('/admin/login');
 
         $this->actingAs($this->adminUser);
 

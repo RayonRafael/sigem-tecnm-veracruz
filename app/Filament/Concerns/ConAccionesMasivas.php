@@ -18,6 +18,21 @@ use Filament\Notifications\Notification;
 
 trait ConAccionesMasivas
 {
+    protected function esUsuarioAdminMasivo(): bool
+    {
+        if ($this instanceof \App\Filament\ServicioSocial\Pages\Dashboard) {
+            return false;
+        }
+
+        $user = auth()->user();
+
+        return (bool) ($user && $user->activo && (
+            $user->hasRole('Administrador')
+            || $user->hasRole('Admin')
+            || $user->tipo_usuario === 'Administrador'
+        ));
+    }
+
     /**
      * Modal: Modificar todos
      * Permite modificar masivamente Estado, Área, Departamento, Ubicación física o Tipo de propiedad.
@@ -25,6 +40,7 @@ trait ConAccionesMasivas
     public function modificarTodosAction(): Action
     {
         return Action::make('modificarTodos')
+            ->authorize(fn (): bool => $this->esUsuarioAdminMasivo())
             ->label('Modificar todos')
             ->modalHeading('Modificar equipos seleccionados')
             ->modalDescription(fn () => 'Se actualizará el campo seleccionado en los ' . count($this->selectedRows) . ' equipos seleccionados.')
@@ -87,13 +103,15 @@ trait ConAccionesMasivas
      */
     public function procesarModificarTodos(array $data): void
     {
+        abort_unless($this->esUsuarioAdminMasivo(), 403);
+
         if (empty($this->selectedRows)) {
             Notification::make()->title('No hay equipos seleccionados')->warning()->send();
 
             return;
         }
 
-        $esAdmin = ! ($this instanceof \App\Filament\ServicioSocial\Pages\Dashboard);
+        $esAdmin = true;
         $resultado = InventarioCambioService::aplicarModificarTodos(
             $this->selectedRows,
             $data,

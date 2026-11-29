@@ -176,11 +176,11 @@
                 @foreach($estadosDef as $estKey => $item)
                     <div
                         class="sigem-lg {{ $estadoActivo === $estKey ? 'active' : '' }}"
-                        wire:click="filtrarPorEstado('{{ $estKey }}')"
+                        wire:click="filtrarPorEstado(@js($estKey))"
                         role="button"
                         tabindex="0"
                         title="{{ $estadoActivo === $estKey ? 'Quitar filtro de ' . $item['label'] : 'Filtrar por ' . $item['label'] }}"
-                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();$wire.filtrarPorEstado('{{ $estKey }}')}"
+                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();$wire.filtrarPorEstado(@js($estKey))}"
                     >
                         <i style="background: {{ $item['color'] }};"></i>
                         <span>{{ $item['label'] }}</span>
@@ -202,11 +202,11 @@
                     @endphp
                     <div
                         class="sigem-cb {{ $esCatActiva ? 'active' : '' }}"
-                        wire:click="filtrarPorCategoria('{{ $catNom }}')"
+                        wire:click="filtrarPorCategoria(@js($catNom))"
                         role="button"
                         tabindex="0"
                         title="{{ $esCatActiva ? 'Quitar búsqueda de ' . $catNom : 'Buscar por ' . $catNom }}"
-                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();$wire.filtrarPorCategoria('{{ $catNom }}')}"
+                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();$wire.filtrarPorCategoria(@js($catNom))}"
                     >
                         <span title="{{ $catNom }}" style="{{ $esCatActiva ? 'font-weight: 700; color: var(--sig-primary);' : '' }}">{{ $catNom }}</span>
                         <div><span style="width: {{ $pct }}%;"></span></div>

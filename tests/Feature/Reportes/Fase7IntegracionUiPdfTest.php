@@ -153,7 +153,7 @@ class Fase7IntegracionUiPdfTest extends TestCase
         $invDisponible = $this->crearInventario(['estado' => 'Disponible']);
 
         $this->get(route('sigem.pdf.baja', ['inventario' => $invBaja]))
-            ->assertForbidden();
+            ->assertRedirect('/admin/login');
 
         $this->actingAs($this->adminUser);
         Filament::setCurrentPanel(Filament::getPanel('admin'));

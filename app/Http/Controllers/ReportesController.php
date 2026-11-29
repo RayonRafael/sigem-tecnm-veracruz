@@ -6,20 +6,49 @@ use App\Enums\RoleEnum;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
 use App\Models\Solicitud;
+use App\Support\SigemBajaFormatHelper;
 use App\Support\SigemPdfGenerator;
 use App\Support\SigemReportExporter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 class ReportesController
 {
+    /** Reportes administrativos restringidos exclusivamente a Administrador. */
+    private const REPORTES_SOLO_ADMIN = [
+        'historico_actividad_usuario',
+        'rentas_gasto_mensual',
+    ];
+
     /**
-     * Exporta cualquiera de los 28 nuevos reportes del sistema en formato Excel (.xlsx) o CSV.
+     * Exporta cualquiera de los reportes del sistema en formato Excel (.xlsx) o CSV.
      */
     public function export(Request $request, string $tipo): Response
     {
         $user = auth()->user();
-        abort_unless($user, 403);
+        abort_unless($user && $user->activo, 403);
+
+        abort_unless(SigemReportExporter::findReporte($tipo) !== null, 403);
+
+        $canonical = SigemReportExporter::$aliasMap[$tipo] ?? $tipo;
+
+        $esAdmin = $user->hasRole(RoleEnum::ADMIN->value)
+            || $user->hasRole('Admin')
+            || $user->hasRole('admin')
+            || $user->can(RoleEnum::PERM_ACCESS_ADMIN);
+
+        if (! $esAdmin) {
+            abort_unless($user->can('reportes.inventario'), 403);
+            abort_if(in_array($canonical, self::REPORTES_SOLO_ADMIN, true), 403);
+
+            $visibilidad = Cache::get('sigem_reportes_visibilidad_ss', []);
+            if (is_array($visibilidad)) {
+                $visibleCanonical = $visibilidad[$canonical] ?? true;
+                $visibleAlias = $visibilidad[$tipo] ?? true;
+                abort_unless($visibleCanonical && $visibleAlias, 403);
+            }
+        }
 
         $formato = strtolower((string) $request->input('formato', 'xlsx'));
         if (! in_array($formato, ['xlsx', 'csv'], true)) {
@@ -32,7 +61,7 @@ class ReportesController
             'departamento_id' => $request->input('departamento_id'),
         ];
 
-        return SigemReportExporter::export($tipo, $filtros, $formato);
+        return SigemReportExporter::export($canonical, $filtros, $formato);
     }
 
     /**
@@ -41,7 +70,7 @@ class ReportesController
     public function pdf(Request $request, string $tipo, int $id): Response
     {
         $user = auth()->user();
-        abort_unless($user, 403);
+        abort_unless($user && $user->activo, 403);
 
         $preview = $request->boolean('preview') || (int) $request->input('preview', 0) === 1;
         $disposition = $preview ? 'inline' : 'attachment';
@@ -50,6 +79,7 @@ class ReportesController
         $pdf = null;
 
         $esAdmin = $user->hasRole(RoleEnum::ADMIN->value)
+            || $user->hasRole('Admin')
             || $user->hasRole('admin')
             || $user->can(RoleEnum::PERM_ACCESS_ADMIN);
 
@@ -83,15 +113,18 @@ class ReportesController
 
             case 'baja':
                 $inventario = Inventario::findOrFail($id);
+                abort_unless($esAdmin || $user->can('view', $inventario), 403);
+                abort_unless(SigemBajaFormatHelper::esEstadoBaja($inventario->estado), 404);
                 $pdf = SigemPdfGenerator::generarFormatoBaja($inventario);
-                $codigo = $inventario->codigo ?: $inventario->id_inventario;
+                $codigo = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($inventario->codigo ?: $inventario->id_inventario));
                 $filename = 'tramite-baja-' . $codigo . '.pdf';
                 break;
 
             case 'cambio_area':
                 $inventario = Inventario::findOrFail($id);
+                abort_unless($esAdmin || $user->can('view', $inventario), 403);
                 $pdf = SigemPdfGenerator::generarCambioArea($inventario);
-                $codigo = $inventario->codigo ?: $inventario->id_inventario;
+                $codigo = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($inventario->codigo ?: $inventario->id_inventario));
                 $filename = 'formato-cambio-area-' . $codigo . '.pdf';
                 break;
 

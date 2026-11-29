@@ -3,6 +3,7 @@
 namespace App\Providers\Filament\Concerns;
 
 use App\Filament\Pages\EditProfile;
+use App\Http\Middleware\EnsureUserIsActive;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -65,7 +66,7 @@ trait ConPanelConfig
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])
-            ->authMiddleware([Authenticate::class]);
+            ->authMiddleware([Authenticate::class, EnsureUserIsActive::class]);
     }
 
     /** @param array<int, string> $labels @return array<int, NavigationGroup> */

@@ -16,7 +16,7 @@ class SigemPdfController
     public function formatoBaja(Request $request, Inventario $inventario): StreamedResponse
     {
         $user = $request->user();
-        abort_unless($user && $user->can('view', $inventario), 403);
+        abort_unless($user && $user->activo && $user->can('view', $inventario), 403);
         abort_unless(SigemBajaFormatHelper::esEstadoBaja($inventario->estado), 404);
 
         return SigemPdfGenerator::descargarFormatoBaja($inventario);
@@ -27,13 +27,12 @@ class SigemPdfController
      */
     public function cambioArea(Request $request, Inventario $inventario): StreamedResponse
     {
-        $user = auth()->user();
-        if (! $user) {
+        $user = $request->user();
+        if (! $user || ! $user->activo) {
             abort(403);
         }
 
-        $tieneRoles = method_exists($user, 'roles') && $user->roles()->exists();
-        if ($tieneRoles && ! $user->can('view', $inventario)) {
+        if (! $user->can('view', $inventario)) {
             abort(403);
         }
 

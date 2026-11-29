@@ -40,6 +40,8 @@ class EditSolicitud extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        unset($data['estado'], $data['id_usuario']);
+
         if (isset($data['tipo_solicitud'])) {
             $data['tipo_movimiento'] = match ($data['tipo_solicitud']) {
                 'Salida' => 'Asignacion Permanente',

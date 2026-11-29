@@ -116,9 +116,11 @@ class SolicitudFormSchema
                             ->columnSpanFull(),
 
                         Forms\Components\Hidden::make('id_usuario')
+                            ->dehydrated(false)
                             ->default(fn () => auth()->id()),
 
                         Forms\Components\Hidden::make('estado')
+                            ->dehydrated(false)
                             ->default('Pendiente'),
 
                         Forms\Components\Hidden::make('id_receptor')

@@ -120,6 +120,7 @@ class FormatoCambioAreaTest extends TestCase
     public function test_formato_cambio_area_se_genera_correctamente(): void
     {
         $user = User::factory()->create();
+        $user->givePermissionTo('inventario.ver');
         $inventario = Inventario::factory()->create();
 
         $response = $this->actingAs($user)

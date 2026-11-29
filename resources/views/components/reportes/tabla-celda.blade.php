@@ -77,4 +77,4 @@
     }
 @endphp
 
-<td class="{{ $tdClass }}">@if ($html !== null){!! $html !!}@else{!! $raw !!}@endif</td>
+<td class="{{ $tdClass }}">@if ($html !== null){!! $html !!}@else{{ $raw }}@endif</td>

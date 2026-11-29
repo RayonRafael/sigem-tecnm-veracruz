@@ -12,7 +12,15 @@ class UserPolicy
 
     public function delete(User $user, Model $modelInstance): bool
     {
-        if ($user->id === $modelInstance->getKey()) {
+        if (! $user->activo) {
+            return false;
+        }
+
+        if ($modelInstance instanceof User && $modelInstance->email === 'admin@tecnm.edu.mx') {
+            return false;
+        }
+
+        if ((int) $user->id === (int) $modelInstance->getKey()) {
             return false; // No puede eliminarse a sí mismo
         }
 
@@ -21,7 +29,15 @@ class UserPolicy
 
     public function forceDelete(User $user, Model $modelInstance): bool
     {
-        if ($user->id === $modelInstance->getKey()) {
+        if (! $user->activo) {
+            return false;
+        }
+
+        if ($modelInstance instanceof User && $modelInstance->email === 'admin@tecnm.edu.mx') {
+            return false;
+        }
+
+        if ((int) $user->id === (int) $modelInstance->getKey()) {
             return false; // No puede eliminarse a sí mismo
         }
 

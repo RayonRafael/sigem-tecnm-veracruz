@@ -137,7 +137,7 @@
             <div class="sigem-leg" style="margin-top: 10px;">
                 @foreach($donutSegs as $seg)
                     <button type="button"
-                            wire:click="$set('tableColumnSearches.estado', '{{ $seg['label'] }}')"
+                            wire:click="$set('tableColumnSearches.estado', @js($seg['label']))"
                             class="sigem-leg-item"
                             style="background: none; border: none; cursor: pointer; text-align: left; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 4px 0;"
                             title="Filtrar por {{ $seg['label'] }}">
@@ -159,7 +159,7 @@
                         $pct = ($dashTotal ?? 0) > 0 ? round(($catCant / $dashTotal) * 100) : 0;
                     @endphp
                     <button type="button"
-                            wire:click="$set('tableColumnSearches.categoria', '{{ $catNom }}')"
+                            wire:click="$set('tableColumnSearches.categoria', @js($catNom))"
                             class="sigem-cb"
                             style="text-decoration: none; color: inherit; width: 100%; border: none; background: none; cursor: pointer; text-align: left; padding: 4px 0;"
                             title="Filtrar por {{ $catNom }}">

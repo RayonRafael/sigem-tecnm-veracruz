@@ -128,6 +128,8 @@ class ReportesPage extends Page
 
     public function toggleVisibilidad(string $reportId): void
     {
+        abort_unless($this->esUsuarioAdminReportes(), 403);
+
         $current = $this->visibilidadServicioSocial[$reportId] ?? false;
         $this->visibilidadServicioSocial[$reportId] = ! $current;
 
@@ -514,11 +516,12 @@ class ReportesPage extends Page
     protected function esUsuarioAdminReportes(): bool
     {
         $user = auth()->user();
-        if (! $user || $this instanceof \App\Filament\ServicioSocial\Pages\ReportesPage) {
+        if (! $user || ! $user->activo || $this instanceof \App\Filament\ServicioSocial\Pages\ReportesPage) {
             return false;
         }
 
         return $user->hasRole(RoleEnum::ADMIN->value)
+            || $user->hasRole('Admin')
             || $user->hasRole('admin')
             || $user->can(RoleEnum::PERM_ACCESS_ADMIN);
     }

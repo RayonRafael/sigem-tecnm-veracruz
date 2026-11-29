@@ -59,9 +59,20 @@ class CatalogosPage extends Page
 
     public string $search = '';
 
+    protected function esUsuarioAdmin(): bool
+    {
+        $user = auth()->user();
+
+        return (bool) ($user && $user->activo && (
+            $user->hasRole(RoleEnum::ADMIN->value)
+            || $user->hasRole('Admin')
+            || $user->tipo_usuario === RoleEnum::ADMIN->value
+        ));
+    }
+
     public static function canAccess(): bool
     {
-        return auth()->user() && (
+        return auth()->user() && auth()->user()->activo && (
             auth()->user()->hasRole(RoleEnum::SERVICIO_SOCIAL->value) ||
             auth()->user()->hasPermissionTo(RoleEnum::PERM_ACCESS_SERVICIO) ||
             auth()->user()->hasRole(RoleEnum::ADMIN->value)
@@ -70,6 +81,10 @@ class CatalogosPage extends Page
 
     public function setCatalogo(string $catalogo): void
     {
+        if ($catalogo === 'proveedores' && ! $this->esUsuarioAdmin()) {
+            abort(403);
+        }
+
         if (array_key_exists($catalogo, $this->getCatalogosConfig())) {
             $this->catalogoActivo = $catalogo;
             $this->search = '';
@@ -93,34 +108,48 @@ class CatalogosPage extends Page
 
     protected function getCatalogosConfig(): array
     {
-        return [
+        $config = [
             'departamentos' => ['nombre' => 'Departamentos', 'emoji' => '🏢', 'singular' => 'departamento'],
             'areas' => ['nombre' => 'Áreas', 'emoji' => '📍', 'singular' => 'área'],
             'materiales' => ['nombre' => 'Materiales', 'emoji' => '🏷️', 'singular' => 'material'],
             'marcas' => ['nombre' => 'Marcas', 'emoji' => '🔖', 'singular' => 'marca'],
             'tipos' => ['nombre' => 'Tipos de material', 'emoji' => '📑', 'singular' => 'tipo de material'],
             'unidades' => ['nombre' => 'Unidades de medida', 'emoji' => '⚖️', 'singular' => 'unidad de medida'],
-            'proveedores' => ['nombre' => 'Proveedores', 'emoji' => '🚚', 'singular' => 'proveedor'],
             'receptores' => ['nombre' => 'Receptores', 'emoji' => '👤', 'singular' => 'receptor'],
         ];
+
+        if ($this->esUsuarioAdmin()) {
+            $config['proveedores'] = ['nombre' => 'Proveedores', 'emoji' => '🚚', 'singular' => 'proveedor'];
+        }
+
+        return $config;
     }
 
     public function getCatalogosList(): array
     {
-        return [
+        $lista = [
             ['id' => 'departamentos', 'nombre' => 'Departamentos', 'emoji' => '🏢', 'total' => Departamento::count()],
             ['id' => 'areas', 'nombre' => 'Áreas', 'emoji' => '📍', 'total' => Area::count()],
             ['id' => 'materiales', 'nombre' => 'Materiales', 'emoji' => '🏷️', 'total' => Material::count()],
             ['id' => 'marcas', 'nombre' => 'Marcas', 'emoji' => '🔖', 'total' => MarcaMaterial::count()],
             ['id' => 'tipos', 'nombre' => 'Tipos de material', 'emoji' => '📑', 'total' => TipoMaterial::count()],
             ['id' => 'unidades', 'nombre' => 'Unidades de medida', 'emoji' => '⚖️', 'total' => UnidadMedida::count()],
-            ['id' => 'proveedores', 'nombre' => 'Proveedores', 'emoji' => '🚚', 'total' => Proveedor::count()],
             ['id' => 'receptores', 'nombre' => 'Receptores', 'emoji' => '👤', 'total' => Receptor::count()],
         ];
+
+        if ($this->esUsuarioAdmin()) {
+            $lista[] = ['id' => 'proveedores', 'nombre' => 'Proveedores', 'emoji' => '🚚', 'total' => Proveedor::count()];
+        }
+
+        return $lista;
     }
 
     public function getDatosCatalogoActivo(): array
     {
+        if ($this->catalogoActivo === 'proveedores' && ! $this->esUsuarioAdmin()) {
+            abort(403);
+        }
+
         $config = $this->getCatalogosConfig()[$this->catalogoActivo] ?? $this->getCatalogosConfig()['departamentos'];
         $headers = [];
         $rows = [];
@@ -364,7 +393,9 @@ class CatalogosPage extends Page
             })
             ->modalCancelActionLabel('Cerrar')
             ->record(fn (array $arguments) => $model::find($arguments['record'] ?? null))
-            ->authorize(true)
+            ->authorize(fn (): bool => $resource === ProveedorResource::class
+                ? $this->esUsuarioAdmin()
+                : (bool) (auth()->user()?->activo))
             ->slideOver();
 
         if (method_exists($resource, 'infolist')) {

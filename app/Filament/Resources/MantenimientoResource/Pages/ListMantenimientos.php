@@ -38,9 +38,16 @@ class ListMantenimientos extends ListRecords
     protected function mutateSlideOverCreateData(array $data): array
     {
         $data['id_usuario_solicita'] = auth()->id();
-        $data['tipo_servicio'] = $data['tipo_servicio'] ?? 'Servicio Social';
+        $data['tipo_servicio'] = 'Servicio Social';
         $data['estado'] = 'Pendiente Revision Admin';
-        $data['fecha_solicitud'] = $data['fecha_solicitud'] ?? now();
+        $data['fecha_solicitud'] = now();
+
+        return $data;
+    }
+
+    protected function mutateSlideOverSaveData(array $data, $record): array
+    {
+        unset($data['estado'], $data['id_usuario_solicita'], $data['tipo_servicio'], $data['fecha_solicitud']);
 
         return $data;
     }

@@ -47,7 +47,16 @@ class InventarioResource extends Resource
 
     public static function canEdit(Model $record): bool
     {
-        return $record->estado !== EstadoInventario::DadoDeBaja->value;
+        $user = auth()->user();
+        if (! $user || ! $user->activo) {
+            return false;
+        }
+
+        if ($record->estado === EstadoInventario::DadoDeBaja->value) {
+            return false;
+        }
+
+        return $user->can('update', $record);
     }
 
     public static function form(Form $form): Form
@@ -110,7 +119,7 @@ class InventarioResource extends Resource
                             ->label('Modificar')
                             ->color('warning')
                             ->icon('heroicon-m-pencil-square')
-                            ->visible(true)
+                            ->visible(fn (?Inventario $record): bool => $record !== null && static::canEdit($record))
                             ->alpineClickHandler(fn (?Inventario $record) => "\$wire.replaceMountedTableAction('edit', '{$record?->getKey()}')"),
                         Tables\Actions\Action::make('Cambio de Área')
                             ->label('📄 Formato Cambio de Área')
@@ -121,7 +130,7 @@ class InventarioResource extends Resource
                             ->visible(fn (Inventario $record) => (bool) $record->aprobado),
                     ]),
                 Tables\Actions\EditAction::make()
-                    ->authorize(true)
+                    ->authorize(fn (Inventario $record): bool => static::canEdit($record))
                     ->iconButton()
                     ->tooltip('Modificar')
                     ->extraAttributes(['title' => 'Modificar', 'class' => 'icon-btn'])

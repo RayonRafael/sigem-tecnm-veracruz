@@ -76,15 +76,19 @@ class MantenimientoFormSchema
                             ->columnSpanFull(),
 
                         Forms\Components\Hidden::make('id_usuario_solicita')
+                            ->dehydrated(false)
                             ->default(fn () => auth()->id()),
 
                         Forms\Components\Hidden::make('tipo_servicio')
+                            ->dehydrated(false)
                             ->default('Servicio Social'),
 
                         Forms\Components\Hidden::make('estado')
+                            ->dehydrated(false)
                             ->default('Pendiente Revision Admin'),
 
                         Forms\Components\Hidden::make('fecha_solicitud')
+                            ->dehydrated(false)
                             ->default(now()),
                     ])
                     ->columnSpanFull(),

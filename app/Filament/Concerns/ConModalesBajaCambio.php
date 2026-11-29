@@ -191,7 +191,7 @@ trait ConModalesBajaCambio
         $deptoDestino = ! empty($data['departamento_id']) ? Departamento::find($data['departamento_id']) : null;
         $areaDestino = ! empty($data['area_id']) ? Area::find($data['area_id']) : null;
 
-        if ($deptoDestino && filled($data['jefe_departamento'] ?? null)) {
+        if ($deptoDestino && filled($data['jefe_departamento'] ?? null) && auth()->user()?->can('update', $deptoDestino)) {
             $deptoDestino->update(['encargado' => trim((string) $data['jefe_departamento'])]);
         }
 

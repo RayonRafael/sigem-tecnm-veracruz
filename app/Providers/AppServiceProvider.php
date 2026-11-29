@@ -64,8 +64,25 @@ class AppServiceProvider extends ServiceProvider
                 ->defaultPaginationPageOption(fn () => SigemPagination::getPageOption());
         });
 
-        Gate::before(function ($user, $ability) {
-            return ($user && ($user->hasRole('Administrador') || $user->hasRole('Admin'))) ? true : null;
+        Gate::before(function ($user, $ability, array $arguments = []) {
+            if (! $user || ! $user->activo) {
+                return false;
+            }
+
+            if (isset($arguments[0]) && $arguments[0] instanceof User) {
+                $targetUser = $arguments[0];
+                $esEliminacion = in_array($ability, ['delete', 'forceDelete'], true);
+
+                if ($esEliminacion && $targetUser->email === 'admin@tecnm.edu.mx') {
+                    return false;
+                }
+
+                if ($esEliminacion && (int) $targetUser->getKey() === (int) $user->getKey()) {
+                    return false;
+                }
+            }
+
+            return ($user->hasRole('Administrador') || $user->hasRole('Admin')) ? true : null;
         });
 
         Gate::policy(User::class, UserPolicy::class);

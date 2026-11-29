@@ -29,15 +29,38 @@ class InventarioCambioService
      */
     public static function aplicarModificarTodos(array $selectedIds, array $data, bool $esAdmin, ?int $userId = null, ?string $fallbackValor = null): array
     {
+        abort_unless($esAdmin, 403);
+
+        $authUser = auth()->user();
+        if ($authUser && ! $authUser->activo) {
+            abort(403);
+        }
+
         $userId ??= self::resolverUsuarioId();
         $campo = $data['campo_a_modificar'];
         $aplicados = 0;
         $omitidos = 0;
+        $estadosBloqueados = [
+            EstadoInventario::DadoDeBaja->value,
+            'Baja',
+            EstadoInventario::SolicitudDeBaja->value,
+            EstadoInventario::CambioDeArea->value,
+        ];
 
-        DB::transaction(function () use ($selectedIds, $data, $campo, $esAdmin, $userId, $fallbackValor, &$aplicados) {
+        DB::transaction(function () use ($selectedIds, $data, $campo, $esAdmin, $userId, $fallbackValor, $authUser, $estadosBloqueados, &$aplicados, &$omitidos) {
             $records = Inventario::whereIn('id_inventario', $selectedIds)->get();
 
             foreach ($records as $record) {
+                if ($authUser && ! $authUser->can('update', $record)) {
+                    $omitidos++;
+                    continue;
+                }
+
+                if (in_array($record->estado, $estadosBloqueados, true)) {
+                    $omitidos++;
+                    continue;
+                }
+
                 $estadoAnterior = $record->estado ?? EstadoInventario::Disponible->value;
 
                 if ($campo === 'estado') {

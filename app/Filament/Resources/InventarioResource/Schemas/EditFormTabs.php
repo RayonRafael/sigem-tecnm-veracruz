@@ -118,18 +118,39 @@ class EditFormTabs
 
                             Forms\Components\Select::make('estado')
                                 ->label('Estado')
-                                ->options([
-                                    'Disponible' => 'Disponible',
-                                    'Asignado' => 'Asignado',
-                                    'Reasignado' => 'Reasignado',
-                                    'En Mantenimiento' => 'En Mantenimiento',
-                                    'Cambio de área' => 'Cambio de área',
-                                    'Solicitud de baja' => 'Solicitud de baja',
-                                    'Dañado' => 'Dañado',
-                                    'Dado de baja' => 'Dado de baja',
-                                    'Baja' => 'Baja',
-                                    'Devuelto a Proveedor' => 'Devuelto a Proveedor',
-                                ])
+                                ->options(function (): array {
+                                    $opciones = [
+                                        'Disponible' => 'Disponible',
+                                        'Asignado' => 'Asignado',
+                                        'Reasignado' => 'Reasignado',
+                                        'En Mantenimiento' => 'En Mantenimiento',
+                                        'Cambio de área' => 'Cambio de área',
+                                        'Solicitud de baja' => 'Solicitud de baja',
+                                        'Dañado' => 'Dañado',
+                                        'Dado de baja' => 'Dado de baja',
+                                        'Baja' => 'Baja',
+                                        'Devuelto a Proveedor' => 'Devuelto a Proveedor',
+                                    ];
+
+                                    $user = auth()->user();
+                                    $esAdmin = $user && $user->activo && (
+                                        $user->hasRole('Administrador')
+                                        || $user->hasRole('Admin')
+                                        || $user->tipo_usuario === 'Administrador'
+                                    );
+
+                                    if ($esAdmin) {
+                                        return $opciones;
+                                    }
+
+                                    unset(
+                                        $opciones['Dado de baja'],
+                                        $opciones['Baja'],
+                                        $opciones['Devuelto a Proveedor']
+                                    );
+
+                                    return $opciones;
+                                })
                                 ->required(),
 
                             Forms\Components\Select::make('tipo_propiedad')

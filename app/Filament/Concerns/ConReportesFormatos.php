@@ -477,9 +477,12 @@ trait ConReportesFormatos
         $candidatos = $this->getInventariosBajaParaFormato();
         if ($idStr !== null) {
             $inv = $candidatos->firstWhere('id_inventario', (int) $idStr) ?? Inventario::find((int) $idStr);
-            if ($inv) {
-                return SigemPdfGenerator::descargarFormatoBaja($inv);
-            }
+            abort_unless($inv !== null, 404);
+            $user = auth()->user();
+            abort_unless($user && $user->activo && $user->can('view', $inv), 403);
+            abort_unless(SigemBajaFormatHelper::esEstadoBaja($inv->estado), 404);
+
+            return SigemPdfGenerator::descargarFormatoBaja($inv);
         }
 
         $ids = array_values(array_filter(array_map('intval', $this->formatosSeleccionadosBaja)));

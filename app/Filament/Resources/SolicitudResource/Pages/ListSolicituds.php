@@ -94,6 +94,8 @@ class ListSolicituds extends ListRecords
 
     protected function mutateSlideOverSaveData(array $data, $record): array
     {
+        unset($data['estado'], $data['id_usuario']);
+
         if (isset($data['tipo_solicitud'])) {
             $data['tipo_movimiento'] = match ($data['tipo_solicitud']) {
                 'Salida' => 'Asignacion Permanente',
