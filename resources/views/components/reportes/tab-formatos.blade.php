@@ -28,8 +28,7 @@
                     wire:click="cambiarPestanaFormato('entrega')"
                     title="Entrega de Equipo"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'entrega' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">📋 Entrega</span>
-                <span class="sr-only">de Equipo</span>
+                <span class="sigem-level2-btn-label">📋 Entrega de Equipo</span>
                 <span class="sigem-subtab-count">({{ $conteos['entrega'] }})</span>
             </button>
 
@@ -39,8 +38,7 @@
                     wire:click="cambiarPestanaFormato('orden_trabajo')"
                     title="Orden de Trabajo"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'orden_trabajo' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">🔧 Orden</span>
-                <span class="sr-only">de Trabajo</span>
+                <span class="sigem-level2-btn-label">🔧 Orden de Trabajo</span>
                 <span class="sigem-subtab-count">({{ $conteos['orden_trabajo'] }})</span>
             </button>
 
@@ -50,8 +48,7 @@
                     wire:click="cambiarPestanaFormato('lista_verificacion')"
                     title="Lista de Verificación"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'lista_verificacion' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">✅ Lista</span>
-                <span class="sr-only">Verificación</span>
+                <span class="sigem-level2-btn-label">✅ Lista de Verificación</span>
                 <span class="sigem-subtab-count">({{ $conteos['lista_verificacion'] }})</span>
             </button>
 
@@ -61,8 +58,8 @@
                     wire:click="cambiarPestanaFormato('baja')"
                     title="Trámite de Baja"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'baja' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">⚠️ Baja</span>
-                <span class="sr-only">Trámite de Baja</span>
+                <span class="sigem-level2-btn-label">⚠️ Trámite de Baja</span>
+                <span class="sr-only">⚠️ Baja</span>
                 <span class="sigem-subtab-count">({{ $conteos['baja'] }})</span>
             </button>
 
@@ -72,8 +69,7 @@
                     wire:click="cambiarPestanaFormato('cambio_area')"
                     title="Cambio de Área"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'cambio_area' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">🔄 Cambio</span>
-                <span class="sr-only">de Área</span>
+                <span class="sigem-level2-btn-label">🔄 Cambio de Área</span>
                 <span class="sigem-subtab-count">({{ $conteos['cambio_area'] }})</span>
             </button>
 
@@ -83,8 +79,8 @@
                     wire:click="cambiarPestanaFormato('filtrar')"
                     title="Filtrar formatos existentes"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'filtrar' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">🔍 Filtrar</span>
-                <span class="sr-only">🔍 Filtrar existentes — Descargar seleccionados</span>
+                <span class="sigem-level2-btn-label">🔍 Filtrar existentes</span>
+                <span class="sr-only">Filtrar formatos existentes — Descargar seleccionados</span>
             </button>
         </div>
     </div>

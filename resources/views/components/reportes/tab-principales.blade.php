@@ -21,16 +21,16 @@
     @if ($listaColeccion->isNotEmpty() && $repActivo)
         @php
             $coloresPrincipales = $livewire->getColoresSeccion('principales');
-            $pillCorto = preg_match('/^(\d+)\s+de\s+(\d+)/', (string) $notaVisibilidad, $mVis)
-                ? "({$mVis[1]}/{$mVis[2]} SS)"
+            $pillTexto = preg_match('/^(\d+)\s+de\s+(\d+)/', (string) $notaVisibilidad, $mVis)
+                ? "({$mVis[1]} de {$mVis[2]} visibles SS)"
                 : '';
-            $etiquetasCortas = [
-                'inventario_categoria' => 'Por categoría',
-                'equipos_area' => 'Por área',
-                'equipos_mantenimiento' => 'Mantto.',
-                'equipos_baja_danados' => 'Bajas',
-                'solicitudes_tipo_estado' => 'Solicitudes',
-                'movimientos_recientes' => 'Mov. SS',
+            $etiquetasPestana = [
+                'inventario_categoria' => 'Inventario por categoría',
+                'equipos_area' => 'Distribución por área',
+                'equipos_mantenimiento' => 'Equipos en mantenimiento',
+                'equipos_baja_danados' => 'Solicitudes de baja',
+                'solicitudes_tipo_estado' => 'Solicitudes de material',
+                'movimientos_recientes' => 'Movimientos SS',
             ];
         @endphp
         <div class="sigem-level2-bar sigem-level2-bar--single-row sigem-section-principales"
@@ -40,8 +40,8 @@
                  title="{{ $notaVisibilidad }}">
                 <span>📋</span>
                 <span>Principales</span>
-                @if ($pillCorto !== '')
-                    <span class="sigem-level2-breadcrumb-pill">{{ $pillCorto }}</span>
+                @if ($pillTexto !== '')
+                    <span class="sigem-level2-breadcrumb-pill">{{ $pillTexto }}</span>
                 @endif
             </div>
 
@@ -53,7 +53,7 @@
                         $datosTab = $datosReportes[$repId] ?? ['rows' => []];
                         $conteoTab = count($datosTab['rows'] ?? []);
                         $tituloTab = $datosTab['titulo_ui'] ?? ($rep['titulo_ui'] ?? $rep['titulo']);
-                        $labelCorto = $etiquetasCortas[$repId] ?? $tituloTab;
+                        $labelTab = $etiquetasPestana[$repId] ?? $tituloTab;
                     @endphp
                     <button type="button"
                             role="tab"
@@ -62,8 +62,10 @@
                             wire:click="cambiarReportePrincipal('{{ $repId }}')"
                             title="{{ $tituloTab }} ({{ $conteoTab }})"
                             class="sigem-subtab-btn sigem-level2-btn {{ $esActiva ? 'is-active' : '' }}">
-                        <span class="sigem-level2-btn-label">{{ $rep['emoji'] }} {{ $labelCorto }}</span>
-                        <span class="sr-only">{{ $rep['emoji'] }} {{ $tituloTab }}</span>
+                        <span class="sigem-level2-btn-label">{{ $rep['emoji'] }} {{ $labelTab }}</span>
+                        @if ($labelTab !== $tituloTab)
+                            <span class="sr-only">{{ $rep['emoji'] }} {{ $tituloTab }}</span>
+                        @endif
                         <span class="sigem-subtab-count">({{ $conteoTab }})</span>
                     </button>
                 @endforeach

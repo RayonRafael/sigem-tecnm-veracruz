@@ -218,7 +218,7 @@ class Reestructuracion8PestanasReportesTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        // 1. Principales: sin título redundante, 1 sola línea ultra compacta SIN scroll + nombres cortos + pill integrado en breadcrumb
+        // 1. Principales: nombres completos en 1 sola línea SIN scroll + pill grande integrado en breadcrumb
         $htmlPrincipales = Livewire::test(ReportesPage::class)
             ->assertSet('pestanaPrincipal', 'principales')
             ->html();
@@ -229,14 +229,14 @@ class Reestructuracion8PestanasReportesTest extends TestCase
         $this->assertStringNotContainsString('sigem-level2-grid-3', $htmlPrincipales);
         $this->assertStringContainsString('sigem-level2-breadcrumb', $htmlPrincipales);
         $this->assertStringContainsString('sigem-level2-breadcrumb-pill', $htmlPrincipales);
-        $this->assertStringContainsString('(6/6 SS)', $htmlPrincipales);
+        $this->assertStringContainsString('(6 de 6 visibles SS)', $htmlPrincipales);
         $this->assertStringNotContainsString('sigem-level2-meta-pill', $htmlPrincipales);
-        $this->assertStringContainsString('📦 Por categoría', $htmlPrincipales);
-        $this->assertStringContainsString('🏢 Por área', $htmlPrincipales);
-        $this->assertStringContainsString('🔧 Mantto.', $htmlPrincipales);
-        $this->assertStringContainsString('⚠️ Bajas', $htmlPrincipales);
-        $this->assertStringContainsString('📋 Solicitudes', $htmlPrincipales);
-        $this->assertStringContainsString('📊 Mov. SS', $htmlPrincipales);
+        $this->assertStringContainsString('📦 Inventario por categoría', $htmlPrincipales);
+        $this->assertStringContainsString('🏢 Distribución por área', $htmlPrincipales);
+        $this->assertStringContainsString('🔧 Equipos en mantenimiento', $htmlPrincipales);
+        $this->assertStringContainsString('⚠️ Solicitudes de baja', $htmlPrincipales);
+        $this->assertStringContainsString('📋 Solicitudes de material', $htmlPrincipales);
+        $this->assertStringContainsString('📊 Movimientos SS', $htmlPrincipales);
         $this->assertStringContainsString('--sigem-section-bg: #eff6ff;', $htmlPrincipales);
         $this->assertStringContainsString('--sigem-section-color: #3b82f6;', $htmlPrincipales);
 
@@ -250,7 +250,7 @@ class Reestructuracion8PestanasReportesTest extends TestCase
         $this->assertStringContainsString('--sigem-section-bg: #f0fdf4;', $htmlGraficas);
         $this->assertStringContainsString('--sigem-section-color: #22c55e;', $htmlGraficas);
 
-        // 3. Formatos PDF: 1 sola línea ultra compacta SIN scroll + nombres cortos + pill integrado en breadcrumb + pastel rosa
+        // 3. Formatos PDF: nombres completos en 1 sola línea SIN scroll + pill grande integrado en breadcrumb + pastel rosa
         $htmlFormatos = Livewire::test(ReportesPage::class)
             ->call('cambiarPestanaPrincipal', 'formatos')
             ->html();
@@ -262,24 +262,28 @@ class Reestructuracion8PestanasReportesTest extends TestCase
         $this->assertStringContainsString('sigem-level2-breadcrumb-pill', $htmlFormatos);
         $this->assertStringContainsString('(Oficiales TecNM)', $htmlFormatos);
         $this->assertStringNotContainsString('sigem-level2-meta-pill', $htmlFormatos);
-        $this->assertStringContainsString('📋 Entrega', $htmlFormatos);
-        $this->assertStringContainsString('🔧 Orden', $htmlFormatos);
-        $this->assertStringContainsString('✅ Lista', $htmlFormatos);
-        $this->assertStringContainsString('⚠️ Baja', $htmlFormatos);
-        $this->assertStringContainsString('🔄 Cambio', $htmlFormatos);
+        $this->assertStringContainsString('📋 Entrega de Equipo', $htmlFormatos);
+        $this->assertStringContainsString('🔧 Orden de Trabajo', $htmlFormatos);
+        $this->assertStringContainsString('✅ Lista de Verificación', $htmlFormatos);
+        $this->assertStringContainsString('⚠️ Trámite de Baja', $htmlFormatos);
+        $this->assertStringContainsString('🔄 Cambio de Área', $htmlFormatos);
+        $this->assertStringContainsString('🔍 Filtrar existentes', $htmlFormatos);
         $this->assertStringContainsString('aria-label="Sección activa: Formatos PDF"', $htmlFormatos);
         $this->assertStringContainsString('--sigem-section-bg: #fdf2f8;', $htmlFormatos);
         $this->assertStringContainsString('--sigem-section-color: #ec4899;', $htmlFormatos);
 
-        // 4. CSS define ultra compacto sin scroll (overflow: visible) + pill en breadcrumb y mantiene grid 3x4 en Gráficas
+        // 4. CSS define 1 línea sin scroll (padding 8px 14px, 13px, height 40px) + pill 13px semi-bold + grid 3x4 en Gráficas
         $css = file_get_contents(public_path('css/sigem-reportes.css'));
         $this->assertIsString($css);
         $this->assertStringContainsString('.sigem-level2-tabs--compact', $css);
         $this->assertStringContainsString('flex-wrap: nowrap !important;', $css);
         $this->assertStringContainsString('overflow: visible !important;', $css);
-        $this->assertStringContainsString('padding: 6px 10px !important;', $css);
-        $this->assertStringContainsString('height: 36px;', $css);
+        $this->assertStringContainsString('padding: 8px 14px !important;', $css);
+        $this->assertStringContainsString('font-size: 13px;', $css);
+        $this->assertStringContainsString('height: 40px;', $css);
         $this->assertStringContainsString('.sigem-level2-breadcrumb-pill', $css);
+        $this->assertStringContainsString('font-weight: 600;', $css);
+        $this->assertStringContainsString('opacity: 1;', $css);
         $this->assertStringContainsString('grid-template-columns: repeat(4, minmax(0, 1fr));', $css);
     }
 }
