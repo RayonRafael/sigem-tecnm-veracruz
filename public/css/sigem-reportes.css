@@ -944,7 +944,43 @@ select.sigem-filter-input::-ms-expand,
     white-space: nowrap;
 }
 
-/* Grids uniformes para pestañas Nivel 2: Principales/Formatos (2x3) y Gráficas (3x4) */
+/* Solo para Principales y Formatos PDF: UNA SOLA LÍNEA compacta (sin wrap, scroll táctil fallback) */
+.sigem-level2-bar--single-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+.sigem-level2-bar--single-row .sigem-level2-meta-pill {
+    flex-shrink: 0;
+}
+.sigem-level2-tabs--compact {
+    display: flex;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    gap: 6px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+    flex: 1;
+    min-width: 0;
+    padding-bottom: 2px;
+}
+.sigem-level2-tabs--compact .sigem-level2-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 8px 12px !important;
+    font-size: 12.5px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.sigem-level2-tabs--compact .sigem-subtab-count {
+    font-size: 10.5px;
+    padding: 1px 5px;
+    margin-left: 3px;
+}
+
+/* Grids uniformes para pestañas Nivel 2: Gráficas (3x4) */
 .sigem-level2-tabs.sigem-level2-grid-3 {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

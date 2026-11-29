@@ -426,7 +426,7 @@ class NuevosReportes28Test extends TestCase
             ->assertSet('reportePrincipalActivo', 'inventario_categoria')
             ->assertDontSee('Reportes Principales del Inventario')
             ->assertSee('sigem-level2-bar', false)
-            ->assertSee('sigem-level2-grid-3', false)
+            ->assertSee('sigem-level2-tabs--compact', false)
             ->assertSee('sigem-principales-tabs', false)
             ->assertSee('sigem-subtab-btn', false)
             ->assertSee('sigem-principal-panel', false)

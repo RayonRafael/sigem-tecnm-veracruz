@@ -218,20 +218,21 @@ class Reestructuracion8PestanasReportesTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        // 1. Principales: sin título redundante, con grid 2x3 + breadcrumb + pill de visibilidad
+        // 1. Principales: sin título redundante, 1 sola línea compacta (sin wrap) + breadcrumb + pill de visibilidad
         $htmlPrincipales = Livewire::test(ReportesPage::class)
             ->assertSet('pestanaPrincipal', 'principales')
             ->html();
 
         $this->assertStringNotContainsString('Reportes Principales del Inventario', $htmlPrincipales);
-        $this->assertStringContainsString('sigem-level2-bar-grid', $htmlPrincipales);
-        $this->assertStringContainsString('sigem-level2-grid-3', $htmlPrincipales);
+        $this->assertStringContainsString('sigem-level2-bar--single-row', $htmlPrincipales);
+        $this->assertStringContainsString('sigem-level2-tabs--compact', $htmlPrincipales);
+        $this->assertStringNotContainsString('sigem-level2-grid-3', $htmlPrincipales);
         $this->assertStringContainsString('sigem-level2-breadcrumb', $htmlPrincipales);
         $this->assertStringContainsString('sigem-level2-meta-pill', $htmlPrincipales);
         $this->assertStringContainsString('--sigem-section-bg: #eff6ff;', $htmlPrincipales);
         $this->assertStringContainsString('--sigem-section-color: #3b82f6;', $htmlPrincipales);
 
-        // 2. Gráficas: 12 pestañas alineadas en grid 3x4 (sigem-level2-grid-4)
+        // 2. Gráficas: SIN CAMBIOS — 12 pestañas alineadas en grid 3x4 (sigem-level2-grid-4)
         $htmlGraficas = Livewire::test(ReportesPage::class)
             ->call('cambiarPestanaPrincipal', 'graficas')
             ->html();
@@ -241,23 +242,25 @@ class Reestructuracion8PestanasReportesTest extends TestCase
         $this->assertStringContainsString('--sigem-section-bg: #f0fdf4;', $htmlGraficas);
         $this->assertStringContainsString('--sigem-section-color: #22c55e;', $htmlGraficas);
 
-        // 3. Formatos PDF: mismo patrón visual con breadcrumb, pastel rosa (#fdf2f8/#ec4899) y grid 2x3
+        // 3. Formatos PDF: 1 sola línea compacta (sin wrap) con breadcrumb y pastel rosa (#fdf2f8/#ec4899)
         $htmlFormatos = Livewire::test(ReportesPage::class)
             ->call('cambiarPestanaPrincipal', 'formatos')
             ->html();
 
         $this->assertStringContainsString('sigem-section-formatos', $htmlFormatos);
-        $this->assertStringContainsString('sigem-level2-bar-grid', $htmlFormatos);
-        $this->assertStringContainsString('sigem-level2-grid-3', $htmlFormatos);
+        $this->assertStringContainsString('sigem-level2-bar--single-row', $htmlFormatos);
+        $this->assertStringContainsString('sigem-level2-tabs--compact', $htmlFormatos);
+        $this->assertStringNotContainsString('sigem-level2-grid-3', $htmlFormatos);
         $this->assertStringContainsString('aria-label="Sección activa: Formatos PDF"', $htmlFormatos);
         $this->assertStringContainsString('--sigem-section-bg: #fdf2f8;', $htmlFormatos);
         $this->assertStringContainsString('--sigem-section-color: #ec4899;', $htmlFormatos);
 
-        // 4. CSS define grids uniformes 3x4 y 2x3 con media queries responsivas
+        // 4. CSS define flex-nowrap compacto para Principales/Formatos y mantiene grid 3x4 para Gráficas
         $css = file_get_contents(public_path('css/sigem-reportes.css'));
         $this->assertIsString($css);
-        $this->assertStringContainsString('grid-template-columns: repeat(3, minmax(0, 1fr));', $css);
+        $this->assertStringContainsString('.sigem-level2-tabs--compact', $css);
+        $this->assertStringContainsString('flex-wrap: nowrap !important;', $css);
+        $this->assertStringContainsString('height: 40px;', $css);
         $this->assertStringContainsString('grid-template-columns: repeat(4, minmax(0, 1fr));', $css);
-        $this->assertStringContainsString('grid-template-columns: repeat(2, minmax(0, 1fr));', $css);
     }
 }

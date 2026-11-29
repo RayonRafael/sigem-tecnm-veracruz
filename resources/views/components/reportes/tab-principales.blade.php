@@ -17,24 +17,19 @@
 @endphp
 
 <section class="sigem-rep-original-section" style="margin-bottom: 36px;">
-    {{-- Pestañas horizontales de los 6 Reportes Principales (2 filas de 3) con breadcrumb y sin título redundante --}}
+    {{-- Pestañas horizontales de los 6 Reportes Principales en UNA SOLA LÍNEA (sin wrap) --}}
     @if ($listaColeccion->isNotEmpty() && $repActivo)
         @php
             $coloresPrincipales = $livewire->getColoresSeccion('principales');
         @endphp
-        <div class="sigem-level2-bar sigem-level2-bar-grid sigem-section-principales"
+        <div class="sigem-level2-bar sigem-level2-bar--single-row sigem-section-principales"
              style="--sigem-section-bg: {{ $coloresPrincipales['bg'] }}; --sigem-section-color: {{ $coloresPrincipales['color'] }};">
-            <div class="sigem-level2-bar-top">
-                <div class="sigem-level2-breadcrumb" aria-label="Sección activa: Principales">
-                    <span>📋</span>
-                    <span>Principales</span>
-                </div>
-                @if (! empty($notaVisibilidad))
-                    <div class="sigem-level2-meta-pill">{{ $notaVisibilidad }}</div>
-                @endif
+            <div class="sigem-level2-breadcrumb" aria-label="Sección activa: Principales">
+                <span>📋</span>
+                <span>Principales</span>
             </div>
 
-            <div class="sigem-subtabs-bar sigem-level2-tabs sigem-principales-tabs sigem-level2-grid-3" role="tablist" aria-label="Reportes Principales">
+            <div class="sigem-subtabs-bar sigem-level2-tabs sigem-principales-tabs sigem-level2-tabs--compact" role="tablist" aria-label="Reportes Principales">
                 @foreach ($listaColeccion as $rep)
                     @php
                         $repId = $rep['id'];
@@ -55,6 +50,10 @@
                     </button>
                 @endforeach
             </div>
+
+            @if (! empty($notaVisibilidad))
+                <div class="sigem-level2-meta-pill">{{ $notaVisibilidad }}</div>
+            @endif
         </div>
 
         {{-- Contenido de la pestaña activa (solo 1 reporte visible a la vez) --}}

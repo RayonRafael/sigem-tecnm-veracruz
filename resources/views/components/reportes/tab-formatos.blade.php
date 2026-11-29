@@ -9,19 +9,16 @@
 @endphp
 
 <section class="sigem-fmt-section" aria-labelledby="sigem-fmt-heading" style="margin-bottom: 32px;">
-    {{-- Mismo patrón Nivel 2: Breadcrumb + pastel rosa + sub-pestañas alineadas en grid 2x3 --}}
-    <div class="sigem-level2-bar sigem-level2-bar-grid sigem-section-formatos"
+    {{-- Mismo patrón Nivel 2 en UNA SOLA LÍNEA: Breadcrumb + pastel rosa + sub-pestañas compactas --}}
+    <div class="sigem-level2-bar sigem-level2-bar--single-row sigem-section-formatos"
          style="--sigem-section-bg: {{ $coloresFormatos['bg'] }}; --sigem-section-color: {{ $coloresFormatos['color'] }};">
-        <div class="sigem-level2-bar-top">
-            <div class="sigem-level2-breadcrumb" aria-label="Sección activa: Formatos PDF">
-                <span>📄</span>
-                <span>Formatos PDF</span>
-            </div>
-            <span id="sigem-fmt-heading" class="sr-only">📄 Formatos Institucionales (PDF)</span>
-            <div class="sigem-level2-meta-pill">Formatos oficiales del TecNM Veracruz</div>
+        <div class="sigem-level2-breadcrumb" aria-label="Sección activa: Formatos PDF">
+            <span>📄</span>
+            <span>Formatos PDF</span>
         </div>
+        <span id="sigem-fmt-heading" class="sr-only">📄 Formatos Institucionales (PDF)</span>
 
-        <div class="sigem-subtabs-bar sigem-level2-tabs sigem-level2-grid-3" role="tablist" aria-label="Formatos Institucionales PDF">
+        <div class="sigem-subtabs-bar sigem-level2-tabs sigem-level2-tabs--compact" role="tablist" aria-label="Formatos Institucionales PDF">
             <button type="button"
                     role="tab"
                     aria-selected="{{ $pestanaFormatoActiva === 'entrega' ? 'true' : 'false' }}"
@@ -83,6 +80,8 @@
                 <span class="sr-only">Filtrar formatos existentes — Descargar seleccionados</span>
             </button>
         </div>
+
+        <div class="sigem-level2-meta-pill">Oficiales TecNM</div>
     </div>
 
     {{-- Tablas Desglosadas (carga perezosa: SOLO consulta la sub-pestaña activa) --}}
