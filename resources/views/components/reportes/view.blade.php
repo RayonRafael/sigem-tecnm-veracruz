@@ -8,7 +8,12 @@
     $pestanaActual = $livewire->pestanaPrincipal ?? 'principales';
     $esPestanaPrincipales = in_array($pestanaActual, ['principales', 'reportes'], true);
     $esPestanaFormatos = $pestanaActual === 'formatos';
-    $esPestanaNuevos = in_array($pestanaActual, ['nuevos', 'nuevos_reportes'], true);
+    $esSeccionReporte = in_array($pestanaActual, \App\Filament\Pages\ReportesPage::SECCIONES_REPORTES, true)
+        || in_array($pestanaActual, ['nuevos', 'nuevos_reportes'], true);
+    $seccionActiva = in_array($pestanaActual, \App\Filament\Pages\ReportesPage::SECCIONES_REPORTES, true)
+        ? $pestanaActual
+        : ($livewire->subpestanaReportes ?? 'inventario');
+    $pestanasNivel1 = $livewire->getPestanasPrincipalesUi();
 @endphp
 
 @once
@@ -18,7 +23,7 @@
 <div class="sigem-professional">
     {{-- Encabezado institucional SIGEM --}}
     <div class="sigem-rep-header">
-        @if($esAdmin)
+        @if ($esAdmin)
             <h1>📊 Reportes</h1>
             <p>Genera reportes del inventario y decide cuáles puede consultar Servicio Social.</p>
         @else
@@ -30,39 +35,35 @@
         @endif
     </div>
 
-    {{-- Pestañas Principales (3): Reportes Principales, Formatos PDF, Nuevos Reportes --}}
-    <div class="sigem-main-nav-tabs">
-        <button type="button"
-                wire:click="cambiarPestanaPrincipal('principales')"
-                class="sigem-nav-tab {{ $esPestanaPrincipales ? 'is-active' : '' }}"
-                title="6 Reportes Principales del Inventario">
-            <span>📋</span>
-            <span>Reportes Principales</span>
-            <span class="sigem-nav-tab-badge">6</span>
-        </button>
-
-        <button type="button"
-                wire:click="cambiarPestanaPrincipal('formatos')"
-                class="sigem-nav-tab {{ $esPestanaFormatos ? 'is-active' : '' }}"
-                title="5 Formatos Institucionales Oficiales en PDF">
-            <span>📄</span>
-            <span>Formatos PDF</span>
-            <span class="sr-only">Formatos Institucionales (PDF) — Entrega de Equipo, Orden de Trabajo, Lista Verificación, Trámite de Baja, Descargar seleccionados</span>
-            <span class="sigem-nav-tab-badge">5</span>
-        </button>
-
-        <button type="button"
-                wire:click="cambiarPestanaPrincipal('nuevos')"
-                class="sigem-nav-tab {{ $esPestanaNuevos ? 'is-active' : '' }}"
-                title="29 Nuevos Reportes con gráficas">
-            <span>📈</span>
-            <span>Nuevos Reportes</span>
-            <span class="sigem-nav-tab-badge is-highlight">29 con gráficas</span>
-        </button>
+    {{-- ======================================================== --}}
+    {{-- NIVEL 1: 8 PESTAÑAS PRINCIPALES (SIN "NUEVOS REPORTES")  --}}
+    {{-- ======================================================== --}}
+    <div class="sigem-subtabs-bar sigem-level1-tabs" role="tablist" aria-label="Secciones de Reportes">
+        @foreach ($pestanasNivel1 as $clave => $tabInfo)
+            @php
+                $esActiva = ($esPestanaPrincipales && $clave === 'principales')
+                    || ($esPestanaFormatos && $clave === 'formatos')
+                    || ($esSeccionReporte && $clave === $seccionActiva);
+            @endphp
+            <button type="button"
+                    role="tab"
+                    aria-selected="{{ $esActiva ? 'true' : 'false' }}"
+                    wire:key="sigem-main-tab-{{ $clave }}"
+                    wire:click="cambiarPestanaPrincipal('{{ $clave }}')"
+                    title="{{ $tabInfo['label'] }} ({{ $tabInfo['count'] }})"
+                    class="sigem-subtab-btn sigem-level1-btn {{ $clave === 'graficas' ? 'is-graficas' : '' }} {{ $esActiva ? 'is-active' : '' }}">
+                <span class="sigem-subtab-emoji">{{ $tabInfo['emoji'] }}</span>
+                <span class="sigem-level1-label">{{ $tabInfo['label_short'] }}</span>
+                @if ($clave === 'formatos')
+                    <span class="sr-only">Formatos Institucionales (PDF) — Entrega de Equipo, Orden de Trabajo, Lista Verificación, Trámite de Baja, Descargar seleccionados</span>
+                @endif
+                <span class="sigem-subtab-count">({{ $tabInfo['count'] }})</span>
+            </button>
+        @endforeach
     </div>
 
     {{-- ======================================================== --}}
-    {{-- PESTAÑA 1: REPORTES PRINCIPALES (6)                      --}}
+    {{-- SECCIÓN 1: REPORTES PRINCIPALES (6 pestañas nivel 2)     --}}
     {{-- ======================================================== --}}
     @if ($esPestanaPrincipales)
         @php
@@ -70,10 +71,10 @@
             if ($esAdmin) {
                 $listaReportes = $reportes;
                 $totalVisibles = collect($reportes)->filter(fn ($r) => $livewire->visibilidadServicioSocial[$r['id']] ?? false)->count();
-                $notaVisibilidad = "{$totalVisibles} de " . count($reportes) . " reportes visibles para Servicio Social";
+                $notaVisibilidad = "{$totalVisibles} de " . count($reportes) . ' reportes visibles para Servicio Social';
             } else {
                 $listaReportes = collect($reportes)->filter(fn ($r) => $livewire->visibilidadServicioSocial[$r['id']] ?? false)->values();
-                $notaVisibilidad = $listaReportes->count() . " de " . count($reportes) . " reportes autorizados para Servicio Social";
+                $notaVisibilidad = $listaReportes->count() . ' de ' . count($reportes) . ' reportes autorizados para Servicio Social';
             }
             $datosReportes = [];
             foreach ($listaReportes as $repItem) {
@@ -91,7 +92,7 @@
     @endif
 
     {{-- ======================================================== --}}
-    {{-- PESTAÑA 2: FORMATOS INSTITUCIONALES (PDF)                --}}
+    {{-- SECCIÓN 2: FORMATOS INSTITUCIONALES (PDF)                --}}
     {{-- ======================================================== --}}
     @if ($esPestanaFormatos)
         <x-reportes.tab-formatos
@@ -101,52 +102,35 @@
     @endif
 
     {{-- ======================================================== --}}
-    {{-- PESTAÑA 3: NUEVOS REPORTES — 6 SUB-PESTAÑAS EN ACORDEÓN  --}}
+    {{-- SECCIONES 3–8: INVENTARIO, ESTADÍSTICAS, MANTTO, RENTAS, --}}
+    {{-- HISTÓRICO Y GRÁFICAS — PESTAÑAS NIVEL 2 (SIN ACORDEÓN)   --}}
     {{-- ======================================================== --}}
-    @if ($esPestanaNuevos)
+    @if ($esSeccionReporte)
         @php
-            $subpestanasUi = $livewire->getSubpestanasUi();
-            $subpestanaActual = $livewire->subpestanaReportes ?? 'inventario';
-            $esSubpestanaGraficas = $subpestanaActual === 'graficas';
+            $esSeccionGraficas = $seccionActiva === 'graficas';
             $deptosFiltros = $livewire->departamentosParaFiltros;
-            $reportesSubpestana = collect($livewire->getReportesSubpestanaActual());
+            $reportesSeccion = collect($livewire->getReportesSubpestanaActual());
 
             if (! $esAdmin) {
-                $reportesSubpestana = $reportesSubpestana
+                $reportesSeccion = $reportesSeccion
                     ->filter(fn ($r) => $livewire->visibilidadServicioSocial[$r['id']] ?? true)
                     ->values();
             }
 
-            $primerReporteId = $reportesSubpestana->first()['id'] ?? null;
-            $inicialAbiertoId = ($livewire->nuevoReporteActivo && $reportesSubpestana->contains('id', $livewire->nuevoReporteActivo))
+            $primerReporteId = $reportesSeccion->first()['id'] ?? null;
+            $activoId = ($livewire->nuevoReporteActivo && $reportesSeccion->contains('id', $livewire->nuevoReporteActivo))
                 ? $livewire->nuevoReporteActivo
                 : $primerReporteId;
-            $reportesConFechas = $livewire->getReportesIdsConFechas($reportesSubpestana);
+            $repActivo = $reportesSeccion->firstWhere('id', $activoId);
+
+            $reportesConFechas = $livewire->getReportesIdsConFechas($reportesSeccion);
             $mostrarControlesFecha = count($reportesConFechas) > 0;
-            $usaFechasInicial = $inicialAbiertoId !== null && in_array($inicialAbiertoId, $reportesConFechas, true);
+            $usaFechasInicial = $activoId !== null && in_array($activoId, $reportesConFechas, true);
         @endphp
 
-        {{-- Barra de 6 Sub-pestañas ultra descriptivas y responsivas: 5 tablas + Gráficas (12) al final --}}
-        <div class="sigem-subtabs-bar sigem-nuevos-subtabs">
-            @foreach ($subpestanasUi as $claveSub => $tabInfo)
-                <button type="button"
-                        wire:key="sigem-subtab-{{ $claveSub }}"
-                        wire:click="cambiarSubpestanaReportes('{{ $claveSub }}')"
-                        title="{{ $tabInfo['label'] }} ({{ $tabInfo['count'] }})"
-                        class="sigem-subtab-btn sigem-subtab-descriptive {{ $claveSub === 'graficas' ? 'is-graficas' : '' }} {{ $subpestanaActual === $claveSub ? 'is-active' : '' }}">
-                    <span class="sigem-subtab-emoji">{{ $tabInfo['emoji'] }}</span>
-                    <span class="sigem-subtab-text">
-                        <span class="sigem-subtab-short">{{ $tabInfo['label_short'] }}</span><span class="sigem-subtab-desc"> — {{ $tabInfo['label_desc'] }}</span>
-                    </span>
-                    <span class="sigem-subtab-count">({{ $tabInfo['count'] }})</span>
-                </button>
-            @endforeach
-        </div>
-
-        {{-- Contenedor Alpine compartido: sincroniza filtros de fecha con el reporte abierto en acordeón --}}
-        <div wire:key="sigem-nuevos-panel-{{ $subpestanaActual }}"
-             x-data="{ openId: @js($inicialAbiertoId), reportesConFechas: @js($reportesConFechas) }">
-            {{-- Barra de Filtros para los 29 reportes --}}
+        <div wire:key="sigem-seccion-panel-{{ $seccionActiva }}"
+             x-data="{ openId: @js($activoId), reportesConFechas: @js($reportesConFechas) }">
+            {{-- Barra de Filtros contextuales --}}
             <x-reportes.filtros
                 :livewire="$livewire"
                 :deptosFiltros="$deptosFiltros"
@@ -154,27 +138,52 @@
                 :usaFechasInicial="$usaFechasInicial"
             />
 
-            {{-- Acordeón de reportes de la sub-pestaña activa (1 abierto a la vez) --}}
-            @if ($reportesSubpestana->isNotEmpty())
-                <div class="sigem-rep-accordion"
-                     wire:key="sigem-nuevos-accordion-{{ $subpestanaActual }}">
-                    @foreach ($reportesSubpestana as $rep)
-                        @if ($esSubpestanaGraficas || ! empty($rep['has_chart']))
-                            <x-reportes.card-grafica
-                                :rep="$rep"
-                                :livewire="$livewire"
-                                :esAdmin="$esAdmin"
-                                :esInicialmenteAbierto="$rep['id'] === $inicialAbiertoId"
-                            />
-                        @else
-                            <x-reportes.card-tabla
-                                :rep="$rep"
-                                :livewire="$livewire"
-                                :esAdmin="$esAdmin"
-                                :esInicialmenteAbierto="$rep['id'] === $inicialAbiertoId"
-                            />
-                        @endif
+            @if ($reportesSeccion->isNotEmpty() && $repActivo)
+                {{-- NIVEL 2: Pestañas horizontales de los reportes de esta sección --}}
+                <div class="sigem-subtabs-bar sigem-level2-tabs"
+                     role="tablist"
+                     aria-label="Reportes de {{ $pestanasNivel1[$seccionActiva]['label_short'] ?? $seccionActiva }}"
+                     wire:key="sigem-level2-tabs-{{ $seccionActiva }}">
+                    @foreach ($reportesSeccion as $repTab)
+                        @php
+                            $tabId = $repTab['id'];
+                            $esTabActivo = $tabId === $activoId;
+                            $tabTituloUi = $repTab['titulo_ui'] ?? $repTab['titulo'];
+                            $tabTituloLegacy = $repTab['titulo'] ?? $tabTituloUi;
+                            $tabConteo = count($repTab['rows'] ?? []);
+                        @endphp
+                        <button type="button"
+                                role="tab"
+                                aria-selected="{{ $esTabActivo ? 'true' : 'false' }}"
+                                wire:key="sigem-level2-tab-{{ $tabId }}"
+                                wire:click="cambiarReporteActivo('{{ $tabId }}')"
+                                @click="openId = '{{ $tabId }}'"
+                                title="{{ $tabTituloUi }} ({{ $tabConteo }})"
+                                class="sigem-subtab-btn sigem-level2-btn {{ $esTabActivo ? 'is-active' : '' }}">
+                            <span>{{ $repTab['emoji'] }} {{ $tabTituloUi }}</span>
+                            @if ($tabTituloLegacy !== $tabTituloUi)
+                                <span class="sr-only">{{ $tabTituloLegacy }}</span>
+                            @endif
+                            <span class="sigem-subtab-count">({{ $tabConteo }})</span>
+                        </button>
                     @endforeach
+                </div>
+
+                {{-- Panel único del reporte activo (sin acordeón vertical) --}}
+                <div wire:key="sigem-level2-active-{{ $seccionActiva }}-{{ $repActivo['id'] }}">
+                    @if ($esSeccionGraficas || ! empty($repActivo['has_chart']))
+                        <x-reportes.card-grafica
+                            :rep="$repActivo"
+                            :livewire="$livewire"
+                            :esAdmin="$esAdmin"
+                        />
+                    @else
+                        <x-reportes.card-tabla
+                            :rep="$repActivo"
+                            :livewire="$livewire"
+                            :esAdmin="$esAdmin"
+                        />
+                    @endif
                 </div>
             @else
                 <div style="padding: 24px; text-align: center; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; color: #64748b; margin-bottom: 32px;">

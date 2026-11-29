@@ -368,12 +368,13 @@ class PostRefactorFullVerificationTest extends TestCase
 
         // #7 Filtros encadenados en Reportes (Depto -> Área, sin Aula) + #8 Pestañas en Reportes
         $rep = Livewire::test(AdminReportesPage::class)
-            ->call('cambiarPestanaPrincipal', 'nuevos')
-            ->assertSet('pestanaPrincipal', 'nuevos')
+            ->call('cambiarPestanaPrincipal', 'inventario')
+            ->assertSet('pestanaPrincipal', 'inventario')
             ->assertDontSee('filtroAula', false)
             ->set('filtroDepartamentoId', (string) $this->deptoSistemas->id_departamento)
             ->assertSet('filtroAreaId', '')
             ->call('cambiarSubpestanaReportes', 'estadisticas')
+            ->assertSet('pestanaPrincipal', 'estadisticas')
             ->assertSet('subpestanaReportes', 'estadisticas')
             ->call('cambiarPestanaPrincipal', 'formatos')
             ->assertSet('pestanaPrincipal', 'formatos')

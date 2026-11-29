@@ -239,20 +239,21 @@ class FixCatalogosPrincipalesPestanasTest extends TestCase
         $this->assertSame(3, $tabs['historico']['count']);
         $this->assertSame(12, $tabs['graficas']['count']);
 
-        // Pestaña inicial por defecto = inventario
+        // Pestaña inicial de secciones al usar alias legacy 'nuevos' = inventario
         $component = Livewire::test(ReportesPage::class)
             ->call('cambiarPestanaPrincipal', 'nuevos')
+            ->assertSet('pestanaPrincipal', 'inventario')
             ->assertSet('subpestanaReportes', 'inventario');
 
         $html = $component->html();
 
-        // Orden visual en el DOM de la barra de sub-pestañas
-        $posInv = strpos($html, 'sigem-subtab-inventario');
-        $posEst = strpos($html, 'sigem-subtab-estadisticas');
-        $posMant = strpos($html, 'sigem-subtab-mantenimiento');
-        $posRent = strpos($html, 'sigem-subtab-rentas');
-        $posHist = strpos($html, 'sigem-subtab-historico');
-        $posGraf = strpos($html, 'sigem-subtab-graficas');
+        // Orden visual en el DOM de la barra de 8 pestañas Nivel 1
+        $posInv = strpos($html, 'sigem-main-tab-inventario');
+        $posEst = strpos($html, 'sigem-main-tab-estadisticas');
+        $posMant = strpos($html, 'sigem-main-tab-mantenimiento');
+        $posRent = strpos($html, 'sigem-main-tab-rentas');
+        $posHist = strpos($html, 'sigem-main-tab-historico');
+        $posGraf = strpos($html, 'sigem-main-tab-graficas');
 
         $this->assertNotFalse($posInv);
         $this->assertNotFalse($posGraf);

@@ -149,35 +149,34 @@ class FixFinalGraficasAcordeonTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        // Sub-pestaña Gráficas (12)
-        $htmlGraficas = Livewire::test(ReportesPage::class)
-            ->set('pestanaPrincipal', 'nuevos')
-            ->set('subpestanaReportes', 'graficas')
-            ->html();
+        // Pestaña Gráficas (12 pestañas nivel 2)
+        $compGraf = Livewire::test(ReportesPage::class)
+            ->call('cambiarPestanaPrincipal', 'graficas');
+        $htmlGraficas = $compGraf->html();
 
+        $this->assertStringContainsString('Equipos por departamento', $htmlGraficas);
         $this->assertStringContainsString('Equipos por tipo de material', $htmlGraficas);
-        $this->assertStringContainsString('Concentrado por categoría: CPU, Monitores, RAM, Teclados, etc.', $htmlGraficas);
         $this->assertStringContainsString('Equipos por estado operativo', $htmlGraficas);
         $this->assertStringContainsString('Distribución Propio vs Rentado', $htmlGraficas);
         $this->assertStringContainsString('Gasto mensual en rentas', $htmlGraficas);
+        $htmlTipo = $compGraf->call('cambiarReporteActivo', 'inventario_por_tipo')->html();
+        $this->assertStringContainsString('Concentrado por categoría: CPU, Monitores, RAM, Teclados, etc.', $htmlTipo);
 
-        // Sub-pestaña Inventario (3 tablas)
+        // Pestaña Inventario (3 pestañas nivel 2)
         $htmlInv = Livewire::test(ReportesPage::class)
-            ->set('pestanaPrincipal', 'nuevos')
-            ->set('subpestanaReportes', 'inventario')
+            ->call('cambiarPestanaPrincipal', 'inventario')
             ->html();
 
         $this->assertStringContainsString('Inventario general', $htmlInv);
         $this->assertStringContainsString('Listado completo de equipos registrados con ubicación y estado', $htmlInv);
         $this->assertStringContainsString('Equipos por área', $htmlInv);
         $this->assertStringContainsString('Equipos por aula', $htmlInv);
-        $this->assertStringContainsString('sigem-rep-acc-subdesc', $htmlInv);
+        $this->assertStringContainsString('sigem-principal-desc', $htmlInv);
         $this->assertStringContainsString('sigem-rep-acc-summary', $htmlInv);
 
-        // Sub-pestaña Estadísticas (3 tablas)
+        // Pestaña Estadísticas (3 pestañas nivel 2)
         $htmlEst = Livewire::test(ReportesPage::class)
-            ->set('pestanaPrincipal', 'nuevos')
-            ->set('subpestanaReportes', 'estadisticas')
+            ->call('cambiarPestanaPrincipal', 'estadisticas')
             ->html();
 
         $this->assertStringContainsString('Equipos más antiguos', $htmlEst);
@@ -185,20 +184,19 @@ class FixFinalGraficasAcordeonTest extends TestCase
         $this->assertStringContainsString('Equipos sin asignar', $htmlEst);
         $this->assertStringContainsString('Resumen general', $htmlEst);
 
-        // Sub-pestaña Mantenimiento (4 tablas)
-        $htmlMant = Livewire::test(ReportesPage::class)
-            ->set('pestanaPrincipal', 'nuevos')
-            ->set('subpestanaReportes', 'mantenimiento')
-            ->html();
+        // Pestaña Mantenimiento (4 pestañas nivel 2)
+        $compMant = Livewire::test(ReportesPage::class)
+            ->call('cambiarPestanaPrincipal', 'mantenimiento');
+        $htmlMant = $compMant->html();
 
         $this->assertStringContainsString('Equipos en mantenimiento', $htmlMant);
         $this->assertStringContainsString('Tiempo promedio de mantenimiento', $htmlMant);
-        $this->assertStringContainsString('días prom', $htmlMant);
+        $htmlTiempo = $compMant->call('cambiarReporteActivo', 'mantenimiento_tiempo_promedio')->html();
+        $this->assertStringContainsString('días prom', $htmlTiempo);
 
-        // Sub-pestaña Rentas (4 tablas)
+        // Pestaña Rentas (4 pestañas nivel 2)
         $htmlRent = Livewire::test(ReportesPage::class)
-            ->set('pestanaPrincipal', 'nuevos')
-            ->set('subpestanaReportes', 'rentas')
+            ->call('cambiarPestanaPrincipal', 'rentas')
             ->html();
 
         $this->assertStringContainsString('Equipos en renta', $htmlRent);
@@ -206,10 +204,9 @@ class FixFinalGraficasAcordeonTest extends TestCase
         $this->assertStringContainsString('Rentas por proveedor', $htmlRent);
         $this->assertStringContainsString('Seguimiento de rentas', $htmlRent);
 
-        // Sub-pestaña Histórico (3 tablas)
+        // Pestaña Histórico (3 pestañas nivel 2)
         $htmlHist = Livewire::test(ReportesPage::class)
-            ->set('pestanaPrincipal', 'nuevos')
-            ->set('subpestanaReportes', 'historico')
+            ->call('cambiarPestanaPrincipal', 'historico')
             ->html();
 
         $this->assertStringContainsString('Bajas de equipos', $htmlHist);

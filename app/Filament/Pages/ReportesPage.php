@@ -36,6 +36,10 @@ class ReportesPage extends Page
 
     public const NUEVOS_REPORTES_POR_PAGINA = 10;
 
+    public const SECCIONES_REPORTES = ['inventario', 'estadisticas', 'mantenimiento', 'rentas', 'historico', 'graficas'];
+
+    public const PESTANAS_PRINCIPALES = ['principales', 'formatos', 'inventario', 'estadisticas', 'mantenimiento', 'rentas', 'historico', 'graficas'];
+
     public string $pestanaPrincipal = 'principales';
 
     public string $reportePrincipalActivo = 'inventario_categoria';
@@ -88,15 +92,32 @@ class ReportesPage extends Page
         $cached = Cache::get('sigem_reportes_visibilidad_ss', []);
         $this->visibilidadServicioSocial = array_merge($defaults, is_array($cached) ? $cached : []);
 
-        // Deep-link opcional desde Dashboard (ej. ?pestana=nuevos&subpestana=rentas&reporte=rent_seguimiento)
+        // Deep-link opcional desde Dashboard (compatible con URLs nuevas y legacy ?pestana=nuevos&subpestana=rentas&reporte=rent_seguimiento)
         $pestana = request()->query('pestana');
-        if (is_string($pestana) && in_array($pestana, ['principales', 'formatos', 'nuevos'], true)) {
-            $this->pestanaPrincipal = $pestana;
+        $subpestana = request()->query('subpestana');
+
+        if (is_string($pestana)) {
+            if (in_array($pestana, ['nuevos', 'nuevos_reportes'], true)) {
+                $destino = (is_string($subpestana) && in_array($subpestana, self::SECCIONES_REPORTES, true))
+                    ? $subpestana
+                    : 'inventario';
+                $this->pestanaPrincipal = $destino;
+                $this->subpestanaReportes = $destino;
+            } elseif ($pestana === 'reportes') {
+                $this->pestanaPrincipal = 'principales';
+            } elseif (in_array($pestana, self::PESTANAS_PRINCIPALES, true)) {
+                $this->pestanaPrincipal = $pestana;
+                if (in_array($pestana, self::SECCIONES_REPORTES, true)) {
+                    $this->subpestanaReportes = $pestana;
+                }
+            }
         }
 
-        $subpestana = request()->query('subpestana');
-        if (is_string($subpestana) && array_key_exists($subpestana, $this->getSubpestanasUi())) {
+        if (is_string($subpestana) && in_array($subpestana, self::SECCIONES_REPORTES, true)) {
             $this->subpestanaReportes = $subpestana;
+            if (! is_string($pestana) || in_array($pestana, ['nuevos', 'nuevos_reportes'], true)) {
+                $this->pestanaPrincipal = $subpestana;
+            }
         }
 
         $reporte = request()->query('reporte');
@@ -254,25 +275,72 @@ class ReportesPage extends Page
 
     public function cambiarPestanaPrincipal(string $pestana): void
     {
-        $map = [
-            'nuevos_reportes' => 'nuevos',
-            'reportes' => 'principales',
-        ];
-        $pestana = $map[$pestana] ?? $pestana;
+        if (in_array($pestana, ['nuevos', 'nuevos_reportes'], true)) {
+            $pestana = in_array($this->subpestanaReportes, self::SECCIONES_REPORTES, true)
+                ? $this->subpestanaReportes
+                : 'inventario';
+        } elseif ($pestana === 'reportes') {
+            $pestana = 'principales';
+        }
 
-        if (in_array($pestana, ['principales', 'formatos', 'nuevos'], true)) {
+        if (in_array($pestana, self::PESTANAS_PRINCIPALES, true)) {
             $this->pestanaPrincipal = $pestana;
+            if (in_array($pestana, self::SECCIONES_REPORTES, true)) {
+                $this->subpestanaReportes = $pestana;
+                $this->nuevoReporteActivo = null;
+                $this->reiniciarPaginacionNuevosReportes();
+            }
         }
     }
 
     public function cambiarSubpestanaReportes(string $subpestana): void
     {
-        $validas = array_keys($this->getSubpestanasUi());
-        if (in_array($subpestana, $validas, true)) {
+        if (in_array($subpestana, self::SECCIONES_REPORTES, true)) {
+            $this->pestanaPrincipal = $subpestana;
             $this->subpestanaReportes = $subpestana;
             $this->nuevoReporteActivo = null;
             $this->reiniciarPaginacionNuevosReportes();
         }
+    }
+
+    public function cambiarReporteActivo(string $reportId): void
+    {
+        if (SigemReportExporter::findReporte($reportId) !== null) {
+            $this->nuevoReporteActivo = $reportId;
+        }
+    }
+
+    /**
+     * Retorna las 8 pestañas principales de Nivel 1 (sin contenedor "Nuevos Reportes").
+     *
+     * @return array<string, array{emoji: string, label_short: string, label_desc: string, label: string, count: int}>
+     */
+    public function getPestanasPrincipalesUi(): array
+    {
+        $secciones = $this->getSubpestanasUi();
+
+        $tabs = [
+            'principales' => [
+                'emoji' => '📋',
+                'label_short' => 'Reportes Principales',
+                'label_desc' => '6 Reportes Principales del Inventario',
+                'label' => '📋 Reportes Principales',
+                'count' => count($this->getReportes()),
+            ],
+            'formatos' => [
+                'emoji' => '📄',
+                'label_short' => 'Formatos PDF',
+                'label_desc' => '5 Formatos Institucionales Oficiales en PDF',
+                'label' => '📄 Formatos PDF',
+                'count' => 5,
+            ],
+        ];
+
+        foreach ($secciones as $clave => $info) {
+            $tabs[$clave] = $info;
+        }
+
+        return $tabs;
     }
 
     /**
@@ -380,9 +448,12 @@ class ReportesPage extends Page
     {
         $filtros = $this->obtenerFiltrosNuevosReportes();
         $catalogo = SigemReportExporter::getCatalogo();
+        $seccion = in_array($this->pestanaPrincipal, self::SECCIONES_REPORTES, true)
+            ? $this->pestanaPrincipal
+            : $this->subpestanaReportes;
         $resultado = [];
 
-        if ($this->subpestanaReportes === 'graficas') {
+        if ($seccion === 'graficas') {
             foreach ($catalogo as $reportes) {
                 foreach ($reportes as $key => $meta) {
                     if (! empty($meta['has_chart'])) {
@@ -394,7 +465,7 @@ class ReportesPage extends Page
             return $resultado;
         }
 
-        foreach ($catalogo[$this->subpestanaReportes] ?? [] as $key => $meta) {
+        foreach ($catalogo[$seccion] ?? [] as $key => $meta) {
             if (empty($meta['has_chart'])) {
                 $resultado[] = SigemReportExporter::getReportData($key, $filtros);
             }

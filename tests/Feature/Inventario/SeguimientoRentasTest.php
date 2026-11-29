@@ -305,13 +305,13 @@ class SeguimientoRentasTest extends TestCase
         $this->assertSame('ORD-VIG-01', $reporte['rows'][2][0]);
         $this->assertSame('🟢 Vigente', $reporte['rows'][2][6]);
 
-        // Verificar deep-link en ReportesPage
+        // Verificar deep-link legacy (?pestana=nuevos&subpestana=rentas&reporte=rent_seguimiento) -> ahora apunta a pestaña principal rentas
         Livewire::withQueryParams([
             'pestana' => 'nuevos',
             'subpestana' => 'rentas',
             'reporte' => 'rent_seguimiento',
         ])->test(ReportesPage::class)
-            ->assertSet('pestanaPrincipal', 'nuevos')
+            ->assertSet('pestanaPrincipal', 'rentas')
             ->assertSet('subpestanaReportes', 'rentas')
             ->assertSet('nuevoReporteActivo', 'rent_seguimiento')
             ->assertSee('Seguimiento de Rentas');

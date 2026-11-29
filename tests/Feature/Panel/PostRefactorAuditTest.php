@@ -265,16 +265,17 @@ class PostRefactorAuditTest extends TestCase
             ->mountTableAction('view', $this->equipoPropio)
             ->assertOk();
 
-        // #9, #10, #11 Reportes 3 tabs + subtabs + Chart.js (#43)
+        // #9, #10, #11 Reportes 8 tabs nivel 1 + nivel 2 + Chart.js (#43)
         Livewire::test(AdminReportesPage::class)
             ->assertOk()
             ->call('cambiarPestanaPrincipal', 'formatos')
             ->assertSet('pestanaPrincipal', 'formatos')
             ->call('cambiarPestanaFormato', 'filtrar')
             ->assertSet('pestanaFormatoActiva', 'filtrar')
-            ->call('cambiarPestanaPrincipal', 'nuevos')
-            ->assertSet('pestanaPrincipal', 'nuevos')
+            ->call('cambiarPestanaPrincipal', 'inventario')
+            ->assertSet('pestanaPrincipal', 'inventario')
             ->call('cambiarSubpestanaReportes', 'rentas')
+            ->assertSet('pestanaPrincipal', 'rentas')
             ->assertSet('subpestanaReportes', 'rentas');
 
         // #12 Configuracion 3 tabs
@@ -293,8 +294,8 @@ class PostRefactorAuditTest extends TestCase
             ->assertOk()
             ->call('cambiarPestanaPrincipal', 'formatos')
             ->assertSet('pestanaPrincipal', 'formatos')
-            ->call('cambiarPestanaPrincipal', 'nuevos')
-            ->assertSet('pestanaPrincipal', 'nuevos');
+            ->call('cambiarPestanaPrincipal', 'inventario')
+            ->assertSet('pestanaPrincipal', 'inventario');
     }
 
     public function test_critical_functionalities_30_to_45(): void

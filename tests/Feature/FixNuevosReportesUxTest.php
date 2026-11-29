@@ -75,17 +75,16 @@ class FixNuevosReportesUxTest extends TestCase
         }
 
         $html = Livewire::test(ReportesPage::class)
-            ->call('cambiarPestanaPrincipal', 'nuevos')
+            ->call('cambiarPestanaPrincipal', 'inventario')
             ->html();
 
-        $this->assertStringContainsString('sigem-subtab-descriptive', $html);
-        $this->assertStringContainsString('Equipos registrados, estado actual y ubicación física', $html);
-        $this->assertStringContainsString('Antigüedad, distribución y comparativas del parque', $html);
-        $this->assertStringContainsString('Solicitudes, reparaciones y tiempos de atención', $html);
-        $this->assertStringContainsString('Contratos activos, vencimientos y gasto mensual', $html);
-        $this->assertStringContainsString('Bajas, entregas y registro de movimientos', $html);
-        $this->assertStringContainsString('Visualización interactiva de todos los datos', $html);
+        $this->assertStringContainsString('sigem-level1-tabs', $html);
         $this->assertStringContainsString('title="🏢 Inventario — Equipos registrados, estado actual y ubicación física (3)"', $html);
+        $this->assertStringContainsString('title="📊 Estadísticas — Antigüedad, distribución y comparativas del parque (3)"', $html);
+        $this->assertStringContainsString('title="🔧 Mantenimiento — Solicitudes, reparaciones y tiempos de atención (4)"', $html);
+        $this->assertStringContainsString('title="💰 Rentas — Contratos activos, vencimientos y gasto mensual (4)"', $html);
+        $this->assertStringContainsString('title="📉 Histórico — Bajas, entregas y registro de movimientos (3)"', $html);
+        $this->assertStringContainsString('title="📊 Gráficas — Visualización interactiva de todos los datos (12)"', $html);
 
         $css = file_get_contents(public_path('css/sigem-reportes.css'));
         $this->assertIsString($css);
@@ -181,33 +180,30 @@ class FixNuevosReportesUxTest extends TestCase
         }
         $this->assertSame(29, $totalNuevos);
 
-        // 2. Verificar renderizado de estado vacío en Nuevos Reportes (BD sin registros)
-        $htmlInv = Livewire::test(ReportesPage::class)
-            ->call('cambiarPestanaPrincipal', 'nuevos')
-            ->assertSet('subpestanaReportes', 'inventario')
-            ->html();
+        // 2. Verificar renderizado de estado vacío en las pestañas Nivel 2 (BD sin registros)
+        $compInv = Livewire::test(ReportesPage::class)
+            ->call('cambiarPestanaPrincipal', 'inventario');
 
-        $this->assertStringContainsString('sigem-empty-state', $htmlInv);
-        $this->assertStringContainsString('No hay equipos registrados aún', $htmlInv);
-        $this->assertStringContainsString('No hay equipos asignados a áreas', $htmlInv);
-        $this->assertStringContainsString('No hay equipos asignados a aulas', $htmlInv);
+        $this->assertStringContainsString('sigem-empty-state', $compInv->html());
+        $this->assertStringContainsString('No hay equipos registrados aún', $compInv->html());
+        $this->assertStringContainsString('No hay equipos asignados a áreas', $compInv->call('cambiarReporteActivo', 'inventario_por_area')->html());
+        $this->assertStringContainsString('No hay equipos asignados a aulas', $compInv->call('cambiarReporteActivo', 'inventario_por_aula')->html());
 
         $htmlMant = Livewire::test(ReportesPage::class)
-            ->call('cambiarPestanaPrincipal', 'nuevos')
-            ->call('cambiarSubpestanaReportes', 'mantenimiento')
+            ->call('cambiarPestanaPrincipal', 'mantenimiento')
+            ->call('cambiarReporteActivo', 'mantenimiento_en_curso')
             ->html();
 
         $this->assertStringContainsString('No hay equipos en mantenimiento actualmente', $htmlMant);
         $this->assertStringContainsString('Cuando un equipo entre a mantenimiento, aparecerá aquí con su historial de reparaciones.', $htmlMant);
 
-        $htmlRent = Livewire::test(ReportesPage::class)
-            ->call('cambiarPestanaPrincipal', 'nuevos')
-            ->call('cambiarSubpestanaReportes', 'rentas')
-            ->html();
+        $compRent = Livewire::test(ReportesPage::class)
+            ->call('cambiarPestanaPrincipal', 'rentas');
 
-        $this->assertStringContainsString('No hay equipos rentados actualmente', $htmlRent);
-        $this->assertStringContainsString('No hay rentas vencidas', $htmlRent);
-        $this->assertStringContainsString('¡Bien! Todos los contratos de renta están vigentes.', $htmlRent);
+        $this->assertStringContainsString('No hay equipos rentados actualmente', $compRent->html());
+        $htmlVencidas = $compRent->call('cambiarReporteActivo', 'rentas_vencidas')->html();
+        $this->assertStringContainsString('No hay rentas vencidas', $htmlVencidas);
+        $this->assertStringContainsString('¡Bien! Todos los contratos de renta están vigentes.', $htmlVencidas);
 
         // 3. Verificar los 6 Reportes Principales vacíos
         $principalesEsperados = [

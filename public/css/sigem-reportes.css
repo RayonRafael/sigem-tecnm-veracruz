@@ -847,3 +847,44 @@ select.sigem-filter-input::-ms-expand,
         display: none;
     }
 }
+
+/* ==========================================================================
+ * Reestructuración 2 Niveles: 8 Pestañas Nivel 1 + Pestañas Nivel 2
+ * ========================================================================== */
+.sigem-level1-tabs {
+    padding-bottom: 14px;
+    border-bottom: 2px solid #e2e8f0;
+    margin-bottom: 20px;
+}
+.sigem-level1-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+}
+.sigem-level2-tabs {
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 18px;
+}
+.sigem-level2-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+    .sigem-level1-tabs,
+    .sigem-level2-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        padding-bottom: 10px;
+    }
+    .sigem-level1-btn,
+    .sigem-level2-btn {
+        flex-shrink: 0;
+    }
+}
