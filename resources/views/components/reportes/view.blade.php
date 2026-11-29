@@ -136,8 +136,11 @@
         <div wire:key="sigem-seccion-panel-{{ $seccionActiva }}"
              x-data="{ openId: @js($activoId), reportesConFechas: @js($reportesConFechas) }">
             @if ($reportesSeccion->isNotEmpty() && $repActivo)
-                {{-- NIVEL 2 ANTES DE FILTROS: Breadcrumb + sub-pestañas horizontales con color pastel de la sección --}}
-                <div class="sigem-level2-bar sigem-section-{{ $seccionActiva }}"
+                @php
+                    $esGridGraficas = $seccionActiva === 'graficas';
+                @endphp
+                {{-- NIVEL 2 ANTES DE FILTROS: Breadcrumb + sub-pestañas horizontales (3x4 en Gráficas) con color pastel de la sección --}}
+                <div class="sigem-level2-bar {{ $esGridGraficas ? 'sigem-level2-bar-grid' : '' }} sigem-section-{{ $seccionActiva }}"
                      style="--sigem-section-bg: {{ $coloresSeccion['bg'] }}; --sigem-section-color: {{ $coloresSeccion['color'] }};"
                      wire:key="sigem-level2-bar-{{ $seccionActiva }}">
                     <div class="sigem-level2-breadcrumb" aria-label="Sección activa: {{ $infoSeccion['label_short'] }}">
@@ -145,7 +148,7 @@
                         <span>{{ $infoSeccion['label_short'] }}</span>
                     </div>
 
-                    <div class="sigem-subtabs-bar sigem-level2-tabs"
+                    <div class="sigem-subtabs-bar sigem-level2-tabs {{ $esGridGraficas ? 'sigem-level2-grid-4' : '' }}"
                          role="tablist"
                          aria-label="Reportes de {{ $infoSeccion['label_short'] }}"
                          wire:key="sigem-level2-tabs-{{ $seccionActiva }}">
@@ -165,7 +168,7 @@
                                     @click="openId = '{{ $tabId }}'"
                                     title="{{ $tabTituloUi }} ({{ $tabConteo }})"
                                     class="sigem-subtab-btn sigem-level2-btn {{ $esTabActivo ? 'is-active' : '' }}">
-                                <span>{{ $repTab['emoji'] }} {{ $tabTituloUi }}</span>
+                                <span class="sigem-level2-btn-label">{{ $repTab['emoji'] }} {{ $tabTituloUi }}</span>
                                 @if ($tabTituloLegacy !== $tabTituloUi)
                                     <span class="sr-only">{{ $tabTituloLegacy }}</span>
                                 @endif

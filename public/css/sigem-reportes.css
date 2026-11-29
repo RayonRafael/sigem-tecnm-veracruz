@@ -921,6 +921,58 @@ select.sigem-filter-input::-ms-expand,
     border-bottom: none;
     margin-bottom: 0;
 }
+.sigem-level2-bar-grid {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+.sigem-level2-bar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.sigem-level2-meta-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sigem-section-color, #1b396a);
+    background: rgba(255, 255, 255, 0.85);
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    white-space: nowrap;
+}
+
+/* Grids uniformes para pestañas Nivel 2: Principales/Formatos (2x3) y Gráficas (3x4) */
+.sigem-level2-tabs.sigem-level2-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    overflow-x: visible;
+}
+.sigem-level2-tabs.sigem-level2-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    overflow-x: visible;
+}
+.sigem-level2-grid-3 .sigem-level2-btn,
+.sigem-level2-grid-4 .sigem-level2-btn {
+    width: 100%;
+    min-height: 40px;
+    justify-content: space-between;
+    text-align: left;
+    padding: 8px 12px;
+}
+.sigem-level2-btn-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
 .sigem-level2-btn {
     display: inline-flex;
     align-items: center;
@@ -928,7 +980,7 @@ select.sigem-filter-input::-ms-expand,
     white-space: nowrap;
 }
 
-/* Tablet (768px - 1200px): breadcrumb arriba, sub-pestañas abajo con wrap */
+/* Tablet (768px - 1200px): breadcrumb arriba, grids a 2 columnas uniformes */
 @media (max-width: 1200px) and (min-width: 768px) {
     .sigem-level2-bar {
         flex-direction: column;
@@ -939,6 +991,10 @@ select.sigem-filter-input::-ms-expand,
     .sigem-level2-tabs {
         width: 100%;
         flex-wrap: wrap;
+    }
+    .sigem-level2-tabs.sigem-level2-grid-3,
+    .sigem-level2-tabs.sigem-level2-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -957,12 +1013,20 @@ select.sigem-filter-input::-ms-expand,
         gap: 8px;
         padding: 10px 14px;
     }
-    .sigem-level2-tabs {
+    .sigem-level2-tabs,
+    .sigem-level2-tabs.sigem-level2-grid-3,
+    .sigem-level2-tabs.sigem-level2-grid-4 {
+        display: flex;
         flex-wrap: nowrap;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: thin;
         padding-bottom: 4px;
+    }
+    .sigem-level2-grid-3 .sigem-level2-btn,
+    .sigem-level2-grid-4 .sigem-level2-btn {
+        width: auto;
+        min-height: 38px;
     }
     .sigem-level1-btn,
     .sigem-level2-btn {

@@ -5,68 +5,84 @@
 
 @php
     $conteos = $livewire->conteosFormatos;
+    $coloresFormatos = $livewire->getColoresSeccion('formatos');
 @endphp
 
 <section class="sigem-fmt-section" aria-labelledby="sigem-fmt-heading" style="margin-bottom: 32px;">
-    <div class="sigem-fmt-header" style="margin-bottom: 16px;">
-        <h2 id="sigem-fmt-heading">📄 Formatos Institucionales (PDF)</h2>
-        <p>Genera los formatos oficiales del TecNM Veracruz con membrete institucional y firma electrónica</p>
-    </div>
+    {{-- Mismo patrón Nivel 2: Breadcrumb + pastel rosa + sub-pestañas alineadas en grid 2x3 --}}
+    <div class="sigem-level2-bar sigem-level2-bar-grid sigem-section-formatos"
+         style="--sigem-section-bg: {{ $coloresFormatos['bg'] }}; --sigem-section-color: {{ $coloresFormatos['color'] }};">
+        <div class="sigem-level2-bar-top">
+            <div class="sigem-level2-breadcrumb" aria-label="Sección activa: Formatos PDF">
+                <span>📄</span>
+                <span>Formatos PDF</span>
+            </div>
+            <span id="sigem-fmt-heading" class="sr-only">📄 Formatos Institucionales (PDF)</span>
+            <div class="sigem-level2-meta-pill">Formatos oficiales del TecNM Veracruz</div>
+        </div>
 
-    {{-- Sistema de Pestañas de Formatos --}}
-    <div class="sigem-subtabs-bar" role="tablist" style="margin-bottom: 20px;">
-        <button type="button"
-                wire:click="cambiarPestanaFormato('entrega')"
-                title="Entrega de Equipo"
-                class="sigem-subtab-btn {{ $pestanaFormatoActiva === 'entrega' ? 'is-active' : '' }}">
-            <span>📋 Entrega</span>
-            <span class="sr-only">de Equipo</span>
-            <span class="sigem-subtab-count">({{ $conteos['entrega'] }})</span>
-        </button>
+        <div class="sigem-subtabs-bar sigem-level2-tabs sigem-level2-grid-3" role="tablist" aria-label="Formatos Institucionales PDF">
+            <button type="button"
+                    role="tab"
+                    aria-selected="{{ $pestanaFormatoActiva === 'entrega' ? 'true' : 'false' }}"
+                    wire:click="cambiarPestanaFormato('entrega')"
+                    title="Entrega de Equipo"
+                    class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'entrega' ? 'is-active' : '' }}">
+                <span class="sigem-level2-btn-label">📋 Entrega de Equipo</span>
+                <span class="sigem-subtab-count">({{ $conteos['entrega'] }})</span>
+            </button>
 
-        <button type="button"
-                wire:click="cambiarPestanaFormato('orden_trabajo')"
-                title="Orden de Trabajo"
-                class="sigem-subtab-btn {{ $pestanaFormatoActiva === 'orden_trabajo' ? 'is-active' : '' }}">
-            <span>🔧 Orden</span>
-            <span class="sr-only">de Trabajo</span>
-            <span class="sigem-subtab-count">({{ $conteos['orden_trabajo'] }})</span>
-        </button>
+            <button type="button"
+                    role="tab"
+                    aria-selected="{{ $pestanaFormatoActiva === 'orden_trabajo' ? 'true' : 'false' }}"
+                    wire:click="cambiarPestanaFormato('orden_trabajo')"
+                    title="Orden de Trabajo"
+                    class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'orden_trabajo' ? 'is-active' : '' }}">
+                <span class="sigem-level2-btn-label">🔧 Orden de Trabajo</span>
+                <span class="sigem-subtab-count">({{ $conteos['orden_trabajo'] }})</span>
+            </button>
 
-        <button type="button"
-                wire:click="cambiarPestanaFormato('lista_verificacion')"
-                title="Lista Verificación"
-                class="sigem-subtab-btn {{ $pestanaFormatoActiva === 'lista_verificacion' ? 'is-active' : '' }}">
-            <span>✅ Lista</span>
-            <span class="sr-only">Verificación</span>
-            <span class="sigem-subtab-count">({{ $conteos['lista_verificacion'] }})</span>
-        </button>
+            <button type="button"
+                    role="tab"
+                    aria-selected="{{ $pestanaFormatoActiva === 'lista_verificacion' ? 'true' : 'false' }}"
+                    wire:click="cambiarPestanaFormato('lista_verificacion')"
+                    title="Lista Verificación"
+                    class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'lista_verificacion' ? 'is-active' : '' }}">
+                <span class="sigem-level2-btn-label">✅ Lista Verificación</span>
+                <span class="sigem-subtab-count">({{ $conteos['lista_verificacion'] }})</span>
+            </button>
 
-        <button type="button"
-                wire:click="cambiarPestanaFormato('baja')"
-                title="Trámite de Baja"
-                class="sigem-subtab-btn {{ $pestanaFormatoActiva === 'baja' ? 'is-active' : '' }}">
-            <span>⚠️ Baja</span>
-            <span class="sr-only">Trámite de Baja</span>
-            <span class="sigem-subtab-count">({{ $conteos['baja'] }})</span>
-        </button>
+            <button type="button"
+                    role="tab"
+                    aria-selected="{{ $pestanaFormatoActiva === 'baja' ? 'true' : 'false' }}"
+                    wire:click="cambiarPestanaFormato('baja')"
+                    title="Trámite de Baja"
+                    class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'baja' ? 'is-active' : '' }}">
+                <span class="sigem-level2-btn-label">⚠️ Trámite de Baja</span>
+                <span class="sr-only">⚠️ Baja</span>
+                <span class="sigem-subtab-count">({{ $conteos['baja'] }})</span>
+            </button>
 
-        <button type="button"
-                wire:click="cambiarPestanaFormato('cambio_area')"
-                title="Formato de Cambio de Área"
-                class="sigem-subtab-btn {{ $pestanaFormatoActiva === 'cambio_area' ? 'is-active' : '' }}">
-            <span>🔄 Cambio</span>
-            <span class="sr-only">de Área</span>
-            <span class="sigem-subtab-count">({{ $conteos['cambio_area'] }})</span>
-        </button>
+            <button type="button"
+                    role="tab"
+                    aria-selected="{{ $pestanaFormatoActiva === 'cambio_area' ? 'true' : 'false' }}"
+                    wire:click="cambiarPestanaFormato('cambio_area')"
+                    title="Formato de Cambio de Área"
+                    class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'cambio_area' ? 'is-active' : '' }}">
+                <span class="sigem-level2-btn-label">🔄 Cambio de Área</span>
+                <span class="sigem-subtab-count">({{ $conteos['cambio_area'] }})</span>
+            </button>
 
-        <button type="button"
-                wire:click="cambiarPestanaFormato('filtrar')"
-                title="Filtrar formatos existentes"
-                class="sigem-subtab-btn {{ $pestanaFormatoActiva === 'filtrar' ? 'is-active' : '' }}">
-            <span>🔍 Filtrar existentes</span>
-            <span class="sr-only">Filtrar formatos existentes — Descargar seleccionados</span>
-        </button>
+            <button type="button"
+                    role="tab"
+                    aria-selected="{{ $pestanaFormatoActiva === 'filtrar' ? 'true' : 'false' }}"
+                    wire:click="cambiarPestanaFormato('filtrar')"
+                    title="Filtrar formatos existentes"
+                    class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'filtrar' ? 'is-active' : '' }}">
+                <span class="sigem-level2-btn-label">🔍 Filtrar existentes</span>
+                <span class="sr-only">Filtrar formatos existentes — Descargar seleccionados</span>
+            </button>
+        </div>
     </div>
 
     {{-- Tablas Desglosadas (carga perezosa: SOLO consulta la sub-pestaña activa) --}}

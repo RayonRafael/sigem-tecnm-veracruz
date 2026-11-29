@@ -17,35 +17,24 @@
 @endphp
 
 <section class="sigem-rep-original-section" style="margin-bottom: 36px;">
-    <div class="sigem-rep-header" style="margin-bottom: 16px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-            <div>
-                <h2 style="font-size: 19px; font-weight: 700; color: #1b396a; margin: 0 0 4px 0;">
-                    📊 Reportes Principales del Inventario
-                </h2>
-                <p style="font-size: 13px; color: #64748b; margin: 0;">
-                    Genera reportes del inventario y decide cuáles puede consultar Servicio Social.
-                </p>
-            </div>
-            <div class="sigem-rep-note" style="margin: 0; font-size: 12.5px; font-weight: 600; color: #1b396a; background: #eff6ff; padding: 6px 12px; border-radius: 8px; border: 1px solid #bfdbfe;">
-                {{ $notaVisibilidad }}
-            </div>
-        </div>
-    </div>
-
-    {{-- Pestañas horizontales de los 6 Reportes Principales con indicador de jerarquía visual --}}
+    {{-- Pestañas horizontales de los 6 Reportes Principales (2 filas de 3) con breadcrumb y sin título redundante --}}
     @if ($listaColeccion->isNotEmpty() && $repActivo)
         @php
             $coloresPrincipales = $livewire->getColoresSeccion('principales');
         @endphp
-        <div class="sigem-level2-bar sigem-section-principales"
+        <div class="sigem-level2-bar sigem-level2-bar-grid sigem-section-principales"
              style="--sigem-section-bg: {{ $coloresPrincipales['bg'] }}; --sigem-section-color: {{ $coloresPrincipales['color'] }};">
-            <div class="sigem-level2-breadcrumb" aria-label="Sección activa: Principales">
-                <span>📋</span>
-                <span>Principales</span>
+            <div class="sigem-level2-bar-top">
+                <div class="sigem-level2-breadcrumb" aria-label="Sección activa: Principales">
+                    <span>📋</span>
+                    <span>Principales</span>
+                </div>
+                @if (! empty($notaVisibilidad))
+                    <div class="sigem-level2-meta-pill">{{ $notaVisibilidad }}</div>
+                @endif
             </div>
 
-            <div class="sigem-subtabs-bar sigem-level2-tabs sigem-principales-tabs" role="tablist" aria-label="Reportes Principales">
+            <div class="sigem-subtabs-bar sigem-level2-tabs sigem-principales-tabs sigem-level2-grid-3" role="tablist" aria-label="Reportes Principales">
                 @foreach ($listaColeccion as $rep)
                     @php
                         $repId = $rep['id'];
@@ -59,8 +48,9 @@
                             aria-selected="{{ $esActiva ? 'true' : 'false' }}"
                             wire:key="sigem-principal-tab-{{ $repId }}"
                             wire:click="cambiarReportePrincipal('{{ $repId }}')"
+                            title="{{ $tituloTab }} ({{ $conteoTab }})"
                             class="sigem-subtab-btn sigem-level2-btn {{ $esActiva ? 'is-active' : '' }}">
-                        <span>{{ $rep['emoji'] }} {{ $tituloTab }}</span>
+                        <span class="sigem-level2-btn-label">{{ $rep['emoji'] }} {{ $tituloTab }}</span>
                         <span class="sigem-subtab-count">({{ $conteoTab }})</span>
                     </button>
                 @endforeach

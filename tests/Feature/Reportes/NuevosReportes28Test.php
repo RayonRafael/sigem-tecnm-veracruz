@@ -424,7 +424,9 @@ class NuevosReportes28Test extends TestCase
 
         $livewire = Livewire::test(ReportesPage::class)
             ->assertSet('reportePrincipalActivo', 'inventario_categoria')
-            ->assertSee('Reportes Principales del Inventario')
+            ->assertDontSee('Reportes Principales del Inventario')
+            ->assertSee('sigem-level2-bar', false)
+            ->assertSee('sigem-level2-grid-3', false)
             ->assertSee('sigem-principales-tabs', false)
             ->assertSee('sigem-subtab-btn', false)
             ->assertSee('sigem-principal-panel', false)
