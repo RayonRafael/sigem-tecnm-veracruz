@@ -29,8 +29,8 @@
                 'equipos_area' => 'Distribución por área',
                 'equipos_mantenimiento' => 'Equipos en mantenimiento',
                 'equipos_baja_danados' => 'Solicitudes de baja',
-                'solicitudes_tipo_estado' => 'Solicitudes de material',
-                'movimientos_recientes' => 'Movimientos SS',
+                'solicitudes_tipo_estado' => 'Solic. de material',
+                'movimientos_recientes' => 'Mov. SS',
             ];
         @endphp
         <div class="sigem-level2-bar sigem-level2-bar--single-row sigem-section-principales"

@@ -235,8 +235,8 @@ class Reestructuracion8PestanasReportesTest extends TestCase
         $this->assertStringContainsString('🏢 Distribución por área', $htmlPrincipales);
         $this->assertStringContainsString('🔧 Equipos en mantenimiento', $htmlPrincipales);
         $this->assertStringContainsString('⚠️ Solicitudes de baja', $htmlPrincipales);
-        $this->assertStringContainsString('📋 Solicitudes de material', $htmlPrincipales);
-        $this->assertStringContainsString('📊 Movimientos SS', $htmlPrincipales);
+        $this->assertStringContainsString('📋 Solic. de material', $htmlPrincipales);
+        $this->assertStringContainsString('📊 Mov. SS', $htmlPrincipales);
         $this->assertStringContainsString('--sigem-section-bg: #eff6ff;', $htmlPrincipales);
         $this->assertStringContainsString('--sigem-section-color: #3b82f6;', $htmlPrincipales);
 
@@ -250,7 +250,7 @@ class Reestructuracion8PestanasReportesTest extends TestCase
         $this->assertStringContainsString('--sigem-section-bg: #f0fdf4;', $htmlGraficas);
         $this->assertStringContainsString('--sigem-section-color: #22c55e;', $htmlGraficas);
 
-        // 3. Formatos PDF: nombres completos en 1 sola línea SIN scroll + pill grande integrado en breadcrumb + pastel rosa
+        // 3. Formatos PDF: nombres medios en 1 sola línea SIN desbordar + pill legible integrado en breadcrumb + pastel rosa
         $htmlFormatos = Livewire::test(ReportesPage::class)
             ->call('cambiarPestanaPrincipal', 'formatos')
             ->html();
@@ -267,20 +267,21 @@ class Reestructuracion8PestanasReportesTest extends TestCase
         $this->assertStringContainsString('✅ Lista de Verificación', $htmlFormatos);
         $this->assertStringContainsString('⚠️ Trámite de Baja', $htmlFormatos);
         $this->assertStringContainsString('🔄 Cambio de Área', $htmlFormatos);
-        $this->assertStringContainsString('🔍 Filtrar existentes', $htmlFormatos);
+        $this->assertStringContainsString('🔍 Filtrar', $htmlFormatos);
         $this->assertStringContainsString('aria-label="Sección activa: Formatos PDF"', $htmlFormatos);
         $this->assertStringContainsString('--sigem-section-bg: #fdf2f8;', $htmlFormatos);
         $this->assertStringContainsString('--sigem-section-color: #ec4899;', $htmlFormatos);
 
-        // 4. CSS define 1 línea sin scroll (padding 8px 14px, 13px, height 40px) + pill 13px semi-bold + grid 3x4 en Gráficas
+        // 4. CSS define 1 línea sin desbordar (padding 6px 10px, 12.5px, height 38px, gap 4px) + pill 12.5px semi-bold + grid 3x4 en Gráficas
         $css = file_get_contents(public_path('css/sigem-reportes.css'));
         $this->assertIsString($css);
         $this->assertStringContainsString('.sigem-level2-tabs--compact', $css);
         $this->assertStringContainsString('flex-wrap: nowrap !important;', $css);
         $this->assertStringContainsString('overflow: visible !important;', $css);
-        $this->assertStringContainsString('padding: 8px 14px !important;', $css);
-        $this->assertStringContainsString('font-size: 13px;', $css);
-        $this->assertStringContainsString('height: 40px;', $css);
+        $this->assertStringContainsString('padding: 6px 10px !important;', $css);
+        $this->assertStringContainsString('font-size: 12.5px;', $css);
+        $this->assertStringContainsString('height: 38px;', $css);
+        $this->assertStringContainsString('gap: 4px;', $css);
         $this->assertStringContainsString('.sigem-level2-breadcrumb-pill', $css);
         $this->assertStringContainsString('font-weight: 600;', $css);
         $this->assertStringContainsString('opacity: 1;', $css);

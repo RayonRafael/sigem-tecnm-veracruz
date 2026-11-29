@@ -944,23 +944,24 @@ select.sigem-filter-input::-ms-expand,
     white-space: nowrap;
 }
 
-/* Solo para Principales y Formatos PDF: UNA SOLA LÍNEA SIN scroll con nombres completos y pill legible */
+/* Solo para Principales y Formatos PDF: UNA SOLA LÍNEA SIN desbordar */
 .sigem-level2-bar--single-row {
     flex-direction: row;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    padding: 10px 14px;
 }
 .sigem-level2-breadcrumb-pill {
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     opacity: 1;
-    margin-left: 6px;
+    margin-left: 5px;
 }
 .sigem-level2-tabs--compact {
     display: flex;
     flex-wrap: nowrap !important;
     overflow: visible !important;
-    gap: 6px;
+    gap: 4px;
     flex: 1;
     min-width: 0;
     padding-bottom: 0;
@@ -968,17 +969,17 @@ select.sigem-filter-input::-ms-expand,
 .sigem-level2-tabs--compact .sigem-level2-btn {
     flex: 0 0 auto;
     white-space: nowrap;
-    padding: 8px 14px !important;
-    font-size: 13px;
-    height: 40px;
+    padding: 6px 10px !important;
+    font-size: 12.5px;
+    height: 38px;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
 }
 .sigem-level2-tabs--compact .sigem-subtab-count {
-    font-size: 11px;
-    padding: 1px 5px;
-    margin-left: 3px;
+    font-size: 10px;
+    padding: 0px 4px;
+    margin-left: 2px;
 }
 
 /* Grids uniformes para pestañas Nivel 2: Gráficas (3x4) */

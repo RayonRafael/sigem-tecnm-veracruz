@@ -79,8 +79,8 @@
                     wire:click="cambiarPestanaFormato('filtrar')"
                     title="Filtrar formatos existentes"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'filtrar' ? 'is-active' : '' }}">
-                <span class="sigem-level2-btn-label">🔍 Filtrar existentes</span>
-                <span class="sr-only">Filtrar formatos existentes — Descargar seleccionados</span>
+                <span class="sigem-level2-btn-label">🔍 Filtrar</span>
+                <span class="sr-only">🔍 Filtrar existentes — Descargar seleccionados</span>
             </button>
         </div>
     </div>
