@@ -16,11 +16,79 @@ use Spatie\Activitylog\Models\Activity;
  */
 class SigemLegacyReportBuilder
 {
+    /**
+     * Metadata visual (título UI y descripción corta) de los 6 Reportes Principales.
+     *
+     * @return array<string, array{titulo_ui: string, descripcion_corta: string}>
+     */
+    public static function getMetadataPrincipales(): array
+    {
+        return [
+            'inventario_categoria' => [
+                'titulo_ui' => 'Inventario por categoría',
+                'descripcion_corta' => 'Concentrado de equipos agrupados por categoría (CPU, Monitores, RAM, etc.)',
+            ],
+            'equipos_area' => [
+                'titulo_ui' => 'Equipos por área',
+                'descripcion_corta' => 'Distribución física de activos por área y estatus de operación',
+            ],
+            'equipos_mantenimiento' => [
+                'titulo_ui' => 'Equipos en mantenimiento',
+                'descripcion_corta' => 'Equipos actualmente en proceso de reparación o revisión técnica',
+            ],
+            'equipos_baja_danados' => [
+                'titulo_ui' => 'Equipos con solicitud de baja',
+                'descripcion_corta' => 'Equipos con solicitud de baja pendiente de autorización',
+            ],
+            'solicitudes_tipo_estado' => [
+                'titulo_ui' => 'Solicitudes de material',
+                'descripcion_corta' => 'Solicitudes de material y autorizaciones de mantenimiento del Centro',
+            ],
+            'movimientos_recientes' => [
+                'titulo_ui' => 'Movimientos SS',
+                'descripcion_corta' => 'Registro de movimientos realizados por Servicio Social (cambios de área, asignaciones, etc.)',
+            ],
+        ];
+    }
+
+    /**
+     * Calcula el resumen inline para el encabezado del acordeón de los 6 Reportes Principales.
+     */
+    public static function computeResumenInline(string $reportId, array $rows): string
+    {
+        $count = count($rows);
+        $sumarColumnaTotal = static function (array $filas): int {
+            $suma = 0;
+            foreach ($filas as $fila) {
+                $val = is_array($fila) ? ($fila['total'] ?? 0) : 0;
+                $suma += (int) preg_replace('/[^0-9]/', '', strip_tags((string) $val));
+            }
+
+            return $suma;
+        };
+
+        return match ($reportId) {
+            'inventario_categoria' => "· {$count} categorías · " . $sumarColumnaTotal($rows) . ' equipos',
+            'equipos_area' => "· {$count} áreas · " . $sumarColumnaTotal($rows) . ' equipos',
+            'equipos_mantenimiento' => "· {$count} equipos",
+            'equipos_baja_danados' => "· {$count} equipos",
+            'solicitudes_tipo_estado' => (function () use ($rows, $count, $sumarColumnaTotal): string {
+                if ($count > 0 && is_array($rows[0]) && array_key_exists('total', $rows[0])) {
+                    return '· ' . $sumarColumnaTotal($rows) . ' solicitudes';
+                }
+
+                return "· {$count} solicitudes";
+            })(),
+            'movimientos_recientes' => "· {$count} movimientos",
+            default => "· {$count} registros",
+        };
+    }
+
     public static function generar(string $reportId, string $formato = 'pantalla'): ?array
     {
         $fecha = Carbon::now()->format('d/m/Y H:i');
 
-        return match ($reportId) {
+        $reporte = match ($reportId) {
             'inventario_categoria' => self::inventarioCategoria($fecha, $formato),
             'equipos_area' => self::equiposArea($fecha, $formato),
             'equipos_mantenimiento' => self::equiposMantenimiento($fecha, $formato),
@@ -29,6 +97,17 @@ class SigemLegacyReportBuilder
             'movimientos_recientes' => self::movimientos($fecha, $formato),
             default => null,
         };
+
+        if ($reporte === null) {
+            return null;
+        }
+
+        $meta = self::getMetadataPrincipales()[$reportId] ?? [];
+        $reporte['titulo_ui'] = $meta['titulo_ui'] ?? ($reporte['titulo'] ?? 'Reporte');
+        $reporte['descripcion_corta'] = $meta['descripcion_corta'] ?? '';
+        $reporte['resumen_inline'] = self::computeResumenInline($reportId, $reporte['rows'] ?? []);
+
+        return $reporte;
     }
 
     protected static function inventarioCategoria(string $fecha, string $formato): array

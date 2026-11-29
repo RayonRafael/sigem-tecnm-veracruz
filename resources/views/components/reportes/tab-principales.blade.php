@@ -49,14 +49,18 @@
                     $filasPagina = array_slice($todasFilas, $offset, $porPagina);
                     $desde = $totalFilas > 0 ? $offset + 1 : 0;
                     $hasta = min($totalFilas, $offset + count($filasPagina));
+
+                    $tituloUi = $datos['titulo_ui'] ?? ($rep['titulo_ui'] ?? $rep['titulo']);
+                    $resumenInline = $datos['resumen_inline'] ?? \App\Support\SigemLegacyReportBuilder::computeResumenInline($repId, $todasFilas);
+                    $descCorta = $datos['descripcion_corta'] ?? ($rep['descripcion_corta'] ?? ($rep['descripcion'] ?? ''));
                 @endphp
 
                 <div class="sigem-rep-card sigem-rep-acc-item"
                      :class="{ 'is-open': openId === '{{ $repId }}' }"
                      wire:key="sigem-rep-card-{{ $repId }}">
-                    {{-- Fila clickeable del acordeón --}}
+                    {{-- Fila clickeable del acordeón (descriptiva en 2 líneas: título + resumen inline + descripción visible) --}}
                     <button type="button"
-                            class="sigem-rep-acc-trigger"
+                            class="sigem-rep-acc-trigger sigem-rep-acc-trigger-rich"
                             :class="{ 'is-open': openId === '{{ $repId }}' }"
                             :aria-expanded="(openId === '{{ $repId }}').toString()"
                             @click="openId = (openId === '{{ $repId }}' ? null : '{{ $repId }}')">
@@ -64,11 +68,21 @@
                               :class="{ 'is-open': openId === '{{ $repId }}' }"
                               x-text="openId === '{{ $repId }}' ? '▼' : '▶'">{{ $esPrimero ? '▼' : '▶' }}</span>
                         <span class="sigem-rep-ico sigem-rep-acc-ico">{{ $rep['emoji'] }}</span>
-                        <span class="sigem-rep-t sigem-rep-acc-title">{{ $rep['titulo'] }}</span>
+                        <span class="sigem-rep-acc-meta-col">
+                            <span class="sigem-rep-acc-line1">
+                                <span class="sigem-rep-t sigem-rep-acc-title-text">{{ $tituloUi }}</span>
+                                @if (! empty($resumenInline))
+                                    <span class="sigem-rep-acc-summary">{{ $resumenInline }}</span>
+                                @endif
+                            </span>
+                            @if (! empty($descCorta))
+                                <span class="sigem-rep-acc-subdesc">{{ $descCorta }}</span>
+                            @endif
+                        </span>
                         <span class="sigem-rep-acc-badge" title="{{ $totalFilas }} registros">{{ $totalFilas }}</span>
                     </button>
 
-                    {{-- Contenido colapsable: descripción + toggle SS + Excel/CSV + tabla + paginación --}}
+                    {{-- Contenido colapsable: toggle SS + Excel/CSV + tabla + paginación --}}
                     <div class="sigem-rep-acc-panel accordion-content"
                          x-show="openId === '{{ $repId }}'"
                          @if (! $esPrimero) x-cloak @endif
@@ -79,9 +93,7 @@
                          x-transition:leave-start="sigem-acc-leave-start"
                          x-transition:leave-end="sigem-acc-leave-end">
                         <div class="sigem-rep-acc-toolbar">
-                            <div class="sigem-rep-d" style="margin-bottom: 10px;">{{ $rep['descripcion'] }}</div>
-
-                            <div class="sigem-rep-foot sigem-rep-principal-controls">
+                            <div class="sigem-rep-foot sigem-rep-principal-controls" style="border-top: none; padding-top: 0;">
                                 @if($esAdmin)
                                     <label class="sigem-sw" title="Activar o desactivar visibilidad para Servicio Social">
                                         <input type="checkbox"

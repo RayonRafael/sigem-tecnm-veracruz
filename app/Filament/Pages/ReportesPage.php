@@ -38,7 +38,7 @@ class ReportesPage extends Page
 
     public string $pestanaPrincipal = 'principales';
 
-    public string $subpestanaReportes = 'graficas';
+    public string $subpestanaReportes = 'inventario';
 
     /** Opcional: reporte inicial a abrir por deep-link (ej. ?reporte=rent_seguimiento). */
     public ?string $nuevoReporteActivo = null;
@@ -184,41 +184,55 @@ class ReportesPage extends Page
 
     public function getReportes(): array
     {
+        $meta = SigemLegacyReportBuilder::getMetadataPrincipales();
+
         return [
             [
                 'id' => 'inventario_categoria',
                 'emoji' => '📦',
                 'titulo' => 'Inventario por categoría',
+                'titulo_ui' => $meta['inventario_categoria']['titulo_ui'],
+                'descripcion_corta' => $meta['inventario_categoria']['descripcion_corta'],
                 'descripcion' => 'Distribución y conteo de equipos y materiales agrupados por tipo y su estado de disponibilidad.',
             ],
             [
                 'id' => 'equipos_area',
                 'emoji' => '🏢',
                 'titulo' => 'Equipos por área',
+                'titulo_ui' => $meta['equipos_area']['titulo_ui'],
+                'descripcion_corta' => $meta['equipos_area']['descripcion_corta'],
                 'descripcion' => 'Ubicación física y asignación de activos por departamento, área y estatus de operación.',
             ],
             [
                 'id' => 'equipos_mantenimiento',
                 'emoji' => '🔧',
                 'titulo' => 'Equipos en mantenimiento',
+                'titulo_ui' => $meta['equipos_mantenimiento']['titulo_ui'],
+                'descripcion_corta' => $meta['equipos_mantenimiento']['descripcion_corta'],
                 'descripcion' => 'Historial y control de órdenes de servicio técnico, fallas registradas y estado de revisión.',
             ],
             [
                 'id' => 'equipos_baja_danados',
                 'emoji' => '⚠️',
                 'titulo' => 'Equipos con solicitud de baja',
+                'titulo_ui' => $meta['equipos_baja_danados']['titulo_ui'],
+                'descripcion_corta' => $meta['equipos_baja_danados']['descripcion_corta'],
                 'descripcion' => 'Listado de activos con solicitud de baja o dados de baja en el sistema, con daño severo o solicitudes rechazadas.',
             ],
             [
                 'id' => 'solicitudes_tipo_estado',
                 'emoji' => '📋',
                 'titulo' => 'Solicitudes de material',
+                'titulo_ui' => $meta['solicitudes_tipo_estado']['titulo_ui'],
+                'descripcion_corta' => $meta['solicitudes_tipo_estado']['descripcion_corta'],
                 'descripcion' => 'Resumen de asignaciones temporales, permanentes o rentas con solicitante y receptor.',
             ],
             [
                 'id' => 'movimientos_recientes',
                 'emoji' => '📝',
                 'titulo' => 'Movimientos SS',
+                'titulo_ui' => $meta['movimientos_recientes']['titulo_ui'],
+                'descripcion_corta' => $meta['movimientos_recientes']['descripcion_corta'],
                 'descripcion' => 'Registro cronológico de actividades y modificaciones realizadas en el sistema.',
             ],
         ];
@@ -249,7 +263,7 @@ class ReportesPage extends Page
 
     /**
      * Retorna las 6 sub-pestañas de UI para Nuevos Reportes:
-     * Gráficas (12) + 5 sub-pestañas de solo tablas (3, 3, 4, 4, 3 = 17). Total: 29.
+     * 5 sub-pestañas de solo tablas (3, 3, 4, 4, 3 = 17) + Gráficas (12) al final. Total: 29.
      *
      * @return array<string, array{label: string, count: int}>
      */
@@ -273,12 +287,7 @@ class ReportesPage extends Page
             $conteosTablas[$claveSub] = $soloTablas;
         }
 
-        $tabs = [
-            'graficas' => [
-                'label' => '📊 Gráficas',
-                'count' => $totalGraficas,
-            ],
-        ];
+        $tabs = [];
 
         foreach ($labelsBase as $claveSub => $nombreSub) {
             $tabs[$claveSub] = [
@@ -286,6 +295,11 @@ class ReportesPage extends Page
                 'count' => $conteosTablas[$claveSub] ?? 0,
             ];
         }
+
+        $tabs['graficas'] = [
+            'label' => '📊 Gráficas',
+            'count' => $totalGraficas,
+        ];
 
         return $tabs;
     }

@@ -120,7 +120,16 @@
                         @php $cellsCount = count($row); @endphp
                         <tr wire:key="cat-{{ $catActivo['id'] }}-{{ $rowIdx }}-{{ md5((string) ($row[0] ?? $rowIdx)) }}">
                             @foreach ($row as $idx => $cell)
-                                <td class="{{ $idx === 0 ? 'sigem-col-id' : ($idx === $cellsCount - 1 ? 'sigem-col-actions fi-ta-actions-cell' : 'sigem-col-content') }}">{!! $cell !!}</td>
+                                @php
+                                    $esCeldaIdSecuencial = $idx === 0 && preg_match('/^#\d+$/', trim(strip_tags((string) $cell)));
+                                @endphp
+                                <td class="{{ $idx === 0 ? 'sigem-col-id' : ($idx === $cellsCount - 1 ? 'sigem-col-actions fi-ta-actions-cell' : 'sigem-col-content') }}">
+                                    @if ($esCeldaIdSecuencial)
+                                        <span class="sigem-td-folio">#{{ $rowIdx + 1 }}</span>
+                                    @else
+                                        {!! $cell !!}
+                                    @endif
+                                </td>
                             @endforeach
                         </tr>
                     @endforeach

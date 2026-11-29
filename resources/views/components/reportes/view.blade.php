@@ -106,7 +106,7 @@
     @if ($esPestanaNuevos)
         @php
             $subpestanasUi = $livewire->getSubpestanasUi();
-            $subpestanaActual = $livewire->subpestanaReportes ?? 'graficas';
+            $subpestanaActual = $livewire->subpestanaReportes ?? 'inventario';
             $esSubpestanaGraficas = $subpestanaActual === 'graficas';
             $deptosFiltros = $livewire->departamentosParaFiltros;
             $reportesSubpestana = collect($livewire->getReportesSubpestanaActual());
@@ -126,7 +126,7 @@
             $usaFechasInicial = $inicialAbiertoId !== null && in_array($inicialAbiertoId, $reportesConFechas, true);
         @endphp
 
-        {{-- Barra de 6 Sub-pestañas: Gráficas (12) + 5 pestañas de tablas --}}
+        {{-- Barra de 6 Sub-pestañas: 5 pestañas de tablas + Gráficas (12) al final --}}
         <div class="sigem-subtabs-bar">
             @foreach ($subpestanasUi as $claveSub => $tabInfo)
                 <button type="button"

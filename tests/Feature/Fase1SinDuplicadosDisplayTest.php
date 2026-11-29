@@ -182,9 +182,9 @@ class Fase1SinDuplicadosDisplayTest extends TestCase
         $scss = file_get_contents(public_path('css/scss/_tables-overrides.scss'));
         $css = file_get_contents(public_path('css/sigem-theme.css'));
 
-        $this->assertStringContainsString('width: 96px !important;', $scss);
+        $this->assertStringContainsString('width: 64px !important;', $scss);
         $this->assertStringContainsString('.sigem-cat-table .sigem-col-id', $css);
-        $this->assertStringContainsString('width:96px !important', $css);
+        $this->assertStringContainsString('width:64px !important', $css);
         $this->assertStringNotContainsString('width:55px !important', $css);
 
         $bladeConfig = file_get_contents(resource_path('views/components/configuracion/config-catalogos.blade.php'));
