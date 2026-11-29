@@ -311,38 +311,38 @@ class ReportesPage extends Page
     }
 
     /**
-     * Paleta de colores pastel (fondo y borde inferior) para la barra de jerarquía Nivel 2 por sección.
+     * Paleta de colores pastel (fondo, borde inferior y texto WCAG AA >= 4.5:1) para la barra Nivel 2 por sección.
      *
-     * @return array<string, array{bg: string, color: string}>
+     * @return array<string, array{bg: string, color: string, text: string}>
      */
     public static function getColoresSecciones(): array
     {
         return [
-            'principales' => ['bg' => '#eff6ff', 'color' => '#3b82f6'],
-            'formatos' => ['bg' => '#fdf2f8', 'color' => '#ec4899'],
-            'inventario' => ['bg' => '#eff6ff', 'color' => '#3b82f6'],
-            'estadisticas' => ['bg' => '#f0f9ff', 'color' => '#0ea5e9'],
-            'mantenimiento' => ['bg' => '#fff7ed', 'color' => '#f97316'],
-            'rentas' => ['bg' => '#fefce8', 'color' => '#eab308'],
-            'historico' => ['bg' => '#f5f3ff', 'color' => '#8b5cf6'],
-            'graficas' => ['bg' => '#f0fdf4', 'color' => '#22c55e'],
+            'principales' => ['bg' => '#eff6ff', 'color' => '#3b82f6', 'text' => '#1d4ed8'],
+            'formatos' => ['bg' => '#fdf2f8', 'color' => '#ec4899', 'text' => '#be185d'],
+            'inventario' => ['bg' => '#eff6ff', 'color' => '#3b82f6', 'text' => '#1d4ed8'],
+            'estadisticas' => ['bg' => '#f0f9ff', 'color' => '#0ea5e9', 'text' => '#0369a1'],
+            'mantenimiento' => ['bg' => '#fff7ed', 'color' => '#f97316', 'text' => '#c2410c'],
+            'rentas' => ['bg' => '#fefce8', 'color' => '#eab308', 'text' => '#a16207'],
+            'historico' => ['bg' => '#f5f3ff', 'color' => '#8b5cf6', 'text' => '#6d28d9'],
+            'graficas' => ['bg' => '#f0fdf4', 'color' => '#22c55e', 'text' => '#15803d'],
         ];
     }
 
     /**
-     * Retorna el par fondo/borde de color para una sección específica.
+     * Retorna fondo, borde y color de texto WCAG AA para una sección específica.
      *
-     * @return array{bg: string, color: string}
+     * @return array{bg: string, color: string, text: string}
      */
     public function getColoresSeccion(string $seccion): array
     {
-        return self::getColoresSecciones()[$seccion] ?? ['bg' => '#eff6ff', 'color' => '#3b82f6'];
+        return self::getColoresSecciones()[$seccion] ?? ['bg' => '#eff6ff', 'color' => '#3b82f6', 'text' => '#1d4ed8'];
     }
 
     /**
      * Retorna las 8 pestañas principales de Nivel 1 (sin contenedor "Nuevos Reportes").
      *
-     * @return array<string, array{emoji: string, label_short: string, label_desc: string, label: string, count: int, bg: string, color: string}>
+     * @return array<string, array{emoji: string, label_short: string, label_desc: string, label: string, count: int, bg: string, color: string, text: string}>
      */
     public function getPestanasPrincipalesUi(): array
     {
@@ -358,6 +358,7 @@ class ReportesPage extends Page
                 'count' => count($this->getReportes()),
                 'bg' => $colores['principales']['bg'],
                 'color' => $colores['principales']['color'],
+                'text' => $colores['principales']['text'],
             ],
             'formatos' => [
                 'emoji' => '📄',
@@ -367,11 +368,12 @@ class ReportesPage extends Page
                 'count' => 5,
                 'bg' => $colores['formatos']['bg'],
                 'color' => $colores['formatos']['color'],
+                'text' => $colores['formatos']['text'],
             ],
         ];
 
         foreach ($secciones as $clave => $info) {
-            $paleta = $colores[$clave] ?? ['bg' => '#eff6ff', 'color' => '#3b82f6'];
+            $paleta = $colores[$clave] ?? ['bg' => '#eff6ff', 'color' => '#3b82f6', 'text' => '#1d4ed8'];
             $tabs[$clave] = array_merge($info, $paleta);
         }
 

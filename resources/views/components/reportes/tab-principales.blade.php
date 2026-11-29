@@ -34,7 +34,7 @@
             ];
         @endphp
         <div class="sigem-level2-bar sigem-level2-bar--single-row sigem-section-principales"
-             style="--sigem-section-bg: {{ $coloresPrincipales['bg'] }}; --sigem-section-color: {{ $coloresPrincipales['color'] }};">
+             style="--sigem-section-bg: {{ $coloresPrincipales['bg'] }}; --sigem-section-color: {{ $coloresPrincipales['color'] }}; --sigem-section-text: {{ $coloresPrincipales['text'] }};">
             <div class="sigem-level2-breadcrumb"
                  aria-label="Sección activa: Principales"
                  title="{{ $notaVisibilidad }}">

@@ -162,23 +162,24 @@ class Reestructuracion8PestanasReportesTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        // Paleta exacta de los 8 módulos
+        // Paleta exacta de los 8 módulos (fondo, borde y texto WCAG AA >= 4.5:1)
         $paletaEsperada = [
-            'principales' => ['#eff6ff', '#3b82f6'],
-            'formatos' => ['#fdf2f8', '#ec4899'],
-            'inventario' => ['#eff6ff', '#3b82f6'],
-            'estadisticas' => ['#f0f9ff', '#0ea5e9'],
-            'mantenimiento' => ['#fff7ed', '#f97316'],
-            'rentas' => ['#fefce8', '#eab308'],
-            'historico' => ['#f5f3ff', '#8b5cf6'],
-            'graficas' => ['#f0fdf4', '#22c55e'],
+            'principales' => ['#eff6ff', '#3b82f6', '#1d4ed8'],
+            'formatos' => ['#fdf2f8', '#ec4899', '#be185d'],
+            'inventario' => ['#eff6ff', '#3b82f6', '#1d4ed8'],
+            'estadisticas' => ['#f0f9ff', '#0ea5e9', '#0369a1'],
+            'mantenimiento' => ['#fff7ed', '#f97316', '#c2410c'],
+            'rentas' => ['#fefce8', '#eab308', '#a16207'],
+            'historico' => ['#f5f3ff', '#8b5cf6', '#6d28d9'],
+            'graficas' => ['#f0fdf4', '#22c55e', '#15803d'],
         ];
 
         $page = new ReportesPage();
-        foreach ($paletaEsperada as $seccion => [$bg, $color]) {
+        foreach ($paletaEsperada as $seccion => [$bg, $color, $text]) {
             $colores = $page->getColoresSeccion($seccion);
             $this->assertSame($bg, $colores['bg'], "Fondo incorrecto para {$seccion}");
             $this->assertSame($color, $colores['color'], "Color borde incorrecto para {$seccion}");
+            $this->assertSame($text, $colores['text'], "Color texto WCAG incorrecto para {$seccion}");
         }
 
         // En las 6 secciones con filtros: .sigem-level2-bar + breadcrumb ANTES de .sigem-filter-toolbar
@@ -196,7 +197,7 @@ class Reestructuracion8PestanasReportesTest extends TestCase
                 ->call('cambiarPestanaPrincipal', $seccion)
                 ->html();
 
-            [$bg, $color] = $paletaEsperada[$seccion];
+            [$bg, $color, $text] = $paletaEsperada[$seccion];
 
             $posBar = strpos($html, 'sigem-level2-bar');
             $posBreadcrumb = strpos($html, 'sigem-level2-breadcrumb');
@@ -210,6 +211,7 @@ class Reestructuracion8PestanasReportesTest extends TestCase
 
             $this->assertStringContainsString("--sigem-section-bg: {$bg};", $html);
             $this->assertStringContainsString("--sigem-section-color: {$color};", $html);
+            $this->assertStringContainsString("--sigem-section-text: {$text};", $html);
             $this->assertStringContainsString("aria-label=\"Sección activa: {$nombreBreadcrumb}\"", $html);
         }
     }
@@ -272,19 +274,36 @@ class Reestructuracion8PestanasReportesTest extends TestCase
         $this->assertStringContainsString('--sigem-section-bg: #fdf2f8;', $htmlFormatos);
         $this->assertStringContainsString('--sigem-section-color: #ec4899;', $htmlFormatos);
 
-        // 4. CSS define 1 línea sin desbordar (padding 6px 10px, 12.5px, height 38px, gap 4px) + pill 12.5px semi-bold + grid 3x4 en Gráficas
+        // 4. CSS: 1 línea sin !important en overflow + fallback scroll <= 1280px + WCAG --sigem-section-text + sin CSS muerto
         $css = file_get_contents(public_path('css/sigem-reportes.css'));
         $this->assertIsString($css);
         $this->assertStringContainsString('.sigem-level2-tabs--compact', $css);
         $this->assertStringContainsString('flex-wrap: nowrap !important;', $css);
-        $this->assertStringContainsString('overflow: visible !important;', $css);
+        $this->assertStringContainsString('overflow: visible;', $css);
+        $this->assertStringNotContainsString('overflow: visible !important;', $css);
+        $this->assertStringContainsString('@media (max-width: 1280px)', $css);
+        $this->assertStringContainsString('overflow-x: auto !important;', $css);
         $this->assertStringContainsString('padding: 6px 10px !important;', $css);
         $this->assertStringContainsString('font-size: 12.5px;', $css);
         $this->assertStringContainsString('height: 38px;', $css);
         $this->assertStringContainsString('gap: 4px;', $css);
         $this->assertStringContainsString('.sigem-level2-breadcrumb-pill', $css);
+        $this->assertStringContainsString('color: var(--sigem-section-text', $css);
         $this->assertStringContainsString('font-weight: 600;', $css);
         $this->assertStringContainsString('opacity: 1;', $css);
         $this->assertStringContainsString('grid-template-columns: repeat(4, minmax(0, 1fr));', $css);
+
+        // CSS muerto podado correctamente
+        $this->assertStringNotContainsString('.sigem-rep-accordion', $css);
+        $this->assertStringNotContainsString('.sigem-main-nav-tabs', $css);
+        $this->assertStringNotContainsString('.sigem-new-card', $css);
+        $this->assertStringNotContainsString('.sigem-level2-grid-3', $css);
+        $this->assertStringNotContainsString('.sigem-subtab-descriptive', $css);
+
+        // 5. Deep-link actualizado en Dashboard quick-cards.blade.php (sin ?pestana=nuevos)
+        $quickCards = file_get_contents(resource_path('views/components/dashboard/quick-cards.blade.php'));
+        $this->assertIsString($quickCards);
+        $this->assertStringContainsString('?pestana=rentas&reporte=rent_seguimiento', $quickCards);
+        $this->assertStringNotContainsString('?pestana=nuevos&subpestana=rentas&reporte=rent_seguimiento', $quickCards);
     }
 }

@@ -56,7 +56,7 @@
                 $rentPorVencer = (int) ($resumenRentas['por_vencer'] ?? 0);
                 $rentVencidas = (int) ($resumenRentas['vencidas'] ?? 0);
             @endphp
-            <a class="sigem-quick" href="{{ url('/admin/reportes?pestana=nuevos&subpestana=rentas&reporte=rent_seguimiento') }}" title="Ver seguimiento de equipos en renta">
+            <a class="sigem-quick" href="{{ url('/admin/reportes?pestana=rentas&reporte=rent_seguimiento') }}" title="Ver seguimiento de equipos en renta">
                 <div class="arrow">→</div>
                 <div class="sigem-quick-ico sigem-i-info">🏢</div>
                 <div class="sigem-quick-title">

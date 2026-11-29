@@ -141,7 +141,7 @@
                 @endphp
                 {{-- NIVEL 2 ANTES DE FILTROS: Breadcrumb + sub-pestañas horizontales (3x4 en Gráficas) con color pastel de la sección --}}
                 <div class="sigem-level2-bar {{ $esGridGraficas ? 'sigem-level2-bar-grid' : '' }} sigem-section-{{ $seccionActiva }}"
-                     style="--sigem-section-bg: {{ $coloresSeccion['bg'] }}; --sigem-section-color: {{ $coloresSeccion['color'] }};"
+                     style="--sigem-section-bg: {{ $coloresSeccion['bg'] }}; --sigem-section-color: {{ $coloresSeccion['color'] }}; --sigem-section-text: {{ $coloresSeccion['text'] }};"
                      wire:key="sigem-level2-bar-{{ $seccionActiva }}">
                     <div class="sigem-level2-breadcrumb" aria-label="Sección activa: {{ $infoSeccion['label_short'] }}">
                         <span>{{ $infoSeccion['emoji'] }}</span>

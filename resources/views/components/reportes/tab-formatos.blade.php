@@ -11,7 +11,7 @@
 <section class="sigem-fmt-section" aria-labelledby="sigem-fmt-heading" style="margin-bottom: 32px;">
     {{-- Mismo patrón Nivel 2 en 1 línea SIN scroll: Breadcrumb con pill integrado + pastel rosa + sub-pestañas ultra compactas --}}
     <div class="sigem-level2-bar sigem-level2-bar--single-row sigem-section-formatos"
-         style="--sigem-section-bg: {{ $coloresFormatos['bg'] }}; --sigem-section-color: {{ $coloresFormatos['color'] }};">
+         style="--sigem-section-bg: {{ $coloresFormatos['bg'] }}; --sigem-section-color: {{ $coloresFormatos['color'] }}; --sigem-section-text: {{ $coloresFormatos['text'] }};">
         <div class="sigem-level2-breadcrumb"
              aria-label="Sección activa: Formatos PDF"
              title="Formatos oficiales del TecNM Veracruz">

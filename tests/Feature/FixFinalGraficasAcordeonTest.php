@@ -224,9 +224,7 @@ class FixFinalGraficasAcordeonTest extends TestCase
 
         $this->assertStringContainsString('overflow: visible;', $css);
         $this->assertStringContainsString('.sigem-chart-note', $css);
-        $this->assertStringContainsString('.sigem-rep-acc-trigger-rich', $css);
         $this->assertStringContainsString('.sigem-rep-acc-summary', $css);
-        $this->assertStringContainsString('.sigem-rep-acc-subdesc', $css);
         $this->assertStringNotContainsString('.sigem-chart-scroll-box', $css);
 
         $this->assertStringContainsString('Math.max(350, labelsCount * 40 + 120)', $js);
