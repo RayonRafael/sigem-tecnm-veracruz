@@ -414,18 +414,18 @@
   }
 }
 
-/* Tablas de Catálogos (Configuración — identidad violeta pastel estilo Reportes) */
+/* Tablas de Catálogos (Configuración — colores dinámicos por catálogo --sigem-cat-*) */
 .sigem-cat-table {
   table-layout: fixed !important;
   width: 100% !important;
 
   thead th {
-    background: var(--sig-cfg-bg-strong, #ede9fe) !important;
-    color: var(--sig-cfg-text, #6d28d9) !important;
+    background: var(--sigem-cat-header) !important;
+    color: var(--sigem-cat-text) !important;
     font-weight: 700 !important;
     font-size: 12px !important;
     padding: 10px 14px !important;
-    border-bottom: 2px solid #ddd6fe !important;
+    border-bottom: 2px solid var(--sigem-cat-border) !important;
   }
 
   tbody td {
@@ -438,11 +438,11 @@
     transition: background-color 0.15s ease;
 
     &:nth-child(even) {
-      background: #faf9ff !important;
+      background: var(--sigem-cat-bg-zebra) !important;
     }
 
     &:hover {
-      background: var(--sig-cfg-bg, #f5f3ff) !important;
+      background: var(--sigem-cat-bg) !important;
     }
   }
 

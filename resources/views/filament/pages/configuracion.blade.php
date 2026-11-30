@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <div class="sigem-config-page">
+    <div class="sigem-config-page sigem-cat-{{ $tabActiva === 'catalogos' ? $catalogoActivo : 'tipos' }}">
         {{-- Encabezado principal --}}
         <div class="sigem-rep-header">
             <h1>⚙️ Configuración y Catálogos</h1>

@@ -352,17 +352,18 @@
   margin-bottom: 14px;
 }
 
-/* Chips de catálogo — Identidad visual Configuración/Catálogos (violeta pastel) */
+/* Chips de catálogo — Identidad visual dinámica por catálogo (--sigem-cat-*) */
 .sigem-config-header {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px 20px;
-  background: var(--sig-cfg-bg, #f5f3ff);
-  border: 1px solid #ddd6fe;
-  border-bottom: 3px solid var(--sig-cfg-border, #8b5cf6);
+  background: var(--sigem-cat-bg);
+  border: 1px solid var(--sigem-cat-header);
+  border-bottom: 3px solid var(--sigem-cat-border);
   border-radius: 12px 12px 0 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .sigem-config-breadcrumb {
@@ -371,7 +372,7 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--sig-cfg-text, #6d28d9);
+  color: var(--sigem-cat-text);
 }
 
 .sigem-config-breadcrumb-pill {
@@ -379,32 +380,33 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 99px;
-  background: var(--sig-cfg-bg-strong, #ede9fe);
+  background: var(--sigem-cat-header);
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--sig-cfg-text, #6d28d9);
+  color: var(--sigem-cat-text);
   margin-left: 4px;
 }
 
 .sigem-config-nav-panel {
-  background: var(--sig-cfg-bg, #f5f3ff);
-  border: 1px solid #ddd6fe;
+  background: var(--sigem-cat-bg);
+  border: 1px solid var(--sigem-cat-header);
   border-top: none;
-  border-bottom: 3px solid var(--sig-cfg-border, #8b5cf6);
+  border-bottom: 3px solid var(--sigem-cat-border);
   border-radius: 0 0 12px 12px;
   padding: 12px 16px;
   margin-bottom: 16px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .sigem-config-page .sigem-tab.active {
-  color: var(--sig-cfg-text, #6d28d9);
-  border-bottom-color: var(--sig-cfg-border, #8b5cf6);
+  color: var(--sigem-cat-text);
+  border-bottom-color: var(--sigem-cat-border);
 }
 
 .sigem-config-page .sigem-note-strip {
-  background: var(--sig-cfg-bg, #f5f3ff);
-  color: var(--sig-cfg-text, #6d28d9);
-  border: 1px solid #ddd6fe;
+  background: var(--sigem-cat-bg);
+  color: var(--sigem-cat-text);
+  border: 1px solid var(--sigem-cat-header);
 }
 
 .sigem-config-search {
@@ -426,7 +428,7 @@
     width: 100%;
     padding: 8px 12px 8px 32px !important;
     border-radius: 9px !important;
-    border: 1px solid #d8b4fe !important;
+    border: 1px solid var(--sigem-cat-header) !important;
     background: #ffffff !important;
     font-size: 13px !important;
     color: var(--sig-text, #111827) !important;
@@ -434,14 +436,14 @@
 
     &:focus {
       outline: none !important;
-      border-color: var(--sig-cfg-border, #8b5cf6) !important;
-      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18) !important;
+      border-color: var(--sigem-cat-border) !important;
+      box-shadow: 0 0 0 3px var(--sigem-cat-ring) !important;
     }
   }
 }
 
 .sigem-config-filter-select {
-  border: 1px solid #d8b4fe !important;
+  border: 1px solid var(--sigem-cat-header) !important;
   border-radius: 9px !important;
   background: #ffffff !important;
   color: var(--sig-text, #111827) !important;
@@ -451,14 +453,14 @@
 
   &:focus {
     outline: none !important;
-    border-color: var(--sig-cfg-border, #8b5cf6) !important;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18) !important;
+    border-color: var(--sigem-cat-border) !important;
+    box-shadow: 0 0 0 3px var(--sigem-cat-ring) !important;
   }
 
   &.is-active {
-    background: var(--sig-cfg-bg, #f5f3ff) !important;
-    border-color: var(--sig-cfg-border, #8b5cf6) !important;
-    color: var(--sig-cfg-text, #6d28d9) !important;
+    background: var(--sigem-cat-bg) !important;
+    border-color: var(--sigem-cat-border) !important;
+    color: var(--sigem-cat-text) !important;
     font-weight: 600 !important;
   }
 }
@@ -469,8 +471,8 @@
   gap: 5px;
   padding: 3px 10px;
   border-radius: 99px;
-  background: var(--sig-cfg-bg-strong, #ede9fe);
-  color: var(--sig-cfg-text, #6d28d9);
+  background: var(--sigem-cat-header);
+  color: var(--sigem-cat-text);
   font-size: 12px;
   font-weight: 600;
 }
@@ -485,6 +487,7 @@
   font-size: 48px;
   line-height: 1.1;
   margin-bottom: 12px;
+  color: var(--sigem-cat-border);
 }
 
 .sigem-empty-state-title {
@@ -516,25 +519,26 @@
     font-weight: 600 !important;
     padding: 6px 10px !important;
     border-radius: 10px;
-    border: 1px solid #ddd6fe;
-    background: var(--sig-cfg-bg, #f5f3ff);
+    border: 1px solid var(--sigem-cat-header);
+    background: #ffffff;
     cursor: pointer;
     transition: all .15s ease;
-    color: var(--sig-cfg-text, #6d28d9);
+    color: var(--sigem-cat-text);
     font-family: inherit;
     white-space: nowrap;
 
     &:hover {
-      background: var(--sig-cfg-bg-strong, #ede9fe);
-      border-color: var(--sig-cfg-border, #8b5cf6);
-      color: var(--sig-cfg-text, #6d28d9);
+      background: var(--sigem-cat-header);
+      border-color: var(--sigem-cat-border);
+      color: var(--sigem-cat-text);
     }
 
-    &.active {
-      background: var(--sig-cfg-text, #6d28d9);
-      border-color: var(--sig-cfg-text, #6d28d9);
+    &.active,
+    &.is-active {
+      background: var(--sigem-cat-text);
+      border-color: var(--sigem-cat-border);
       color: #ffffff;
-      box-shadow: 0 2px 6px rgba(109, 40, 217, 0.22);
+      box-shadow: 0 2px 6px var(--sigem-cat-ring);
 
       b {
         background: rgba(255, 255, 255, 0.22);
@@ -545,11 +549,11 @@
 
     b {
       font-size: 11px !important;
-      background: var(--sig-cfg-bg-strong, #ede9fe);
-      border: 1px solid #ddd6fe;
+      background: var(--sigem-cat-header);
+      border: 1px solid transparent;
       border-radius: 99px;
       padding: 1px 7px;
-      color: var(--sig-cfg-text, #6d28d9);
+      color: var(--sigem-cat-text);
       font-weight: 700;
     }
   }

@@ -37,14 +37,31 @@ class DisenoFase1ConfigCatalogosTest extends TestCase
     {
         $css = File::get(public_path('css/sigem-theme.css'));
 
-        // Tokens violeta Configuración/Catálogos
-        $this->assertStringContainsString('--sig-cfg-bg:', $css);
-        $this->assertStringContainsString('#f5f3ff', $css);
-        $this->assertStringContainsString('#8b5cf6', $css);
-        $this->assertStringContainsString('#6d28d9', $css);
-        $this->assertStringContainsString('#ede9fe', $css);
+        // Sistema de tokens dinámicos por catálogo (--sigem-cat-*)
+        $this->assertStringContainsString('--sigem-cat-bg:', $css);
+        $this->assertStringContainsString('--sigem-cat-border:', $css);
+        $this->assertStringContainsString('--sigem-cat-text:', $css);
+        $this->assertStringContainsString('--sigem-cat-header:', $css);
+        $this->assertStringContainsString('--sigem-cat-bg-zebra:', $css);
 
-        // Componentes de Fase 1
+        // Las 9 paletas solicitadas + usuarios compiladas
+        foreach ([
+            'sigem-cat-departamentos' => '#eff6ff',
+            'sigem-cat-areas' => '#f0fdf4',
+            'sigem-cat-materiales' => '#fff7ed',
+            'sigem-cat-tipos' => '#f5f3ff',
+            'sigem-cat-marcas' => '#fdf2f8',
+            'sigem-cat-proveedores' => '#fefce8',
+            'sigem-cat-unidades' => '#f0f9ff',
+            'sigem-cat-salones' => '#f0fdfa',
+            'sigem-cat-receptores' => '#fff1f2',
+            'sigem-cat-usuarios' => '#eef2ff',
+        ] as $clase => $bgHex) {
+            $this->assertStringContainsString('.' . $clase, $css);
+            $this->assertStringContainsString($bgHex, $css);
+        }
+
+        // Componentes consumiendo las variables dinámicas
         $this->assertStringContainsString('.sigem-config-header', $css);
         $this->assertStringContainsString('.sigem-config-breadcrumb-pill', $css);
         $this->assertStringContainsString('.sigem-badge-estado--activo', $css);
@@ -52,6 +69,38 @@ class DisenoFase1ConfigCatalogosTest extends TestCase
         $this->assertStringContainsString('.sigem-empty-state', $css);
         $this->assertStringContainsString('.sigem-slideover-header', $css);
         $this->assertStringContainsString('.sigem-config-search', $css);
+        $this->assertStringContainsString('var(--sigem-cat-bg)', $css);
+        $this->assertStringContainsString('var(--sigem-cat-header)', $css);
+        $this->assertStringContainsString('var(--sigem-cat-border)', $css);
+        $this->assertStringContainsString('var(--sigem-cat-text)', $css);
+    }
+
+    public function test_cambiar_pestana_de_catalogo_cambia_clase_de_color_en_admin_y_ss(): void
+    {
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        foreach (['departamentos', 'areas', 'materiales', 'tipos', 'marcas', 'proveedores', 'unidades', 'receptores'] as $slug) {
+            $html = Livewire::test(ConfiguracionPage::class)
+                ->set('tabActiva', 'catalogos')
+                ->call('setCatalogo', $slug)
+                ->html();
+
+            $this->assertStringContainsString("sigem-config-page sigem-cat-{$slug}", $html);
+            $this->assertStringContainsString('is-active', $html);
+        }
+
+        $this->actingAs($this->ssUser);
+        Filament::setCurrentPanel(Filament::getPanel('servicio-social'));
+
+        foreach (['departamentos', 'areas', 'materiales'] as $slug) {
+            $htmlSs = Livewire::test(CatalogosPage::class)
+                ->call('setCatalogo', $slug)
+                ->html();
+
+            $this->assertStringContainsString("sigem-config-page sigem-cat-{$slug}", $htmlSs);
+            $this->assertStringContainsString('is-active', $htmlSs);
+        }
     }
 
     public function test_admin_configuracion_muestra_breadcrumb_pill_pestanas_buscador_y_estado_vacio(): void

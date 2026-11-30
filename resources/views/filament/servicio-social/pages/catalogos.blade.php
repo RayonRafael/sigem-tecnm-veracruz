@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <div class="sigem-config-page">
+    <div class="sigem-config-page sigem-cat-{{ $catalogoActivo }}">
         {{-- Encabezado principal --}}
         <div class="sigem-rep-header">
             <div style="display: flex; align-items: center; gap: 10px;">
@@ -53,7 +53,7 @@
                 @foreach ($catalogos as $cat)
                     <button type="button"
                             wire:click="setCatalogo('{{ $cat['id'] }}')"
-                            class="sigem-cat-tab {{ $catalogoActivo === $cat['id'] ? 'active' : '' }}"
+                            class="sigem-cat-tab {{ $catalogoActivo === $cat['id'] ? 'active is-active' : '' }}"
                             title="Ver catálogo de {{ $cat['nombre'] }}">
                         {{ $cat['emoji'] }} {{ $cat['nombre'] }}
                         <b>{{ $cat['total'] }}</b>

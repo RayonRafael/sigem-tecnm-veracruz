@@ -489,12 +489,12 @@ header.fi-topbar {
 }
 
 /* ============================================
-   DISEÑO FASE 1: Header rico en Slide-overs de Configuración / Catálogos
+   DISEÑO FASE 1b: Header rico en Slide-overs de Configuración / Catálogos (--sigem-cat-*)
    ============================================ */
 .sigem-slideover-header {
   padding: 16px 20px;
-  background: var(--sig-cfg-bg, #f5f3ff);
-  border-bottom: 2px solid var(--sig-cfg-border, #8b5cf6);
+  background: var(--sigem-cat-bg);
+  border-bottom: 2px solid var(--sigem-cat-border);
 }
 
 .sigem-slideover-header-icon {
@@ -505,7 +505,7 @@ header.fi-topbar {
 .sigem-slideover-header-title {
   font-size: 16px;
   font-weight: 700;
-  color: var(--sig-cfg-text, #6d28d9);
+  color: var(--sigem-cat-text);
 }
 
 .sigem-slideover-header-desc {
@@ -516,13 +516,13 @@ header.fi-topbar {
 
 body:has(.sigem-config-page) .fi-modal-slide-over-window .fi-modal-header {
   padding: 16px 20px !important;
-  background: var(--sig-cfg-bg, #f5f3ff) !important;
-  border-bottom: 2px solid var(--sig-cfg-border, #8b5cf6) !important;
+  background: var(--sigem-cat-bg) !important;
+  border-bottom: 2px solid var(--sigem-cat-border) !important;
 
   .fi-modal-heading {
     font-size: 16px !important;
     font-weight: 700 !important;
-    color: var(--sig-cfg-text, #6d28d9) !important;
+    color: var(--sigem-cat-text) !important;
   }
 
   .fi-modal-description {

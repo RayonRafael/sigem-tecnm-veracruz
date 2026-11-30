@@ -28,8 +28,10 @@
     $mostrando = count($catActivo['rows'] ?? []);
     $totalCatalogo = (int) ($catActivo['total'] ?? $mostrando);
     $totalCatalogosCount = count($catalogos);
+    $catSlug = $catActivo['id'] ?? $catalogoActivo;
 @endphp
 
+<div class="sigem-cat-{{ $catSlug }}">
 {{-- Franja informativa --}}
 <div class="sigem-note-strip">
     <span style="font-size: 20px; line-height: 1;">💡</span>
@@ -39,7 +41,7 @@
     </div>
 </div>
 
-{{-- Breadcrumb con pill violeta + pestañas de catálogos estilo Reportes --}}
+{{-- Breadcrumb con pill + pestañas de catálogos estilo Reportes --}}
 <div class="sigem-config-header" aria-label="Navegación de configuración">
     <span class="sigem-config-breadcrumb">
         <span>⚙️ Configuración</span>
@@ -55,7 +57,7 @@
         @foreach ($catalogos as $cat)
             <button type="button"
                     wire:click="setCatalogo('{{ $cat['id'] }}')"
-                    class="sigem-cat-tab {{ $catalogoActivo === $cat['id'] ? 'active' : '' }}"
+                    class="sigem-cat-tab {{ $catalogoActivo === $cat['id'] ? 'active is-active' : '' }}"
                     title="Ver catálogo de {{ $cat['nombre'] }}">
                 {{ $cat['emoji'] }} {{ $cat['nombre'] }}
                 <b>{{ $cat['total'] }}</b>
@@ -195,4 +197,5 @@
             </div>
         </div>
     @endif
+</div>
 </div>
