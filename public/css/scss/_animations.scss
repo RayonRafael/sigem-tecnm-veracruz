@@ -562,12 +562,17 @@ tr.sigem-skeleton-tr {
   }
 }
 
-// Contenedor de contenido en botones con spinner
+// Contenedor de contenido en botones con spinner (respetar wire:loading / display:none)
 .sigem-btn-loading-content {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 0.375rem !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+
+  &[style*="display: none"],
+  &[style*="display:none"] {
+    display: none !important;
+  }
 }
 
 // Estilos de botones de Filament al estar en estado de carga

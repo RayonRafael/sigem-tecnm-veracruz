@@ -34,6 +34,8 @@
                 :placeholder="$this->getPlaceholderCatalogo()"
                 :tiene-filtros-activos="$this->tieneFiltrosCatalogoActivos()"
                 :opciones-filtros="$this->getOpcionesFiltrosCatalogoActivo()"
+                :per-page="$perPage"
+                :catalogo-page="$catalogoPage"
             />
         @elseif ($tabActiva === 'bitacora')
             <x-configuracion.config-bitacora

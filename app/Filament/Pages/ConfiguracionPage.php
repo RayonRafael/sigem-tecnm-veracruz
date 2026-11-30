@@ -39,6 +39,8 @@ class ConfiguracionPage extends Page
     public string $filtroMarca = '';
     public string $filtroRol = '';
     public string $filtroEstadoUsuario = '';
+    public int $perPage = 10;
+    public int $catalogoPage = 1;
 
     // Filtros de Bitácora
     public string $bitacoraSearch = '';
@@ -94,7 +96,31 @@ class ConfiguracionPage extends Page
     public function setCatalogo(string $cat): void
     {
         $this->catalogoActivo = $cat;
+        $this->catalogoPage = 1;
         $this->limpiarFiltrosCatalogo();
+    }
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 20, 50, 100], true)) {
+            $this->perPage = 10;
+        }
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedCatalogoSearch(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
+    public function previousCatalogoPage(): void
+    {
+        $this->catalogoPage = max(1, $this->catalogoPage - 1);
+    }
+
+    public function nextCatalogoPage(int $lastPage): void
+    {
+        $this->catalogoPage = min(max(1, $lastPage), $this->catalogoPage + 1);
     }
 
     public function limpiarFiltrosCatalogo(): void
@@ -105,6 +131,7 @@ class ConfiguracionPage extends Page
         $this->filtroMarca = '';
         $this->filtroRol = '';
         $this->filtroEstadoUsuario = '';
+        $this->catalogoPage = 1;
     }
 
     public function getPlaceholderCatalogo(): string

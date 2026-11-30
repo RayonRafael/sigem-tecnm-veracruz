@@ -828,8 +828,8 @@ header.fi-topbar nav>div.ms-auto,
    ============================================ */
 :is(.sigem-table-modern, .sigem-cat-table, .sigem-mod-dashboard .fi-ta-table, .sigem-mod-inventario .fi-ta-table, .fi-resource-inventarios .fi-ta-table, .sigem-mod-solicitudes .fi-ta-table, .fi-resource-solicituds .fi-ta-table, .sigem-mod-mantenimiento .fi-ta-table, .fi-resource-mantenimientos .fi-ta-table, .sigem-mod-bitacora .fi-ta-table, .sigem-mod-usuarios .fi-ta-table, .fi-resource-users .fi-ta-table) {
   tbody tr .fi-ta-actions {
-    opacity: 0.5;
-    transition: opacity 0.15s ease;
+    opacity: 1;
+    transition: none;
   }
 
   tbody tr:hover .fi-ta-actions,

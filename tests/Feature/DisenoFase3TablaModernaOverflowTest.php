@@ -270,4 +270,50 @@ class DisenoFase3TablaModernaOverflowTest extends TestCase
             ->assertSee('sigem-badge-pill--red', false)
             ->assertSee('sigem-badge-pill--green', false);
     }
+
+    public function test_fix_visual_4_acciones_100_filtros_breadcrumb_lupa_guardando_y_paginacion_catalogos(): void
+    {
+        $css = file_get_contents(public_path('css/sigem-theme.css'));
+        $this->assertNotFalse($css);
+
+        // Ajuste 1: acciones siempre al 100%
+        $this->assertStringContainsString('.fi-ta-actions,.fi-ta-actions-cell,.sigem-actions-modern{opacity:1 !important}', $css);
+
+        // Ajuste 2: placeholders y texto de filtros con mayor visibilidad
+        $this->assertStringContainsString('font-weight:500 !important;opacity:.8 !important', $css);
+
+        // Ajuste 3: breadcrumb de Configuración oculto
+        $this->assertStringContainsString('.sigem-config-page .sigem-config-header{display:none !important}', $css);
+
+        // Ajuste 4: lupa con padding-left 36px y prefix flex sin solapamiento
+        $this->assertStringContainsString('padding:8px 12px 8px 36px !important', $css);
+        $this->assertStringContainsString('.fi-input-wrp-prefix{position:static !important', $css);
+
+        // Ajuste 5: .sigem-btn-loading-content sin display:inline-flex !important (no rompe wire:loading)
+        $this->assertStringNotContainsString('.sigem-btn-loading-content{display:inline-flex !important', $css);
+        $this->assertStringContainsString('.sigem-btn-loading-content[style*="display: none"]', $css);
+
+        // Ajuste 6: paginación funcional en Catálogos (Admin)
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        for ($i = 1; $i <= 12; $i++) {
+            Departamento::create(['nombre' => "Departamento Prueba {$i}"]);
+        }
+
+        Livewire::test(ConfiguracionPage::class)
+            ->set('tabActiva', 'catalogos')
+            ->set('catalogoActivo', 'departamentos')
+            ->assertSee('sigem-table-footer', false)
+            ->assertSee('Se muestran de 1 a 10 de 12 registros', false)
+            ->assertSee('por página', false)
+            ->set('perPage', 20)
+            ->assertSee('Se muestran de 1 a 12 de 12 registros', false);
+
+        // Ajuste 5: Preferencias renderiza wire:loading.inline-flex
+        Livewire::test(ConfiguracionPage::class)
+            ->call('setTab', 'preferencias')
+            ->assertSee('wire:loading.inline-flex', false)
+            ->assertSee('Guardar', false);
+    }
 }

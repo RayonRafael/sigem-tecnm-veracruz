@@ -5,6 +5,8 @@
     'placeholder' => 'Buscar en este catálogo...',
     'tieneFiltrosActivos' => false,
     'opcionesFiltros' => [],
+    'perPage' => 10,
+    'catalogoPage' => 1,
 ])
 
 @php
@@ -25,10 +27,18 @@
         'titulo' => 'No hay registros en este catálogo',
         'desc' => 'Agrega un nuevo registro usando el botón superior.',
     ];
-    $mostrando = count($catActivo['rows'] ?? []);
+    $allRows = array_values($catActivo['rows'] ?? []);
+    $mostrando = count($allRows);
     $totalCatalogo = (int) ($catActivo['total'] ?? $mostrando);
     $totalCatalogosCount = count($catalogos);
     $catSlug = $catActivo['id'] ?? $catalogoActivo;
+    $porPagina = max(1, (int) ($perPage ?: 10));
+    $lastPage = max(1, (int) ceil($mostrando / $porPagina));
+    $currentPage = min(max(1, (int) ($catalogoPage ?: 1)), $lastPage);
+    $offset = ($currentPage - 1) * $porPagina;
+    $pagedRows = array_slice($allRows, $offset, $porPagina);
+    $from = $mostrando > 0 ? $offset + 1 : 0;
+    $to = $mostrando > 0 ? $offset + count($pagedRows) : 0;
 @endphp
 
 <div class="sigem-cat-{{ $catSlug }}">
@@ -166,9 +176,9 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($catActivo['rows'] as $rowIdx => $row)
+                    @foreach ($pagedRows as $rowIdx => $row)
                         @php $cellsCount = count($row); @endphp
-                        <tr wire:key="cat-{{ $catActivo['id'] }}-{{ $rowIdx }}-{{ md5((string) ($row[0] ?? $rowIdx)) }}">
+                        <tr wire:key="cat-{{ $catActivo['id'] }}-{{ $offset + $rowIdx }}-{{ md5((string) ($row[0] ?? ($offset + $rowIdx))) }}">
                             @foreach ($row as $idx => $cell)
                                 @php
                                     $cellPlain = trim(strip_tags((string) $cell));
@@ -182,7 +192,7 @@
                                 @endphp
                                 <td class="{{ $tdClass }}" @if ($idx > 0 && $idx < $cellsCount - 1 && $cellPlain !== '') title="{{ $cellPlain }}" @endif>
                                     @if ($esCeldaIdSecuencial)
-                                        <span class="sigem-td-folio">#{{ $rowIdx + 1 }}</span>
+                                        <span class="sigem-td-folio">#{{ $offset + $rowIdx + 1 }}</span>
                                     @else
                                         {!! $cell !!}
                                     @endif
@@ -192,6 +202,26 @@
                     @endforeach
                 </tbody>
             </table>
+        </div>
+
+        <div class="sigem-table-footer">
+            <span class="sigem-table-footer-info">
+                Se muestran de {{ $from }} a {{ $to }} de {{ $mostrando }} registros
+            </span>
+            <div class="sigem-table-footer-pagination">
+                @if ($lastPage > 1)
+                    <button type="button" wire:click="previousCatalogoPage" @disabled($currentPage <= 1)>Anterior</button>
+                    <span>Página {{ $currentPage }} de {{ $lastPage }}</span>
+                    <button type="button" wire:click="nextCatalogoPage({{ $lastPage }})" @disabled($currentPage >= $lastPage)>Siguiente</button>
+                @endif
+                <span>por página</span>
+                <select wire:model.live="perPage" aria-label="Registros por página">
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
         </div>
     @else
         <div class="sigem-empty-state">

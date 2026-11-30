@@ -592,14 +592,14 @@
   }
 }
 
-/* ===== DISEÑO FASE 3: Acciones modernas con iconos suaves + helpers de celda ===== */
+/* ===== DISEÑO FASE 3 + FIX VISUAL 4: Acciones siempre 100% visibles ===== */
 .sigem-actions-modern {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  opacity: 0.5;
-  transition: opacity 0.15s ease;
+  opacity: 1;
+  transition: none;
 
   &:hover,
   &:focus-within {
@@ -873,10 +873,10 @@ div:has(> .sigem-bitacora-filters) p {
   border-radius: 10px;
 }
 
-.sigem-bitacora-filters input,
+.sigem-bitacora-filters input:not(.sigem-config-search input),
 .sigem-bitacora-filters select {
-  height: 30px !important;
-  padding: 0 8px !important;
+  height: 32px !important;
+  padding: 0 10px !important;
   border: 1px solid var(--sig-border);
   border-radius: 6px;
   font-size: 13px !important;

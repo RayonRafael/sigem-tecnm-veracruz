@@ -59,6 +59,10 @@ class CatalogosPage extends Page
 
     public string $search = '';
 
+    public int $perPage = 10;
+
+    public int $catalogoPage = 1;
+
     protected function esUsuarioAdmin(): bool
     {
         $user = auth()->user();
@@ -88,7 +92,31 @@ class CatalogosPage extends Page
         if (array_key_exists($catalogo, $this->getCatalogosConfig())) {
             $this->catalogoActivo = $catalogo;
             $this->search = '';
+            $this->catalogoPage = 1;
         }
+    }
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 20, 50, 100], true)) {
+            $this->perPage = 10;
+        }
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
+    public function previousCatalogoPage(): void
+    {
+        $this->catalogoPage = max(1, $this->catalogoPage - 1);
+    }
+
+    public function nextCatalogoPage(int $lastPage): void
+    {
+        $this->catalogoPage = min(max(1, $lastPage), $this->catalogoPage + 1);
     }
 
     public function getPlaceholder(): string

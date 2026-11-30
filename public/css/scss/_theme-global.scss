@@ -718,3 +718,176 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
     box-shadow: inset 2px 0 0 0 var(--sc-border-row, var(--sigem-cat-header, #e5e7eb)) !important;
   }
 }
+
+/* ==========================================================================
+   FIX VISUAL 4 (Cascada final):
+   1. Acciones siempre 100% visibles (sin fade-in)
+   2. Placeholders y textos de filtros más gruesos y legibles
+   3. Ocultar breadcrumb superior en Configuración / Catálogos
+   4. Fix lupa sin tapar texto en todos los buscadores
+   5. Footer de paginación en Catálogos
+   ========================================================================== */
+
+/* AJUSTE 1: Acciones siempre 100% visibles */
+.fi-ta-actions,
+.fi-ta-actions-cell,
+.sigem-actions-modern {
+  opacity: 1 !important;
+}
+
+/* AJUSTE 2: Texto y placeholders de filtros más gruesos y visibles */
+#{$sigem-mod-scopes} .sigem-table-filtros input::placeholder,
+#{$sigem-mod-scopes} .fi-table-individual-search-cell input::placeholder,
+#{$sigem-mod-scopes} .fi-ta-table tbody tr.fi-ta-row:has(.fi-ta-search-field) .fi-input-wrp input::placeholder,
+#{$sigem-mod-scopes} .sigem-table-search input::placeholder,
+#{$sigem-mod-scopes} .fi-ta-header-toolbar .fi-ta-search-field .fi-input-wrp input::placeholder,
+.sigem-mod-bitacora .sigem-bitacora-filters input::placeholder,
+.sigem-config-search input::placeholder {
+  color: var(--sm-text, var(--sigem-cat-text, #4b5563)) !important;
+  font-weight: 500 !important;
+  opacity: 0.8 !important;
+  font-size: 12.5px !important;
+}
+
+#{$sigem-mod-scopes} .sigem-table-filtros input,
+#{$sigem-mod-scopes} .fi-table-individual-search-cell input,
+#{$sigem-mod-scopes} .fi-ta-table tbody tr.fi-ta-row:has(.fi-ta-search-field) .fi-input-wrp input,
+#{$sigem-mod-scopes} .sigem-table-search input,
+#{$sigem-mod-scopes} .fi-ta-header-toolbar .fi-ta-search-field .fi-input-wrp input,
+.sigem-mod-bitacora .sigem-bitacora-filters input,
+.sigem-config-search input {
+  font-weight: 500 !important;
+  color: var(--sm-text, var(--sigem-cat-text, #374151)) !important;
+}
+
+#{$sigem-mod-scopes} .sigem-table-filtros select,
+#{$sigem-mod-scopes} .fi-table-individual-search-select,
+.sigem-mod-bitacora .sigem-bitacora-filters select,
+.sigem-config-filter-select {
+  font-weight: 600 !important;
+  color: var(--sm-text, var(--sigem-cat-text, #374151)) !important;
+}
+
+/* AJUSTE 3: Ocultar breadcrumb de Configuración / Catálogos y redondear panel de pestañas */
+.sigem-config-page .sigem-config-header {
+  display: none !important;
+}
+
+.sigem-config-page .sigem-config-nav-panel {
+  border-top: 1px solid var(--sigem-cat-header) !important;
+  border-radius: 12px !important;
+}
+
+/* AJUSTE 4: Fix lupa sin tapar texto en TODOS los buscadores */
+.sigem-config-search {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+
+  .sigem-config-search-icon {
+    position: absolute !important;
+    left: 12px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+    line-height: 1 !important;
+  }
+
+  input {
+    height: 36px !important;
+    padding: 8px 12px 8px 36px !important;
+  }
+}
+
+/* Buscadores Filament (.fi-input-wrp con prefijo inline): flex limpio sin solapamiento */
+.fi-ta-search-field .fi-input-wrp,
+.sigem-dash-toolbar .fi-input-wrp,
+.sigem-table-search {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 0 10px !important;
+
+  .fi-input-wrp-prefix {
+    position: static !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    padding: 0 4px 0 0 !important;
+    margin: 0 !important;
+    pointer-events: none !important;
+
+    svg,
+    .sigem-search-emoji {
+      position: static !important;
+      flex-shrink: 0 !important;
+    }
+  }
+
+  .fi-input-wrp-input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  input.fi-input,
+  input.sigem-dash-search-input,
+  input[type="search"] {
+    padding: 6px 4px !important;
+    margin: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+/* AJUSTE 6: Footer de paginación en Catálogos */
+.sigem-table-footer {
+  padding: 12px 16px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: #fafbfc;
+  font-size: 12.5px;
+  color: #6b7280;
+}
+
+.sigem-table-footer-pagination {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  select {
+    border: 1px solid var(--sc-border-row, var(--sm-border-row, #e5e7eb)) !important;
+    border-radius: 6px !important;
+    padding: 4px 8px !important;
+    font-size: 12px !important;
+    background: #ffffff !important;
+    color: #374151 !important;
+    font-weight: 600 !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  button {
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #374151;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+}
