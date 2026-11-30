@@ -127,7 +127,6 @@ class SolicitudAcciones
                 $record->update([
                     'estado' => 'Rechazado',
                     'autorizado_por' => auth()->id(),
-                    'fecha_autorizacion' => now(),
                 ]);
                 Notification::make()->title('Solicitud rechazada')->danger()->send();
             });

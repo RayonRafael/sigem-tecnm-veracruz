@@ -3,21 +3,21 @@
     $events = [];
 
     if ($record) {
-        if ($record->fecha_autorizacion || in_array($record->estado, ['Autorizado', 'Entregado', 'Completado'])) {
-            $events[] = [
-                'fecha' => ($record->fecha_autorizacion ? $record->fecha_autorizacion->format('d/m/Y') : ($record->updated_at ? $record->updated_at->format('d/m/Y') : date('d/m/Y'))),
-                'usuario' => $record->autorizadoPor?->name ?? 'Administrador',
-                'accion' => 'Solicitud autorizada',
-                'detalle' => 'Autorizada por ' . ($record->autorizadoPor?->name ?? 'el Administrador'),
-                'color' => '#16a34a',
-            ];
-        } elseif ($record->estado === 'Rechazado') {
+        if ($record->estado === 'Rechazado') {
             $events[] = [
                 'fecha' => ($record->updated_at ? $record->updated_at->format('d/m/Y') : date('d/m/Y')),
                 'usuario' => $record->autorizadoPor?->name ?? 'Administrador',
                 'accion' => 'Solicitud rechazada',
                 'detalle' => 'Revisada por el Administrador',
                 'color' => '#dc2626',
+            ];
+        } elseif ($record->fecha_autorizacion || in_array($record->estado, ['Autorizado', 'Entregado', 'Completado'], true)) {
+            $events[] = [
+                'fecha' => ($record->fecha_autorizacion ? $record->fecha_autorizacion->format('d/m/Y') : ($record->updated_at ? $record->updated_at->format('d/m/Y') : date('d/m/Y'))),
+                'usuario' => $record->autorizadoPor?->name ?? 'Administrador',
+                'accion' => 'Solicitud autorizada',
+                'detalle' => 'Autorizada por ' . ($record->autorizadoPor?->name ?? 'el Administrador'),
+                'color' => '#16a34a',
             ];
         }
 

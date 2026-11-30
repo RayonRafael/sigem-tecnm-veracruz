@@ -12,8 +12,33 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (DB::getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE `inventario` MODIFY COLUMN `estado` VARCHAR(50) NOT NULL DEFAULT 'Disponible'");
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            // TiDB Cloud requiere eliminar índices sobre columnas ENUM antes de convertirlas a VARCHAR
+            $indexDropped = false;
+            try {
+                Schema::table('inventario', function (Blueprint $table) {
+                    $table->dropIndex('inventario_estado_registro_idx');
+                });
+                $indexDropped = true;
+            } catch (\Throwable $e) {
+                // Índice puede no existir todavía
+            }
+
+            try {
+                DB::statement("ALTER TABLE `inventario` MODIFY COLUMN `estado` VARCHAR(50) NOT NULL DEFAULT 'Disponible'");
+            } catch (\Throwable $e) {
+                // La columna puede ya ser VARCHAR(50)
+            }
+
+            if ($indexDropped) {
+                try {
+                    Schema::table('inventario', function (Blueprint $table) {
+                        $table->index(['estado', 'estado_registro'], 'inventario_estado_registro_idx');
+                    });
+                } catch (\Throwable $e) {
+                    // Índice ya existe
+                }
+            }
         }
 
         Schema::table('inventario', function (Blueprint $table) {
@@ -55,9 +80,5 @@ return new class extends Migration
                 $table->dropColumn('estado_previo_baja');
             }
         });
-
-        if (DB::getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE `inventario` MODIFY COLUMN `estado` ENUM('Disponible', 'Asignado', 'En Mantenimiento', 'Dañado', 'Baja', 'Devuelto a Proveedor') NOT NULL DEFAULT 'Disponible'");
-        }
     }
 };

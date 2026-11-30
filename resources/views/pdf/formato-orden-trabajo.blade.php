@@ -3,7 +3,6 @@
 @section('titulo', 'Solicitud-Orden de Trabajo de Mantenimientos y/o Servicios')
 
 @section('estilos')
-    <style>
         @page {
             margin: 14mm 16mm;
         }
@@ -140,7 +139,6 @@
             font-size: 10px;
             margin-top: 6px;
         }
-    </style>
 @endsection
 
 @section('encabezado')

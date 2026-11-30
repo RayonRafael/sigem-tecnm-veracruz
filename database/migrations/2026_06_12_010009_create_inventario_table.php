@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('id_producto')->constrained('material', 'id_producto')->onDelete('restrict')->onUpdate('cascade');
             $table->foreignId('id_usuario')->constrained('users', 'id')->onDelete('restrict')->onUpdate('cascade');
             $table->foreignId('id_proveedor')->nullable()->constrained('proveedores', 'id_proveedor')->onDelete('set null')->onUpdate('cascade');
-            $table->enum('estado', ['Disponible', 'Asignado', 'En Mantenimiento', 'Dañado', 'Baja', 'Devuelto a Proveedor'])->default('Disponible');
+            $table->string('estado', 50)->default('Disponible');
             $table->enum('estado_registro', ['Pendiente', 'Aprobado', 'Rechazado'])->default('Pendiente');
             $table->enum('tipo_propiedad', ['Propio', 'Rentado'])->default('Propio');
             $table->string('ubicacion_fisica', 150)->nullable();

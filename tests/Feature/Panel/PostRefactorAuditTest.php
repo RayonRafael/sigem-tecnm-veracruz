@@ -318,7 +318,7 @@ class PostRefactorAuditTest extends TestCase
             ->set('cambioNuevoTipoPropiedad', 'Rentado')
             ->call('ejecutarCambioSlideOver')
             ->assertOk()
-            ->call('toggleSeleccionarPagina')
+            ->set('selectedRows', [(string) $this->equipoPropio->id_inventario])
             ->call('setSlideOverStep', 'baja')
             ->assertSet('slideOverStep', 'baja')
             ->set('bajaMotivo', 'Obsolescencia')

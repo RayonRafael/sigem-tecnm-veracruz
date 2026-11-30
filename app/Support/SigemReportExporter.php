@@ -549,6 +549,18 @@ class SigemReportExporter
     }
 
     /**
+     * Neutraliza fórmulas peligrosas al exportar a CSV (CSV Formula Injection).
+     */
+    public static function sanitizeCsvCell(string $value): string
+    {
+        if (preg_match('/^[=+\-@\t\r]/', $value)) {
+            return "'" . $value;
+        }
+
+        return $value;
+    }
+
+    /**
      * Exporta el reporte solicitado al formato especificado (xlsx o csv).
      */
     public static function export(string $tipo, array $filtros = [], string $formato = 'xlsx'): Response
@@ -562,10 +574,11 @@ class SigemReportExporter
             return response()->streamDownload(function () use ($data) {
                 $handle = fopen('php://output', 'w');
                 fwrite($handle, "\xEF\xBB\xBF");
-                fputcsv($handle, $data['headers']);
+                $cleanHeaders = array_map(fn ($h) => self::sanitizeCsvCell((string) $h), (array) $data['headers']);
+                fputcsv($handle, $cleanHeaders);
 
                 foreach ($data['rows'] as $row) {
-                    $cleanRow = array_map(fn ($val) => strip_tags((string) $val), (array) $row);
+                    $cleanRow = array_map(fn ($val) => self::sanitizeCsvCell(strip_tags((string) $val)), (array) $row);
                     fputcsv($handle, $cleanRow);
                 }
 
@@ -674,7 +687,7 @@ class SigemReportExporter
             return $nombre;
         }
 
-        if ($inv->relationLoaded('receptor') && $inv->receptor) {
+        if ($inv->id_receptor !== null && $inv->receptor) {
             $completo = trim((string) $inv->receptor->nombre_completo);
             if ($completo !== '') {
                 return $completo;

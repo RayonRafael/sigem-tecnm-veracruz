@@ -62,6 +62,25 @@ trait ConUbicacionInventario
         $this->especificaciones = $specs;
     }
 
+    protected ?Receptor $receptorResuelto = null;
+
+    protected ?int $receptorResueltoId = null;
+
+    public function getReceptorAttribute(): ?Receptor
+    {
+        $receptorId = $this->id_receptor;
+        if ($receptorId === null) {
+            return null;
+        }
+
+        if ($this->receptorResueltoId !== $receptorId) {
+            $this->receptorResueltoId = $receptorId;
+            $this->receptorResuelto = Receptor::find($receptorId);
+        }
+
+        return $this->receptorResuelto;
+    }
+
     public function getReceptorNombreAttribute(): ?string
     {
         return $this->especificaciones['receptor_nombre']

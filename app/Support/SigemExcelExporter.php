@@ -8,6 +8,20 @@ use ZipArchive;
 class SigemExcelExporter
 {
     /**
+     * Escapa texto para XML 1.0 en archivos OpenXML (.xlsx), eliminando caracteres de control ilegales.
+     */
+    public static function escapeXml(?string $value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        $clean = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $value) ?? '';
+
+        return htmlspecialchars($clean, ENT_QUOTES | ENT_XML1, 'UTF-8');
+    }
+
+    /**
      * Exporta un reporte a un archivo nativo .xlsx (Excel OpenXML) sin dependencias externas.
      *
      * @param string $titulo
@@ -49,13 +63,13 @@ class SigemExcelExporter
         $zip->addFromString('xl/_rels/workbook.xml.rels', $wbRels);
 
         // 4. xl/workbook.xml
-        $sheetTitle = mb_substr(preg_replace('/[\\\\\/\?\*\[\]\:]/', '', $titulo), 0, 31);
+        $sheetTitle = trim(mb_substr(preg_replace('/[\\\\\/\?\*\[\]\:]/', '', $titulo), 0, 31), "'");
         if (empty($sheetTitle)) {
             $sheetTitle = 'Reporte';
         }
         $wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' .
             '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' .
-            '<sheets><sheet name="' . htmlspecialchars($sheetTitle, ENT_XML1) . '" sheetId="1" r:id="rId1"/></sheets>' .
+            '<sheets><sheet name="' . self::escapeXml($sheetTitle) . '" sheetId="1" r:id="rId1"/></sheets>' .
             '</workbook>';
         $zip->addFromString('xl/workbook.xml', $wb);
 
@@ -90,7 +104,7 @@ class SigemExcelExporter
         $sheetXml .= '<row r="' . $rowIdx . '">';
         foreach (array_values($headers) as $colIdx => $header) {
             $colLetter = self::columnIndexToLetter($colIdx);
-            $cleanText = htmlspecialchars(trim(strip_tags((string) $header)), ENT_XML1);
+            $cleanText = self::escapeXml(trim(strip_tags((string) $header)));
             $sheetXml .= '<c r="' . $colLetter . $rowIdx . '" t="inlineStr" s="1"><is><t>' . $cleanText . '</t></is></c>';
         }
         $sheetXml .= '</row>';
@@ -101,7 +115,7 @@ class SigemExcelExporter
             $sheetXml .= '<row r="' . $rowIdx . '">';
             foreach (array_values((array) $row) as $colIdx => $cell) {
                 $colLetter = self::columnIndexToLetter($colIdx);
-                $cleanText = htmlspecialchars(trim(strip_tags((string) $cell)), ENT_XML1);
+                $cleanText = self::escapeXml(trim(strip_tags((string) $cell)));
                 $sheetXml .= '<c r="' . $colLetter . $rowIdx . '" t="inlineStr"><is><t>' . $cleanText . '</t></is></c>';
             }
             $sheetXml .= '</row>';
@@ -129,8 +143,9 @@ class SigemExcelExporter
         }
 
         $registros = $query
+            ->select('inventario.*')
             ->with(['material.tipo', 'departamento', 'area.departamento', 'salon'])
-            ->latest('created_at')
+            ->latest('inventario.created_at')
             ->get();
 
         $headers = [

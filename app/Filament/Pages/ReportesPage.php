@@ -207,9 +207,9 @@ class ReportesPage extends Page
         return response()->streamDownload(function () use ($reporte) {
             $output = fopen('php://output', 'w');
             fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
-            fputcsv($output, $reporte['headers']);
+            fputcsv($output, array_map(fn ($h) => SigemReportExporter::sanitizeCsvCell((string) $h), (array) $reporte['headers']));
             foreach ($reporte['rows'] as $row) {
-                $cleanRow = array_map(fn ($val) => trim(strip_tags((string) $val)), $row);
+                $cleanRow = array_map(fn ($val) => SigemReportExporter::sanitizeCsvCell(trim(strip_tags((string) $val))), $row);
                 fputcsv($output, $cleanRow);
             }
             fclose($output);

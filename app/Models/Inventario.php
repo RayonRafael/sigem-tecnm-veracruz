@@ -122,11 +122,6 @@ class Inventario extends Model
         return $this->belongsTo(Proveedor::class, 'id_proveedor', 'id_proveedor');
     }
 
-    public function receptor()
-    {
-        return $this->belongsTo(Receptor::class, 'id_receptor', 'id_receptor');
-    }
-
     public function aprobadoPor()
     {
         return $this->belongsTo(User::class, 'aprobado_por', 'id');

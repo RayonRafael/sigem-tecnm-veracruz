@@ -82,11 +82,13 @@ trait ConRentaInventario
     public static function resumenRentas(): array
     {
         $ver = SigemReportExporter::cacheVersion();
+        $hoy = Carbon::now()->toDateString();
 
-        return Cache::remember("sigem_resumen_rentas_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function () {
+        return Cache::remember("sigem_resumen_rentas_v{$ver}_{$hoy}", SigemReportExporter::CACHE_TTL_SECONDS, function () {
             $rentados = static::query()
-                ->select(['id_inventario', 'tipo_propiedad', 'fecha_registro', 'fecha_fin_renta', 'especificaciones'])
+                ->select(['id_inventario', 'estado', 'tipo_propiedad', 'fecha_registro', 'fecha_fin_renta', 'especificaciones'])
                 ->where('tipo_propiedad', 'Rentado')
+                ->whereNotIn('estado', ['Dado de baja', 'Baja', 'Devuelto a Proveedor'])
                 ->get();
 
             $vigentes = 0;

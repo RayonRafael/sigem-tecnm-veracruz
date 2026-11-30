@@ -44,11 +44,11 @@ return new class extends Migration
             }
         });
 
-        if (DB::getDriverName() === 'mysql') {
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             try {
-                DB::statement("ALTER TABLE inventario MODIFY COLUMN estado ENUM('Disponible', 'Asignado', 'Reasignado', 'En Mantenimiento', 'Dañado', 'Baja', 'Devuelto a Proveedor') NOT NULL DEFAULT 'Disponible'");
+                DB::statement("ALTER TABLE `inventario` MODIFY COLUMN `estado` VARCHAR(50) NOT NULL DEFAULT 'Disponible'");
             } catch (\Exception $e) {
-                Log::warning('No se pudo modificar enum estado en inventario: ' . $e->getMessage());
+                Log::warning('No se pudo ampliar columna estado en inventario: ' . $e->getMessage());
             }
         }
 

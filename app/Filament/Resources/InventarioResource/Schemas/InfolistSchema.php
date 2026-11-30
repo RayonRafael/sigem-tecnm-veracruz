@@ -379,9 +379,10 @@ class InfolistSchema
                                             ->visible(fn (?Inventario $record): bool => $record?->tipo_propiedad === 'Rentado' || filled($record?->fecha_inicio_renta)),
                                         Infolists\Components\TextEntry::make('fecha_fin_renta')
                                             ->label('Fin de renta')
+                                            ->getStateUsing(fn (Inventario $record) => $record->renta_fecha_fin)
                                             ->date('d/m/Y')
                                             ->placeholder('Por capturar')
-                                            ->visible(fn (?Inventario $record): bool => $record?->tipo_propiedad === 'Rentado' || filled($record?->fecha_fin_renta)),
+                                            ->visible(fn (?Inventario $record): bool => $record?->tipo_propiedad === 'Rentado' || filled($record?->renta_fecha_fin)),
                                         Infolists\Components\TextEntry::make('observaciones_renta')
                                             ->label('Observaciones de renta')
                                             ->placeholder('Por capturar')

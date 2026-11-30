@@ -15,7 +15,7 @@ class MantenimientoPolicy
     public function view(User $user, Mantenimiento $mantenimiento): bool
     {
         return $user->hasPermissionTo('mantenimiento.ver')
-            && $mantenimiento->id_usuario_solicita === $user->id;
+            && (int) $mantenimiento->id_usuario_solicita === (int) $user->id;
     }
 
     public function create(User $user): bool
@@ -25,9 +25,15 @@ class MantenimientoPolicy
 
     public function update(User $user, Mantenimiento $mantenimiento): bool
     {
+        if ($user->hasRole('Administrador') || $user->hasRole('Admin') || $user->tipo_usuario === 'Administrador') {
+            return true;
+        }
+
+        $estadosEditables = ['Solicitado', 'Pendiente Revision Admin'];
+
         return $user->hasPermissionTo('mantenimiento.editar')
-            && $mantenimiento->id_usuario_solicita === $user->id
-            && $mantenimiento->estado === 'Solicitado';
+            && (int) $mantenimiento->id_usuario_solicita === (int) $user->id
+            && in_array($mantenimiento->estado, $estadosEditables, true);
     }
 
     public function delete(User $user, Mantenimiento $mantenimiento): bool

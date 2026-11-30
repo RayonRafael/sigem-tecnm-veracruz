@@ -15,52 +15,60 @@ return new class extends Migration
             return;
         }
 
-        $familias = [
-            8  => 'Periféricos y pantallas',      // Muse
-            9  => 'Componentes internos',        // Memoria(Ram)
-            10 => 'Consumibles y limpieza',       // Aire comprimido
-            11 => 'Componentes internos',        // Disco duro
-            12 => 'Componentes internos',        // SSD
-            13 => 'Consumibles y limpieza',       // Tóner
-            14 => 'Equipos completos',            // CPU
-            15 => 'Periféricos y pantallas',      // Monitor
-            16 => 'Redes y telecomunicaciones',   // Antena(USB)
-            17 => 'Redes y telecomunicaciones',   // Antena(WIFI)
-            18 => 'Redes y telecomunicaciones',   // Antena(RED)
-            19 => 'Consumibles y limpieza',       // Espuma limpiadores
-            20 => 'Consumibles y limpieza',       // Alcohol isopropílico
-            21 => 'Componentes internos',        // Adaptador de disco duro
-            22 => 'Componentes internos',        // Adaptador de SSD
-            23 => 'Periféricos y pantallas',      // Teclado
-            24 => 'Consumibles y limpieza',       // Toalla
-            25 => 'Componentes internos',        // Fuente de poder
-            26 => 'Redes y telecomunicaciones',   // Cable(UTP)
-            27 => 'Redes y telecomunicaciones',   // Cable(K6)
-            28 => 'Cableado y conectividad',      // Cable de video(HDMI)
-            29 => 'Consumibles y limpieza',       // Batería(UPS)
-            30 => 'Consumibles y limpieza',       // Limpiador de circuitos
-            31 => 'Cableado y conectividad',      // Cable de impresora
-            32 => 'Cableado y conectividad',      // Cable de corriente
-            33 => 'Componentes internos',        // Disipadores
-            34 => 'Periféricos y pantallas',      // Bocinas
-            35 => 'Accesorios y almacenamiento',  // Abrazadores
-            36 => 'Herramientas y mobiliario',    // Desarmador para laptop
-            37 => 'Herramientas y mobiliario',    // Desarmador de cruz
-            38 => 'Herramientas y mobiliario',    // Pinzas de corte
-            39 => 'Herramientas y mobiliario',    // Pinzas de punta
-            40 => 'Herramientas y mobiliario',    // Brocha antiestática
-            41 => 'Herramientas y mobiliario',    // Ponchadores
-            42 => 'Accesorios y almacenamiento',  // Cinchos
-            43 => 'Cableado y conectividad',      // Cargador de laptop
-            44 => 'Consumibles y limpieza',       // Limpiador para pantallas
-            45 => 'Cableado y conectividad',      // Extensores USB
-            46 => 'Periféricos y pantallas',      // Elector de DVD externo
-            47 => 'Redes y telecomunicaciones',   // POE
+        $familiasPorNombre = [
+            'Muse' => 'Periféricos y pantallas',
+            'Mouse' => 'Periféricos y pantallas',
+            'Memoria(Ram)' => 'Componentes internos',
+            'Memoria RAM' => 'Componentes internos',
+            'Aire comprimido' => 'Consumibles y limpieza',
+            'Disco duro' => 'Componentes internos',
+            'SSD' => 'Componentes internos',
+            'Tóner' => 'Consumibles y limpieza',
+            'CPU' => 'Equipos completos',
+            'Computadora' => 'Equipos completos',
+            'Laptop' => 'Equipos completos',
+            'Monitor' => 'Periféricos y pantallas',
+            'Impresora' => 'Periféricos y pantallas',
+            'Proyector' => 'Periféricos y pantallas',
+            'Switch' => 'Redes y telecomunicaciones',
+            'Antena(USB)' => 'Redes y telecomunicaciones',
+            'Antena(WIFI)' => 'Redes y telecomunicaciones',
+            'Antena(RED)' => 'Redes y telecomunicaciones',
+            'Espuma limpiadores' => 'Consumibles y limpieza',
+            'Alcohol isopropílico' => 'Consumibles y limpieza',
+            'Adaptador de disco duro' => 'Componentes internos',
+            'Adaptador de SSD' => 'Componentes internos',
+            'Teclado' => 'Periféricos y pantallas',
+            'Toalla' => 'Consumibles y limpieza',
+            'Fuente de poder' => 'Componentes internos',
+            'Cable(UTP)' => 'Redes y telecomunicaciones',
+            'Cable(K6)' => 'Redes y telecomunicaciones',
+            'Cable de video(HDMI)' => 'Cableado y conectividad',
+            'Batería(UPS)' => 'Consumibles y limpieza',
+            'Limpiador de circuitos' => 'Consumibles y limpieza',
+            'Cable de impresora' => 'Cableado y conectividad',
+            'Cable de corriente' => 'Cableado y conectividad',
+            'Disipadores' => 'Componentes internos',
+            'Bocinas' => 'Periféricos y pantallas',
+            'Abrazadores' => 'Accesorios y almacenamiento',
+            'Desarmador para laptop' => 'Herramientas y mobiliario',
+            'Desarmador de cruz' => 'Herramientas y mobiliario',
+            'Pinzas de corte' => 'Herramientas y mobiliario',
+            'Pinzas de punta' => 'Herramientas y mobiliario',
+            'Brocha antiestática' => 'Herramientas y mobiliario',
+            'Ponchadores' => 'Herramientas y mobiliario',
+            'Cinchos' => 'Accesorios y almacenamiento',
+            'Cargador de laptop' => 'Cableado y conectividad',
+            'Limpiador para pantallas' => 'Consumibles y limpieza',
+            'Extensores USB' => 'Cableado y conectividad',
+            'Elector de DVD externo' => 'Periféricos y pantallas',
+            'Lector de DVD externo' => 'Periféricos y pantallas',
+            'POE' => 'Redes y telecomunicaciones',
         ];
 
-        foreach ($familias as $id => $familia) {
+        foreach ($familiasPorNombre as $nombre => $familia) {
             DB::table('tipo_material')
-                ->where('id_tipodematerial', $id)
+                ->whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombre, 'UTF-8')])
                 ->update(['familia' => $familia]);
         }
     }

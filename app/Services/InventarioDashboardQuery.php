@@ -144,30 +144,35 @@ class InventarioDashboardQuery
         }
 
         if (filled($searches['fecha_desde'] ?? null)) {
-            $invQuery->whereDate('fecha_registro', '>=', $searches['fecha_desde']);
+            $invQuery->whereDate('inventario.fecha_registro', '>=', $searches['fecha_desde']);
         }
         if (filled($searches['fecha_hasta'] ?? null)) {
-            $invQuery->whereDate('fecha_registro', '<=', $searches['fecha_hasta']);
+            $invQuery->whereDate('inventario.fecha_registro', '<=', $searches['fecha_hasta']);
         }
 
         $direction = strtolower($sortDirection) === 'asc' ? 'asc' : 'desc';
 
         return match ($sortColumn) {
-            'departamento' => $invQuery->leftJoin('departamento', 'inventario.departamento_id', '=', 'departamento.id_departamento')
+            'departamento' => $invQuery->select('inventario.*')
+                ->leftJoin('departamento', 'inventario.departamento_id', '=', 'departamento.id_departamento')
                 ->orderBy('departamento.nombre', $direction),
-            'equipo' => $invQuery->leftJoin('material', 'inventario.id_producto', '=', 'material.id_producto')
+            'equipo' => $invQuery->select('inventario.*')
+                ->leftJoin('material', 'inventario.id_producto', '=', 'material.id_producto')
                 ->orderBy('material.nombre', $direction),
-            'categoria' => $invQuery->leftJoin('material', 'inventario.id_producto', '=', 'material.id_producto')
+            'categoria' => $invQuery->select('inventario.*')
+                ->leftJoin('material', 'inventario.id_producto', '=', 'material.id_producto')
                 ->leftJoin('tipo_material', 'material.id_tipodematerial', '=', 'tipo_material.id_tipodematerial')
                 ->orderBy('tipo_material.nombre', $direction),
-            'estado' => $invQuery->orderBy('estado', $direction),
-            'area' => $invQuery->leftJoin('area', 'inventario.area_id', '=', 'area.id_area')
+            'estado' => $invQuery->orderBy('inventario.estado', $direction),
+            'area' => $invQuery->select('inventario.*')
+                ->leftJoin('area', 'inventario.area_id', '=', 'area.id_area')
                 ->orderBy('area.nombre', $direction),
-            'aula' => $invQuery->leftJoin('salones', 'inventario.salon_id', '=', 'salones.id')
+            'aula' => $invQuery->select('inventario.*')
+                ->leftJoin('salones', 'inventario.salon_id', '=', 'salones.id')
                 ->orderByRaw("COALESCE(NULLIF(inventario.aula, ''), salones.nombre) " . ($direction === 'asc' ? 'ASC' : 'DESC')),
-            'num_serie' => $invQuery->orderBy('num_serie', $direction),
-            'ip_address' => $invQuery->orderBy('ip_address', $direction),
-            'mac_address' => $invQuery->orderBy('mac_address', $direction),
+            'num_serie' => $invQuery->orderBy('inventario.num_serie', $direction),
+            'ip_address' => $invQuery->orderBy('inventario.ip_address', $direction),
+            'mac_address' => $invQuery->orderBy('inventario.mac_address', $direction),
             default => $invQuery->orderBy('inventario.created_at', $direction),
         };
     }
