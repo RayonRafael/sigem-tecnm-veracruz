@@ -101,15 +101,15 @@
                 </td>
 
                 {{-- 1. DEPARTAMENTO --}}
-                <td class="sigem-cell-wrap-2-td" style="min-width: 170px; max-width: 240px;" title="{{ $deptoNombre }}">
+                <td class="sigem-cell-wrap-2-td" style="min-width: 180px; max-width: 260px;" title="{{ $deptoNombre }}">
                     <div class="sigem-cell-wrap-2" style="font-size: 13px; color: var(--sig-text);">{{ $deptoNombre }}</div>
                 </td>
 
                 {{-- 2. EQUIPO --}}
-                <td style="min-width: 220px; max-width: 280px;">
-                    <div style="display: flex; flex-direction: column;">
+                <td style="min-width: 200px; max-width: 240px;">
+                    <div style="display: flex; flex-direction: column; min-width: 0;">
                         <strong class="sigem-cell-primary sigem-cell-truncate" style="line-height: 1.25;" title="{{ $nombreEquipo }}">{{ $nombreEquipo }}</strong>
-                        <span class="sigem-cell-id sigem-cell-truncate" style="margin-top: 2px;" title="ID: {{ $codigo }}">ID: {{ $codigo }}</span>
+                        <span class="sigem-cell-id sigem-cell-truncate" style="font-size: 11px; margin-top: 2px;" title="ID: {{ $codigo }}">ID: {{ $codigo }}</span>
                     </div>
                 </td>
 
@@ -172,12 +172,12 @@
                 </td>
 
                 {{-- 8. IP --}}
-                <td style="min-width: 120px; white-space: nowrap;" title="{{ $ipAddress }}">
+                <td class="sigem-cell-date" style="min-width: 115px; white-space: nowrap;" title="{{ $ipAddress }}">
                     <span style="font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--sig-muted);">{{ $ipAddress }}</span>
                 </td>
 
                 {{-- 9. MAC --}}
-                <td style="min-width: 140px; white-space: nowrap;" title="{{ $macAddress }}">
+                <td class="sigem-cell-date" style="min-width: 140px; white-space: nowrap;" title="{{ $macAddress }}">
                     <span style="font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--sig-muted);">{{ $macAddress }}</span>
                 </td>
 

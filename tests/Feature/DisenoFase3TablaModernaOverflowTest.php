@@ -53,16 +53,23 @@ class DisenoFase3TablaModernaOverflowTest extends TestCase
         $css = file_get_contents(public_path('css/sigem-theme.css'));
         $this->assertNotFalse($css);
 
-        // Tabla moderna + contenedor + scroll + footer
+        // Tabla moderna + contenedor + scroll + footer + iluminación permanente + filtros limpios
         foreach ([
             '.sigem-table-container',
             '.sigem-table-modern',
             '.sigem-table-scroll',
             '.sigem-table-footer',
+            '.sigem-table-filtros',
+            '.sigem-table-search',
+            '.sigem-dash-hero',
+            'linear-gradient(135deg, #1e3a8a, #2563eb)',
             'border-radius:12px',
-            'border-left:3px solid',
+            'border-left:3px solid var(--sm-border',
+            'border-left:3px solid var(--sigem-cat-border)',
             'mask-image:linear-gradient',
             'position:sticky',
+            '.sigem-cell-folio',
+            'background:#fafbfc',
         ] as $token) {
             $this->assertStringContainsString($token, $css, "Falta token CSS moderno: {$token}");
         }
@@ -232,6 +239,7 @@ class DisenoFase3TablaModernaOverflowTest extends TestCase
         // Solicitudes
         Livewire::test(ListSolicituds::class)
             ->assertSee('sigem-cell-id', false)
+            ->assertSee('sigem-cell-folio', false)
             ->assertSee('sigem-cell-date', false)
             ->assertSee('sigem-badge-pill--blue', false)
             ->assertSee('sigem-badge-pill--green', false);
@@ -239,6 +247,7 @@ class DisenoFase3TablaModernaOverflowTest extends TestCase
         // Mantenimiento
         Livewire::test(ListMantenimientos::class)
             ->assertSee('sigem-cell-id', false)
+            ->assertSee('sigem-cell-primary sigem-cell-truncate', false)
             ->assertSee('sigem-cell-date', false)
             ->assertSee('sigem-badge-pill--green', false);
 

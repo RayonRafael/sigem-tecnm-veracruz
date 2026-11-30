@@ -19,8 +19,9 @@ class SolicitudTableSchema
                 ->formatStateUsing(fn ($state) => 'FOLIO-' . str_pad($state, 5, '0', STR_PAD_LEFT))
                 ->fontFamily('mono')
                 ->weight(FontWeight::Bold)
-                ->extraAttributes(['class' => 'sigem-td-folio sigem-cell-id'])
-                ->extraCellAttributes(['class' => 'sigem-cell-id'])
+                ->extraAttributes(['class' => 'sigem-td-folio sigem-cell-id sigem-cell-folio'])
+                ->extraHeaderAttributes(['style' => 'min-width: 115px;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-id sigem-cell-folio', 'style' => 'min-width: 115px; white-space: nowrap;'])
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     $num = preg_replace('/[^0-9]/', '', $search);
 
@@ -38,7 +39,8 @@ class SolicitudTableSchema
             $columns[] = Tables\Columns\TextColumn::make('usuario.name')
                 ->label('Solicitante')
                 ->tooltip(fn ($state): ?string => $state)
-                ->extraCellAttributes(['class' => 'sigem-cell-primary sigem-cell-truncate'])
+                ->extraHeaderAttributes(['style' => 'min-width: 170px;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-primary sigem-cell-truncate', 'style' => 'min-width: 170px; max-width: 220px;'])
                 ->searchable(isIndividual: true)
                 ->sortable();
         }
@@ -97,7 +99,8 @@ class SolicitudTableSchema
         $columns[] = Tables\Columns\TextColumn::make('fecha_solicitud')
             ->label('Fecha')
             ->date('d/m/Y')
-            ->extraCellAttributes(['class' => 'sigem-cell-date'])
+            ->extraHeaderAttributes(['style' => 'min-width: 100px;'])
+            ->extraCellAttributes(['class' => 'sigem-cell-date', 'style' => 'min-width: 100px; white-space: nowrap;'])
             ->searchable(query: function (Builder $query, string $search): Builder {
                 if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', trim($search), $m)) {
                     $search = sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);

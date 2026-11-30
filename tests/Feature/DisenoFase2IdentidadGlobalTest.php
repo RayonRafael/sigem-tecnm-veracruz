@@ -143,10 +143,11 @@ class DisenoFase2IdentidadGlobalTest extends TestCase
 
         Livewire::test(AdminDashboard::class)
             ->assertSee('sigem-mod-dashboard', false)
-            ->assertSee('📊 Panel Principal · Bienvenido, Rafael', false)
+            ->assertSee('sigem-dash-hero', false)
+            ->assertDontSee('sigem-hero-crumb', false)
+            ->assertDontSee('sigem-qbadge', false)
+            ->assertDontSee('Revisar reportes pendientes', false)
             ->assertSee('sigem-quick-head', false)
-            ->assertSee('sigem-mod-rentas', false)
-            ->assertSee('sigem-badge-renta--en-renta', false)
             ->assertSee('sigem-empty-state', false)
             ->assertSee('No hay datos para mostrar', false);
 
@@ -155,7 +156,8 @@ class DisenoFase2IdentidadGlobalTest extends TestCase
 
         Livewire::test(SsDashboard::class)
             ->assertSee('sigem-mod-dashboard', false)
-            ->assertSee('📊 Panel Principal', false)
+            ->assertSee('sigem-dash-hero', false)
+            ->assertDontSee('sigem-hero-crumb', false)
             ->assertSee('sigem-quick-head', false)
             ->assertSee('No hay datos para mostrar', false);
     }

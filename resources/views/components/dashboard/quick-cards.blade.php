@@ -29,15 +29,7 @@
                 <div class="arrow">→</div>
                 <div class="sigem-quick-head">
                     <div class="sigem-quick-ico sigem-i-warning">🔧</div>
-                    <div class="sigem-quick-title">
-                        Autorizar mantenimiento
-                        @if(($mantenimientosPendientes ?? 0) > 0)
-                            <span class="sigem-qbadge">{{ $mantenimientosPendientes }}</span>
-                        @endif
-                    </div>
-                </div>
-                <div class="sigem-quick-body">
-                    <div class="sigem-quick-desc">Revisar reportes pendientes</div>
+                    <div class="sigem-quick-title">Autorizar mantenimiento</div>
                 </div>
             </a>
 
@@ -46,15 +38,7 @@
                 <div class="arrow">→</div>
                 <div class="sigem-quick-head">
                     <div class="sigem-quick-ico sigem-i-primary">📋</div>
-                    <div class="sigem-quick-title">
-                        Revisar solicitudes
-                        @if(($solicitudesPendientes ?? 0) > 0)
-                            <span class="sigem-qbadge">{{ $solicitudesPendientes }}</span>
-                        @endif
-                    </div>
-                </div>
-                <div class="sigem-quick-body">
-                    <div class="sigem-quick-desc">Aprobar o rechazar</div>
+                    <div class="sigem-quick-title">Revisar solicitudes</div>
                 </div>
             </a>
 
@@ -64,26 +48,19 @@
                 $rentPorVencer = (int) ($resumenRentas['por_vencer'] ?? 0);
                 $rentVencidas = (int) ($resumenRentas['vencidas'] ?? 0);
             @endphp
-            <a class="sigem-quick sigem-mod-rentas" href="{{ url('/admin/reportes?pestana=rentas&reporte=rent_seguimiento') }}" title="Ver seguimiento de equipos en renta">
+            <a class="sigem-quick" href="{{ url('/admin/reportes?pestana=rentas&reporte=rent_seguimiento') }}" title="Ver seguimiento de equipos en renta">
                 <div class="arrow">→</div>
                 <div class="sigem-quick-head">
-                    <div class="sigem-quick-ico sigem-i-info">💰</div>
-                    <div class="sigem-quick-title">
-                        Equipos en renta
-                        @if($rentVencidas > 0)
-                            <span class="sigem-qbadge" style="background: #fee2e2; color: #b91c1c;">{{ $rentVencidas }}</span>
-                        @elseif($rentPorVencer > 0)
-                            <span class="sigem-qbadge" style="background: #fef3c7; color: #b45309;">{{ $rentPorVencer }}</span>
-                        @endif
-                    </div>
+                    <div class="sigem-quick-ico sigem-i-info">🏢</div>
+                    <div class="sigem-quick-title">Equipos en renta</div>
                 </div>
-                <div class="sigem-quick-body">
-                    <div class="sigem-quick-desc" style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12px;">
-                        <span class="sigem-badge sigem-badge-renta--en-renta" title="Vigentes (> 6 meses)">🟢 {{ $rentVigentes }} vigente{{ $rentVigentes === 1 ? '' : 's' }}</span>
-                        <span class="sigem-badge sigem-badge-renta--por-vencer" title="Por vencer (0-6 meses)">🟡 {{ $rentPorVencer }} por vencer</span>
-                        <span class="sigem-badge sigem-badge-renta--vencida" title="Vencidas">🔴 {{ $rentVencidas }} vencida{{ $rentVencidas === 1 ? '' : 's' }}</span>
-                    </div>
-                    <div style="font-size: 11.5px; font-weight: 600; color: #a16207; margin-top: 4px;">→ Ver detalle</div>
+                <div class="sigem-quick-body" style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11.5px; color: #6b7280;">
+                    <span title="Vigentes (> 6 meses)">🟢 {{ $rentVigentes }} vigente{{ $rentVigentes === 1 ? '' : 's' }}</span>
+                    <span>·</span>
+                    <span title="Por vencer (0-6 meses)">🟡 {{ $rentPorVencer }} por vencer</span>
+                    <span>·</span>
+                    <span title="Vencidas">🔴 {{ $rentVencidas }} vencida{{ $rentVencidas === 1 ? '' : 's' }}</span>
+                    <span style="font-weight: 600; color: #1b65d4; margin-left: auto;">→ Ver detalle</span>
                 </div>
             </a>
 
@@ -91,11 +68,8 @@
             <a class="sigem-quick" href="{{ url('/admin/configuracion?tab=bitacora') }}">
                 <div class="arrow">→</div>
                 <div class="sigem-quick-head">
-                    <div class="sigem-quick-ico sigem-i-info">📉</div>
+                    <div class="sigem-quick-ico sigem-i-info">🕘</div>
                     <div class="sigem-quick-title">Ver bitácora</div>
-                </div>
-                <div class="sigem-quick-body">
-                    <div class="sigem-quick-desc">Historial de acciones</div>
                 </div>
             </a>
         @else
@@ -106,9 +80,6 @@
                     <div class="sigem-quick-ico sigem-i-primary">📋</div>
                     <div class="sigem-quick-title">Crear solicitud</div>
                 </div>
-                <div class="sigem-quick-body">
-                    <div class="sigem-quick-desc">Pide salida, entrada o traslado</div>
-                </div>
             </a>
 
             {{-- 2. Reportar mantenimiento --}}
@@ -117,9 +88,6 @@
                 <div class="sigem-quick-head">
                     <div class="sigem-quick-ico sigem-i-warning">🔧</div>
                     <div class="sigem-quick-title">Reportar mantenimiento</div>
-                </div>
-                <div class="sigem-quick-body">
-                    <div class="sigem-quick-desc">Avisa que un equipo necesita servicio</div>
                 </div>
             </a>
 
@@ -130,9 +98,6 @@
                     <div class="sigem-quick-ico sigem-i-success">＋</div>
                     <div class="sigem-quick-title">Registrar equipo</div>
                 </div>
-                <div class="sigem-quick-body">
-                    <div class="sigem-quick-desc">Da de alta un equipo o estación</div>
-                </div>
             </a>
 
             {{-- 4. Seguir mis trámites --}}
@@ -140,15 +105,7 @@
                 <div class="arrow">→</div>
                 <div class="sigem-quick-head">
                     <div class="sigem-quick-ico sigem-i-info">🕘</div>
-                    <div class="sigem-quick-title">
-                        Seguir mis trámites
-                        @if(($misSolicitudesPendientes ?? 0) > 0)
-                            <span class="sigem-qbadge">{{ $misSolicitudesPendientes }}</span>
-                        @endif
-                    </div>
-                </div>
-                <div class="sigem-quick-body">
-                    <div class="sigem-quick-desc">Estado de lo enviado</div>
+                    <div class="sigem-quick-title">Seguir mis trámites</div>
                 </div>
             </a>
         @endif

@@ -30,7 +30,7 @@
     <div class="sigem-table-toolbar-group">
         <div class="fi-ta-search-field sigem-toolbar-search">
             <label for="sigem-dash-busqueda" class="sr-only">Buscar</label>
-            <div class="fi-input-wrp">
+            <div class="fi-input-wrp sigem-table-search">
                 <div class="fi-input-wrp-prefix"><span class="sigem-search-emoji">🔍</span></div>
                 <input
                     id="sigem-dash-busqueda"
@@ -130,7 +130,7 @@
                 <th style="min-width: 104px; width: 104px; text-align: center;">ACCIONES</th>
             </tr>
             {{-- FILA DE FILTROS INDIVIDUALES ENCADENADOS --}}
-            <tr class="sigem-dash-filter-row">
+            <tr class="sigem-dash-filter-row sigem-table-filtros">
                 <th class="fi-table-individual-search-cell" style="width: 44px; min-width: 44px; text-align: center; padding: 4px;">
                     @if(count($selectedRows ?? []) > 0)
                         <button

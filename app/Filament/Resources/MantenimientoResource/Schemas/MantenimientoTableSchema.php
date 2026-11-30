@@ -21,7 +21,8 @@ class MantenimientoTableSchema
                 ->fontFamily('mono')
                 ->weight(FontWeight::Bold)
                 ->extraAttributes(['class' => 'sigem-td-folio sigem-cell-id'])
-                ->extraCellAttributes(['class' => 'sigem-cell-id'])
+                ->extraHeaderAttributes(['style' => 'min-width: 72px;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-id', 'style' => 'min-width: 72px; white-space: nowrap;'])
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     $num = preg_replace('/[^0-9]/', '', $search);
 
@@ -36,27 +37,32 @@ class MantenimientoTableSchema
 
             Tables\Columns\TextColumn::make('inventario.num_serie')
                 ->label('Equipo')
-                ->getStateUsing(fn (Mantenimiento $record): string => $record->inventario?->codigo ?? $record->inventario?->num_serie ?? '—')
-                ->tooltip(fn (Mantenimiento $record): ?string => trim(($record->inventario?->codigo ?? $record->inventario?->num_serie ?? '') . ' ' . ($record->inventario?->material?->nombre ?? $record->inventario?->subtipo ?? '')))
-                ->fontFamily('mono')
-                ->weight(FontWeight::Bold)
-                ->extraAttributes(['class' => 'sigem-td-folio sigem-cell-primary'])
-                ->extraCellAttributes(['class' => 'sigem-cell-truncate'])
+                ->html()
+                ->extraHeaderAttributes(['style' => 'min-width: 210px;'])
+                ->extraCellAttributes(['style' => 'min-width: 210px; max-width: 240px;'])
+                ->getStateUsing(function (Mantenimiento $record): string {
+                    $nombre = $record->inventario?->material?->nombre ?? $record->inventario?->subtipo ?? 'Equipo';
+                    $codigo = $record->inventario?->codigo ?? $record->inventario?->num_serie ?? '—';
+
+                    return '<div class="sigem-cell-primary sigem-cell-truncate" title="' . e($nombre) . '">' . e($nombre) . '</div>'
+                        . '<div class="sigem-cell-id sigem-cell-truncate" style="font-size:11px;margin-top:2px;" title="' . e($codigo) . '">' . e($codigo) . '</div>';
+                })
+                ->tooltip(fn (Mantenimiento $record): ?string => trim(($record->inventario?->material?->nombre ?? $record->inventario?->subtipo ?? '') . ' · ' . ($record->inventario?->codigo ?? $record->inventario?->num_serie ?? '')))
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     return $query->whereHas('inventario', function (Builder $q) use ($search) {
                         $q->where('codigo', 'like', "%{$search}%")
                             ->orWhere('num_serie', 'like', "%{$search}%")
                             ->orWhereHas('material', fn ($m) => $m->where('nombre', 'like', "%{$search}%"));
                     });
-                }, isIndividual: true)
-                ->description(fn (Mantenimiento $record): ?string => $record->inventario?->material?->nombre ?? $record->inventario?->subtipo),
+                }, isIndividual: true),
         ];
 
         if ($esAdmin) {
             $columns[] = Tables\Columns\TextColumn::make('nombre_tecnico')
                 ->label('Técnico')
                 ->tooltip(fn ($state): ?string => $state)
-                ->extraCellAttributes(['class' => 'sigem-cell-truncate'])
+                ->extraHeaderAttributes(['style' => 'min-width: 160px;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-truncate', 'style' => 'min-width: 160px; max-width: 220px;'])
                 ->searchable(isIndividual: true)
                 ->sortable();
         }
@@ -106,7 +112,8 @@ class MantenimientoTableSchema
         $columns[] = Tables\Columns\TextColumn::make('fecha_solicitud')
             ->label('Fecha')
             ->date('d/m/Y')
-            ->extraCellAttributes(['class' => 'sigem-cell-date'])
+            ->extraHeaderAttributes(['style' => 'min-width: 100px;'])
+            ->extraCellAttributes(['class' => 'sigem-cell-date', 'style' => 'min-width: 100px; white-space: nowrap;'])
             ->searchable(query: function (Builder $query, string $search): Builder {
                 if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', trim($search), $m)) {
                     $search = sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);

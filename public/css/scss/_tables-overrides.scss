@@ -440,12 +440,15 @@
   }
 
   tbody tr {
-    background: var(--sig-surface, #ffffff) !important;
-    border-left: 3px solid transparent;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    background: var(--sigem-cat-bg) !important;
+    border-left: 3px solid var(--sigem-cat-border) !important;
+
+    > td:first-child {
+      box-shadow: inset 3px 0 0 0 var(--sigem-cat-border);
+    }
 
     &:nth-child(even) {
-      background: var(--sigem-cat-bg-zebra) !important;
+      background: var(--sigem-cat-bg) !important;
     }
 
     &:hover {
@@ -531,7 +534,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  background: #fafbfc;
+  background: var(--sm-zebra, #fafbfc);
 }
 
 .sigem-table-scroll {
@@ -558,11 +561,17 @@
   border-bottom: 2px solid var(--sm-border, #8b5cf6) !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
   overflow: hidden !important;
+
+  .fi-ta-content {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 /* Estilos de tabla moderna: explícita (.sigem-table-modern) y en los 7 módulos */
 .sigem-table-modern,
 :is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-rentas, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-ta-table {
+  table-layout: auto !important;
   background: #ffffff;
   border-collapse: separate;
   border-spacing: 0;
@@ -596,22 +605,22 @@
     }
   }
 
+  /* FIX 2: Iluminación permanente en todas las filas (hover = estado base) */
   tbody tr {
-    background: #ffffff !important;
-    border-left: 3px solid transparent;
-    transition: all 0.15s ease;
+    background: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
+    border-left: 3px solid var(--sm-border, var(--sigem-cat-border, #8b5cf6)) !important;
+
+    > td:first-child {
+      box-shadow: inset 3px 0 0 0 var(--sm-border, var(--sigem-cat-border, #8b5cf6));
+    }
 
     &:nth-child(even) {
-      background: var(--sm-zebra, var(--sigem-cat-bg-zebra, #fafbfc)) !important;
+      background: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
     }
 
     &:hover {
       background: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
       border-left-color: var(--sm-border, var(--sigem-cat-border, #8b5cf6)) !important;
-
-      > td:first-child {
-        box-shadow: inset 3px 0 0 0 var(--sm-border, var(--sigem-cat-border, #8b5cf6));
-      }
     }
 
     &:last-child td {
@@ -632,7 +641,7 @@
     border-left-color: transparent !important;
   }
 
-  /* Helpers de celda y estrategia anti-overflow */
+  /* Helpers de celda y estrategia anti-overflow (FIX 4: anchos mínimos/máximos) */
   .sigem-cell-primary {
     font-weight: 600 !important;
     color: #111827 !important;
@@ -643,18 +652,23 @@
     font-size: 12px !important;
     font-weight: 500 !important;
     white-space: nowrap !important;
-    width: 50px;
+    min-width: 50px;
+  }
+
+  .sigem-cell-folio {
+    min-width: 112px !important;
+    white-space: nowrap !important;
   }
 
   .sigem-cell-truncate {
-    max-width: 280px;
+    max-width: 220px;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
   }
 
   .sigem-cell-wrap-2 {
-    max-width: 300px;
+    max-width: 260px;
     white-space: normal !important;
     line-height: 1.4 !important;
     display: -webkit-box;
@@ -666,20 +680,109 @@
 
   .sigem-cell-date {
     white-space: nowrap !important;
-    width: 100px;
+    min-width: 100px;
     color: #6b7280 !important;
     font-size: 12.5px !important;
+    font-weight: 500 !important;
   }
 
   .sigem-cell-actions,
   td.fi-ta-actions-cell,
   th.fi-ta-actions-header-cell {
     white-space: nowrap !important;
+    min-width: 120px;
     width: 120px;
     position: sticky;
     right: 0;
     background: inherit;
     z-index: 2;
+  }
+}
+
+/* FIX 3: Filtros y barra de búsqueda limpios y sutiles */
+.sigem-table-modern .sigem-table-filtros input,
+.sigem-table-modern .sigem-table-filtros select,
+:is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-table-individual-search-cell input,
+:is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-table-individual-search-cell select,
+.sigem-mod-bitacora .sigem-bitacora-filters input,
+.sigem-mod-bitacora .sigem-bitacora-filters select {
+  border: 1px solid #e5e7eb !important;
+  background: #fafbfc !important;
+  border-radius: 8px !important;
+  padding: 7px 12px !important;
+  font-size: 12.5px !important;
+  color: #374151 !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
+
+  &::placeholder {
+    color: #c0c4cc !important;
+  }
+
+  &:focus {
+    border-color: var(--sm-border, #8b5cf6) !important;
+    background: #ffffff !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px var(--sm-ring, rgba(139, 92, 246, 0.1)) !important;
+  }
+}
+
+.sigem-table-search,
+:is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-usuarios, .fi-resource-users) .fi-ta-search-field .fi-input-wrp {
+  border: 1px solid #e5e7eb !important;
+  background: #fafbfc !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
+
+  input {
+    background: transparent !important;
+    font-size: 13px !important;
+    color: #374151 !important;
+
+    &::placeholder {
+      color: #c0c4cc !important;
+    }
+  }
+
+  &:focus,
+  &:focus-within {
+    border-color: var(--sm-border, #8b5cf6) !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 2px var(--sm-ring, rgba(139, 92, 246, 0.1)) !important;
+  }
+}
+
+:is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-usuarios, .fi-resource-users) .fi-ta-header-toolbar {
+  background: #ffffff !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  padding: 10px 14px !important;
+
+  .sigem-toolbar-date-input {
+    border: 1px solid #e5e7eb !important;
+    background: #fafbfc !important;
+    border-radius: 8px !important;
+    font-size: 12.5px !important;
+    color: #374151 !important;
+
+    &:focus {
+      border-color: var(--sm-border, #8b5cf6) !important;
+      background: #ffffff !important;
+      box-shadow: 0 0 0 2px var(--sm-ring, rgba(139, 92, 246, 0.1)) !important;
+    }
+  }
+
+  .sigem-toolbar-reset-btn {
+    border: 1px solid #e5e7eb !important;
+    background: #fafbfc !important;
+    color: #6b7280 !important;
+    border-radius: 8px !important;
+
+    &:hover {
+      border-color: var(--sm-border, #8b5cf6) !important;
+      color: var(--sm-text, #374151) !important;
+      background: #ffffff !important;
+    }
   }
 }
 
