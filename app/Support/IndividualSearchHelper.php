@@ -155,7 +155,7 @@ class IndividualSearchHelper
     {
         $tipos = [];
         try {
-            if (Schema::hasTable('tiposdematerial')) {
+            if (Schema::hasTable('tipo_material')) {
                 $tipos = TipoMaterial::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
             }
         } catch (\Throwable $e) {

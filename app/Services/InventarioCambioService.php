@@ -207,6 +207,9 @@ class InventarioCambioService
         if ($nuevoEstado && in_array($nuevoEstado, $estadosSinTipoPropiedad, true)) {
             $nuevoTipoPropiedad = null;
         }
+        if (! $esAdmin) {
+            $nuevoTipoPropiedad = null;
+        }
 
         $equipos = Inventario::whereIn('id_inventario', $selectedIds)->get();
         $propiedades = $equipos->pluck('tipo_propiedad')->unique()->filter();
@@ -254,6 +257,10 @@ class InventarioCambioService
                 }
 
                 if ($nuevoEstado === 'Cambio de propiedad') {
+                    if (! $esAdmin) {
+                        $omitidos++;
+                        continue;
+                    }
                     if ($nuevoTipoPropiedad) {
                         $record->update(['tipo_propiedad' => $nuevoTipoPropiedad]);
                         HistorialEstado::create([
@@ -351,6 +358,10 @@ class InventarioCambioService
                         'fecha_cambio' => now(),
                     ]);
                 } elseif ($nuevoEstado === EstadoInventario::DevueltoAProveedor->value) {
+                    if (! $esAdmin) {
+                        $omitidos++;
+                        continue;
+                    }
                     $specs = is_array($record->especificaciones) ? $record->especificaciones : [];
                     if ($motivoDevolucion) {
                         $specs['motivo_devolucion'] = $motivoDevolucion;
@@ -398,11 +409,14 @@ class InventarioCambioService
                         $record->salon_id = null;
                     }
 
-                    $record->update([
-                        'estado' => $nuevoEstado,
+                    $updateAsignacion = [
                         'fecha_asignacion' => now(),
                         'especificaciones' => $specs,
-                    ]);
+                    ];
+                    if ($esAdmin || ! $areaDestino) {
+                        $updateAsignacion['estado'] = $nuevoEstado;
+                    }
+                    $record->update($updateAsignacion);
 
                     $detalleAsignacion = $receptorNombre ? " a {$receptorNombre}" : '';
                     HistorialEstado::create([

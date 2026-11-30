@@ -279,8 +279,8 @@ class DisenoFase3TablaModernaOverflowTest extends TestCase
         // Ajuste 1: acciones siempre al 100%
         $this->assertStringContainsString('.fi-ta-actions,.fi-ta-actions-cell,.sigem-actions-modern{opacity:1 !important}', $css);
 
-        // Ajuste 2: placeholders y texto de filtros con mayor visibilidad
-        $this->assertStringContainsString('font-weight:500 !important;opacity:.8 !important', $css);
+        // Ajuste 2: placeholders y texto de filtros con mayor visibilidad (WCAG AA)
+        $this->assertStringContainsString('font-weight:500 !important;opacity:1 !important', $css);
 
         // Ajuste 3: breadcrumb de Configuración oculto
         $this->assertStringContainsString('.sigem-config-page .sigem-config-header{display:none !important}', $css);

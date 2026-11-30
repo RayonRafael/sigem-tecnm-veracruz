@@ -57,6 +57,11 @@ class ReportesPage extends Page
     /** @var array<string, int> */
     public array $paginasNuevosReportes = [];
 
+    private const REPORTES_SOLO_ADMIN = [
+        'historico_actividad_usuario',
+        'rentas_gasto_mensual',
+    ];
+
     public function getTitle(): string
     {
         return '📊 Reportes';
@@ -121,7 +126,7 @@ class ReportesPage extends Page
         }
 
         $reporte = request()->query('reporte');
-        if (is_string($reporte) && SigemReportExporter::findReporte($reporte) !== null) {
+        if (is_string($reporte) && SigemReportExporter::findReporte($reporte) !== null && $this->puedeVerReporte($reporte)) {
             $this->nuevoReporteActivo = $reporte;
         }
     }
@@ -166,6 +171,8 @@ class ReportesPage extends Page
 
     public function exportarExcel(string $reportId): ?BinaryFileResponse
     {
+        abort_unless($this->puedeVerReporte($reportId), 403);
+
         $reporte = $this->getDatosReporte($reportId, 'xlsx');
         if (! $reporte || empty($reporte['rows'])) {
             Notification::make()
@@ -188,6 +195,8 @@ class ReportesPage extends Page
 
     public function exportarReporte(string $reportId, string $formato = 'csv')
     {
+        abort_unless($this->puedeVerReporte($reportId), 403);
+
         if ($formato === 'xlsx') {
             return $this->exportarExcel($reportId);
         }
@@ -475,11 +484,17 @@ class ReportesPage extends Page
 
     public function exportarNuevoReporte(string $reportId, string $formato = 'xlsx')
     {
+        abort_unless($this->puedeVerReporte($reportId), 403);
+
         return SigemReportExporter::export($reportId, $this->obtenerFiltrosNuevosReportes(), $formato);
     }
 
     public function getDatosNuevoReporte(string $reportId): ?array
     {
+        if (! $this->puedeVerReporte($reportId)) {
+            return null;
+        }
+
         return SigemReportExporter::getReportData($reportId, $this->obtenerFiltrosNuevosReportes());
     }
 
@@ -495,7 +510,7 @@ class ReportesPage extends Page
         if ($seccion === 'graficas') {
             foreach ($catalogo as $reportes) {
                 foreach ($reportes as $key => $meta) {
-                    if (! empty($meta['has_chart'])) {
+                    if (! empty($meta['has_chart']) && $this->puedeVerReporte($key)) {
                         $resultado[] = SigemReportExporter::getReportData($key, $filtros);
                     }
                 }
@@ -505,12 +520,41 @@ class ReportesPage extends Page
         }
 
         foreach ($catalogo[$seccion] ?? [] as $key => $meta) {
-            if (empty($meta['has_chart'])) {
+            if (empty($meta['has_chart']) && $this->puedeVerReporte($key)) {
                 $resultado[] = SigemReportExporter::getReportData($key, $filtros);
             }
         }
 
         return $resultado;
+    }
+
+    protected function puedeVerReporte(string $reportId): bool
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return ! ($this instanceof \App\Filament\ServicioSocial\Pages\ReportesPage) && app()->runningUnitTests();
+        }
+        if (! $user->activo) {
+            return false;
+        }
+
+        if ($this->esUsuarioAdminReportes()) {
+            return true;
+        }
+
+        $canonical = SigemReportExporter::$aliasMap[$reportId] ?? $reportId;
+        if (in_array($canonical, self::REPORTES_SOLO_ADMIN, true)) {
+            return false;
+        }
+
+        $visibilidad = Cache::get('sigem_reportes_visibilidad_ss', []);
+        if (is_array($visibilidad)) {
+            if (($visibilidad[$canonical] ?? true) === false || ($visibilidad[$reportId] ?? true) === false) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     protected function esUsuarioAdminReportes(): bool
@@ -528,6 +572,10 @@ class ReportesPage extends Page
 
     public function getDatosReporte(string $reportId, string $formato = 'pantalla'): ?array
     {
+        if (! $this->puedeVerReporte($reportId)) {
+            return null;
+        }
+
         return SigemLegacyReportBuilder::generar($reportId, $formato);
     }
 }

@@ -85,6 +85,20 @@ class CommandPalette extends Component
 
     protected function isServicioSocial(): bool
     {
+        $user = auth()->user();
+        if (! $user) {
+            return true;
+        }
+
+        $esAdmin = $user->hasRole(\App\Enums\RoleEnum::ADMIN->value)
+            || $user->hasRole('Admin')
+            || $user->hasRole('admin')
+            || $user->can(\App\Enums\RoleEnum::PERM_ACCESS_ADMIN);
+
+        if (! $esAdmin) {
+            return true;
+        }
+
         return filament()->getCurrentPanel()?->getId() === 'servicio-social' || request()->is('servicio-social*');
     }
 
@@ -171,6 +185,11 @@ class CommandPalette extends Component
 
     public function getGruposResultadosProperty(): array
     {
+        $user = auth()->user();
+        if (! $user || ! $user->activo) {
+            return [];
+        }
+
         $query = trim($this->q);
         $grupos = [];
 
@@ -197,6 +216,7 @@ class CommandPalette extends Component
             ->where(function ($sub) use ($terms) {
                 foreach ($terms as $t) {
                     $sub->orWhere('num_serie', 'like', "%{$t}%")
+                        ->orWhere('codigo', 'like', "%{$t}%")
                         ->orWhere('ubicacion_fisica', 'like', "%{$t}%")
                         ->orWhereHas('material', function ($mq) use ($t) {
                             $mq->where('nombre', 'like', "%{$t}%")
@@ -211,7 +231,10 @@ class CommandPalette extends Component
         if ($equipos->isNotEmpty()) {
             $isSS = $this->isServicioSocial();
             $grupos['EQUIPOS'] = $equipos->map(function ($i) use ($isSS) {
-                $codigo = $i->num_serie ?: 'S/N';
+                $codigo = $i->codigo ?: ($i->num_serie ?: 'S/N');
+                $identificador = ($i->codigo && $i->num_serie && $i->codigo !== $i->num_serie)
+                    ? "{$i->codigo} · {$i->num_serie}"
+                    : $codigo;
                 $nombre = $i->material?->nombre ?? 'Equipo';
                 $estado = $i->estado ?? 'Sin estado';
                 $area = $i->ubicacion_fisica ?: 'Sin área asignada';
@@ -221,7 +244,7 @@ class CommandPalette extends Component
                     : InventarioResource::getUrl('edit', ['record' => $i]);
 
                 return [
-                    'titulo' => "{$codigo} · {$nombre}",
+                    'titulo' => "{$identificador} · {$nombre}",
                     'subtitulo' => "{$estado} · {$area}",
                     'icono' => '💻',
                     'url' => $url,
@@ -230,8 +253,12 @@ class CommandPalette extends Component
         }
 
         // 3. Grupo SOLICITUDES
+        $folioNumero = preg_match('/^(?:folio[-\s]*)?0*(\d+)$/i', $query, $m) ? (int) $m[1] : null;
         $solicitudesQuery = Solicitud::with(['usuario', 'receptor'])
-            ->where(function ($sub) use ($terms) {
+            ->where(function ($sub) use ($terms, $folioNumero) {
+                if ($folioNumero !== null && $folioNumero > 0) {
+                    $sub->orWhere('id_solicitud', $folioNumero);
+                }
                 foreach ($terms as $t) {
                     $sub->orWhere('id_solicitud', 'like', "%{$t}%")
                         ->orWhere('tipo_movimiento', 'like', "%{$t}%")

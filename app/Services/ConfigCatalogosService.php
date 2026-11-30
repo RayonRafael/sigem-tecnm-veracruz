@@ -163,6 +163,26 @@ class ConfigCatalogosService
         $filtroMarca = (string) ($filtros['marca'] ?? '');
         $filtroRol = (string) ($filtros['rol'] ?? '');
         $filtroEstadoUsuario = (string) ($filtros['estado_usuario'] ?? '');
+        $perPage = isset($filtros['per_page']) ? max(1, (int) $filtros['per_page']) : null;
+        $requestedPage = isset($filtros['page']) ? max(1, (int) $filtros['page']) : 1;
+        $filteredTotal = 0;
+        $currentPage = 1;
+        $lastPage = 1;
+
+        $paginar = static function ($query) use ($perPage, $requestedPage, &$filteredTotal, &$currentPage, &$lastPage) {
+            if ($perPage !== null) {
+                $filteredTotal = (int) (clone $query)->count();
+                $lastPage = max(1, (int) ceil($filteredTotal / $perPage));
+                $currentPage = min($requestedPage, $lastPage);
+
+                return $query->forPage($currentPage, $perPage)->get();
+            }
+
+            $results = $query->get();
+            $filteredTotal = $results->count();
+
+            return $results;
+        };
 
         switch ($cat['id']) {
             case 'departamentos':
@@ -174,7 +194,7 @@ class ConfigCatalogosService
                             ->orWhere('encargado', 'like', "%{$term}%");
                     });
                 }
-                foreach ($deptosQ->limit(25)->get() as $d) {
+                foreach ($paginar($deptosQ) as $d) {
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $d->id_departamento . '</span>',
                         '<strong>' . e($d->nombre) . '</strong>',
@@ -196,7 +216,7 @@ class ConfigCatalogosService
                 if ($filtroDepto !== '') {
                     $areasQ->where('id_departamento', $filtroDepto);
                 }
-                foreach ($areasQ->limit(25)->get() as $a) {
+                foreach ($paginar($areasQ) as $a) {
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $a->id_area . '</span>',
                         '<strong>' . e($a->nombre) . '</strong>',
@@ -223,7 +243,7 @@ class ConfigCatalogosService
                 if ($filtroMarca !== '') {
                     $materialesQ->where('id_marca', $filtroMarca);
                 }
-                foreach ($materialesQ->limit(25)->get() as $m) {
+                foreach ($paginar($materialesQ) as $m) {
                     $codigo = $m->modelo ?: ('#' . $m->id_producto);
                     $rows[] = [
                         '<span class="sigem-td-folio">' . e($codigo) . '</span>',
@@ -242,7 +262,7 @@ class ConfigCatalogosService
                 if ($term !== '') {
                     $marcasQ->where('nombre', 'like', "%{$term}%");
                 }
-                foreach ($marcasQ->limit(25)->get() as $mc) {
+                foreach ($paginar($marcasQ) as $mc) {
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $mc->id_marca . '</span>',
                         '<strong>' . e($mc->nombre) . '</strong>',
@@ -260,7 +280,7 @@ class ConfigCatalogosService
                             ->orWhere('familia', 'like', "%{$term}%");
                     });
                 }
-                foreach ($tiposQ->limit(25)->get() as $t) {
+                foreach ($paginar($tiposQ) as $t) {
                     $familiaCell = $t->familia
                         ? '<span class="sigem-pill info">' . e($t->familia) . '</span>'
                         : '—';
@@ -279,7 +299,7 @@ class ConfigCatalogosService
                 if ($term !== '') {
                     $unidadesQ->where('nombre', 'like', "%{$term}%");
                 }
-                foreach ($unidadesQ->limit(25)->get() as $u) {
+                foreach ($paginar($unidadesQ) as $u) {
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $u->id_unidad . '</span>',
                         '<strong>' . e($u->nombre) . '</strong>',
@@ -300,7 +320,7 @@ class ConfigCatalogosService
                             ->orWhere('contacto_email', 'like', "%{$term}%");
                     });
                 }
-                foreach ($proveedoresQ->limit(25)->get() as $p) {
+                foreach ($paginar($proveedoresQ) as $p) {
                     $contacto = trim(($p->contacto_nombre ? $p->contacto_nombre . ' · ' : '') . ($p->contacto_telefono ?? '') . ' ' . ($p->contacto_email ?? ''));
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $p->id_proveedor . '</span>',
@@ -330,7 +350,7 @@ class ConfigCatalogosService
                 if ($filtroDepto !== '') {
                     $receptoresQ->whereHas('area', fn ($aq) => $aq->where('id_departamento', $filtroDepto));
                 }
-                foreach ($receptoresQ->limit(25)->get() as $r) {
+                foreach ($paginar($receptoresQ) as $r) {
                     $nombreCompleto = trim("{$r->nombre} {$r->apellido_paterno} {$r->apellido_materno}");
                     $contacto = trim(($r->telefono ?? '') . ' ' . ($r->email ?? ''));
                     $tipoPill = $r->tipo ? '<span class="sigem-pill info">' . e($r->tipo) . '</span>' : '—';
@@ -363,7 +383,7 @@ class ConfigCatalogosService
                 if ($filtroEstadoUsuario !== '') {
                     $usuariosQ->where('activo', (bool) $filtroEstadoUsuario);
                 }
-                foreach ($usuariosQ->limit(25)->get() as $u) {
+                foreach ($paginar($usuariosQ) as $u) {
                     $nombreCompleto = trim("{$u->name} {$u->apellido_paterno} {$u->apellido_materno}");
                     $rol = $u->roles->first()?->name ?? $u->tipo_usuario ?? 'Sin rol';
                     $esAdmin = $u->hasRole(RoleEnum::ADMIN->value) || $u->tipo_usuario === RoleEnum::ADMIN->value;
@@ -379,7 +399,7 @@ class ConfigCatalogosService
                         ? '<span class="sigem-badge-estado sigem-badge-estado--activo">🟢 Activo</span>'
                         : '<span class="sigem-badge-estado sigem-badge-estado--inactivo">🔴 Inactivo</span>';
 
-                    $puedeEliminar = $u->email !== 'admin@tecnm.edu.mx';
+                    $puedeEliminar = $u->email !== 'admin@tecnm.edu.mx' && (int) $u->id !== (int) auth()->id();
 
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $u->id . '</span>',
@@ -400,6 +420,11 @@ class ConfigCatalogosService
             'nombre' => $cat['nombre'],
             'singular' => $cat['singular'],
             'total' => $cat['total'],
+            'filtered_total' => $filteredTotal,
+            'server_paginated' => $perPage !== null,
+            'page' => $currentPage,
+            'per_page' => $perPage,
+            'last_page' => $lastPage,
             'crearAccion' => $crearAccion,
             'indexUrl' => $indexUrl,
             'headers' => $headers,

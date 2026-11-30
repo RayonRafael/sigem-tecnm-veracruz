@@ -234,11 +234,17 @@ trait ConDashboardComun
             ->modalSubmitActionLabel('Guardar cambios')
             ->modalCancelActionLabel('Cancelar')
             ->mutateRecordDataUsing(fn (array $data, ?Inventario $record = null): array => InventarioResource::hidratarDatosEdicion($data, $record))
-            ->using(fn (Inventario $record, array $data): Inventario => InventarioResource::guardarCambiosEquipo($record, $data))
+            ->using(function (Inventario $record, array $data) use ($esSS): Inventario {
+                if ($esSS) {
+                    abort_unless(SSInventarioResource::canEdit($record), 403);
+                }
+
+                return InventarioResource::guardarCambiosEquipo($record, $data);
+            })
             ->successNotificationTitle('Registro actualizado correctamente');
 
         if ($esSS) {
-            $action->authorize(true);
+            $action->authorize(fn (?Inventario $record = null): bool => $record ? SSInventarioResource::canEdit($record) : true);
         }
 
         return $action;
@@ -416,7 +422,7 @@ trait ConDashboardComun
             ->selectRaw("
                 COUNT(*) as total,
                 COUNT(CASE WHEN estado = 'Pendiente' THEN 1 END) as pendientes,
-                COUNT(CASE WHEN estado = 'Autorizada' THEN 1 END) as autorizadas
+                COUNT(CASE WHEN estado = 'Autorizado' THEN 1 END) as autorizadas
             ")
             ->first();
 

@@ -216,11 +216,27 @@ trait ConAccionesCatalogoConfig
                 return new HtmlString('ID: #' . e($rec?->getKey()) . ' · Esta acción no se puede deshacer');
             })
             ->record(fn (array $arguments) => $model::find($arguments['record'] ?? null))
+            ->authorize(static function (?Model $record = null): bool {
+                $user = auth()->user();
+                if (! $user || ! $user->activo) {
+                    return false;
+                }
+                if (! $record) {
+                    return true;
+                }
+                if ($record instanceof User) {
+                    if ($record->email === 'admin@tecnm.edu.mx' || (int) $record->getKey() === (int) $user->getKey()) {
+                        return false;
+                    }
+                }
+
+                return $user->can('delete', $record);
+            })
             ->hidden(static function (?Model $record = null): bool {
                 if (! $record) {
                     return false;
                 }
-                if ($record instanceof User && $record->email === 'admin@tecnm.edu.mx') {
+                if ($record instanceof User && ($record->email === 'admin@tecnm.edu.mx' || (int) $record->getKey() === (int) auth()->id())) {
                     return true;
                 }
 
@@ -231,6 +247,12 @@ trait ConAccionesCatalogoConfig
                 if (! $record) {
                     return false;
                 }
+
+                if ($record instanceof User && ($record->email === 'admin@tecnm.edu.mx' || (int) $record->getKey() === (int) auth()->id())) {
+                    abort(403);
+                }
+
+                \Illuminate\Support\Facades\Gate::authorize('delete', $record);
 
                 try {
                     return $record->delete();

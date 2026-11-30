@@ -629,45 +629,46 @@ button[title*="Eliminar"]::before,
   padding: 3px 10px !important;
 }
 
-/* Disponible — verde */
+/* Disponible — verde (WCAG AA) */
 .fi-badge.fi-color-success,
 .sigem-pill.ok {
   background-color: #dcfce7 !important;
-  color: #059669 !important;
+  color: #15803d !important;
 }
 
-/* Asignado — celeste */
+/* Asignado — celeste (WCAG AA) */
 .fi-badge.fi-color-info,
 .sigem-pill.info {
-  background-color: #cffafe !important;
-  color: #0891b2 !important;
+  background-color: #e0f2fe !important;
+  color: #0369a1 !important;
 }
 
-/* Reasignado — violeta */
+/* Reasignado — violeta (WCAG AA) */
 .fi-badge.fi-color-reassign,
 .sigem-pill.reassign {
   background-color: #ede9fe !important;
+  color: #6d28d9 !important;
 }
 
-/* En Mantenimiento — ámbar */
+/* En Mantenimiento — ámbar (WCAG AA) */
 .fi-badge.fi-color-warning,
 .sigem-pill.warn {
   background-color: #fef3c7 !important;
-  color: #d97706 !important;
+  color: #a16207 !important;
 }
 
-/* Dañado — rojo */
+/* Dañado — rojo (WCAG AA) */
 .fi-badge.fi-color-danger,
 .sigem-pill.danger {
   background-color: #fee2e2 !important;
-  color: #dc2626 !important;
+  color: #b91c1c !important;
 }
 
-/* Baja — gris */
+/* Baja — gris (WCAG AA) */
 .fi-badge.fi-color-gray,
 .sigem-pill.neutral {
   background-color: #f3f4f6 !important;
-  color: #6b7280 !important;
+  color: #4b5563 !important;
 }
 
 /* Tarjetas con sombra sutil */

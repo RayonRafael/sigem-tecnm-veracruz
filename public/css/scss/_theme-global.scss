@@ -473,14 +473,14 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 }
 
 #{$sigem-mod-scopes} .fi-ta-table thead th {
-  color: #94a3b8 !important;
+  color: #475569 !important;
   border-bottom: 1px solid #f1f5f9 !important;
 
   *,
   button,
   span,
   .fi-ta-header-cell-label {
-    color: #94a3b8 !important;
+    color: #475569 !important;
   }
 }
 
@@ -544,7 +544,7 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 .sigem-table-modern .sigem-cell-equipo-id,
 #{$sigem-mod-scopes} .sigem-cell-equipo-id {
   font-size: 11px !important;
-  color: #94a3b8 !important;
+  color: #64748b !important;
   margin-top: 2px !important;
   white-space: nowrap !important;
   display: block !important;
@@ -735,8 +735,10 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
   opacity: 1 !important;
 }
 
-/* AJUSTE 2: Texto y placeholders de filtros más gruesos y visibles */
+/* AJUSTE 2: Texto y placeholders de filtros más gruesos y visibles (WCAG AA) */
 #{$sigem-mod-scopes} .sigem-table-filtros input::placeholder,
+#{$sigem-mod-scopes} .sigem-dash-filter-input::placeholder,
+#{$sigem-mod-scopes} .sigem-dash-toolbar .fi-input-wrp input::placeholder,
 #{$sigem-mod-scopes} .fi-table-individual-search-cell input::placeholder,
 #{$sigem-mod-scopes} .fi-ta-table tbody tr.fi-ta-row:has(.fi-ta-search-field) .fi-input-wrp input::placeholder,
 #{$sigem-mod-scopes} .sigem-table-search input::placeholder,
@@ -745,7 +747,7 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 .sigem-config-search input::placeholder {
   color: var(--sm-text, var(--sigem-cat-text, #4b5563)) !important;
   font-weight: 500 !important;
-  opacity: 0.8 !important;
+  opacity: 1 !important;
   font-size: 12.5px !important;
 }
 
@@ -890,4 +892,37 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
       cursor: not-allowed;
     }
   }
+}
+
+/* ==========================================================================
+   FIX VISUAL 5: Bordes sutiles de Sidebar y Topbar (Admin + Servicio Social)
+   Opción C: borde 1px teñido al tono suave del módulo sobre fondo blanco,
+   sin doble border-bottom en .fi-topbar nav ni afectar banners .fi-header.
+   ========================================================================== */
+.fi-topbar nav {
+  height: 50px !important;
+  min-height: 50px !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+
+body:has(.fi-main) aside.fi-sidebar,
+body:has(.sigem-professional) aside.fi-sidebar {
+  background: #ffffff !important;
+  border-right: 1px solid var(--sm-border-row, var(--sc-border-row, #f0f0f0)) !important;
+}
+
+@media (min-width: 1024px) {
+  body:has(.fi-main) aside.fi-sidebar,
+  body:has(.sigem-professional) aside.fi-sidebar {
+    box-shadow: none !important;
+  }
+}
+
+body:has(.fi-main) .fi-topbar,
+body:has(.sigem-professional) .fi-topbar {
+  background: #ffffff !important;
+  height: 50px !important;
+  border-bottom: 1px solid var(--sm-border-row, var(--sc-border-row, #f0f0f0)) !important;
+  box-shadow: none !important;
 }

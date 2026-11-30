@@ -55,7 +55,7 @@ class InventarioDashboardQuery
             $invQuery->where(function (Builder $q) use ($termDepto) {
                 $q->whereHas('departamento', fn ($sub) => $sub->where('nombre', 'like', $termDepto))
                     ->orWhereHas('area.departamento', fn ($sub) => $sub->where('nombre', 'like', $termDepto))
-                    ->orWhere('ubicacion_fisica', 'like', $termDepto);
+                    ->orWhere('inventario.ubicacion_fisica', 'like', $termDepto);
             });
         }
 
@@ -64,10 +64,10 @@ class InventarioDashboardQuery
             $termEquipo = '%' . trim((string) $equipoSearch) . '%';
             $invQuery->where(function (Builder $q) use ($termEquipo) {
                 $q->whereHas('material', fn ($sub) => $sub->where('nombre', 'like', $termEquipo))
-                    ->orWhere('subtipo', 'like', $termEquipo)
-                    ->orWhere('codigo', 'like', $termEquipo)
-                    ->orWhere('num_serie', 'like', $termEquipo)
-                    ->orWhere('modelo', 'like', $termEquipo);
+                    ->orWhere('inventario.subtipo', 'like', $termEquipo)
+                    ->orWhere('inventario.codigo', 'like', $termEquipo)
+                    ->orWhere('inventario.num_serie', 'like', $termEquipo)
+                    ->orWhere('inventario.modelo', 'like', $termEquipo);
             });
         }
 
@@ -76,12 +76,12 @@ class InventarioDashboardQuery
             $catTrim = trim((string) $catSearch);
             $invQuery->where(function (Builder $q) use ($catTrim) {
                 $q->whereHas('material.tipo', fn ($sub) => $sub->where('nombre', 'like', $catTrim . '%'))
-                    ->orWhere('subtipo', 'like', "%{$catTrim}%");
+                    ->orWhere('inventario.subtipo', 'like', "%{$catTrim}%");
             });
         }
 
         if (filled($searches['estado'] ?? null)) {
-            $invQuery->where('estado', trim((string) $searches['estado']));
+            $invQuery->where('inventario.estado', trim((string) $searches['estado']));
         }
 
         $areaSearch = $searches['area'] ?? $searches['ubicacion_fisica'] ?? null;
@@ -89,7 +89,7 @@ class InventarioDashboardQuery
             $termArea = '%' . trim((string) $areaSearch) . '%';
             $invQuery->where(function (Builder $q) use ($termArea) {
                 $q->whereHas('area', fn ($sub) => $sub->where('nombre', 'like', $termArea))
-                    ->orWhere('ubicacion_fisica', 'like', $termArea);
+                    ->orWhere('inventario.ubicacion_fisica', 'like', $termArea);
             });
         }
 
@@ -98,45 +98,45 @@ class InventarioDashboardQuery
             $invQuery->where(function (Builder $q) use ($termAula) {
                 $q->where('inventario.aula', 'like', $termAula)
                     ->orWhereHas('salon', fn ($sub) => $sub->where('nombre', 'like', $termAula))
-                    ->orWhere('especificaciones->aula', 'like', $termAula)
-                    ->orWhere('ubicacion_fisica', 'like', $termAula);
+                    ->orWhere('inventario.especificaciones->aula', 'like', $termAula)
+                    ->orWhere('inventario.ubicacion_fisica', 'like', $termAula);
             });
         }
 
         if (filled($searches['num_serie'] ?? null)) {
             $termSerie = '%' . trim((string) $searches['num_serie']) . '%';
             $invQuery->where(function (Builder $q) use ($termSerie) {
-                $q->where('num_serie', 'like', $termSerie)
-                    ->orWhere('codigo', 'like', $termSerie);
+                $q->where('inventario.num_serie', 'like', $termSerie)
+                    ->orWhere('inventario.codigo', 'like', $termSerie);
             });
         }
 
         if (filled($searches['ip_address'] ?? null)) {
             $termIp = '%' . trim((string) $searches['ip_address']) . '%';
             $invQuery->where(function (Builder $q) use ($termIp) {
-                $q->where('ip_address', 'like', $termIp)
-                    ->orWhere('especificaciones->ip_address', 'like', $termIp);
+                $q->where('inventario.ip_address', 'like', $termIp)
+                    ->orWhere('inventario.especificaciones->ip_address', 'like', $termIp);
             });
         }
 
         if (filled($searches['mac_address'] ?? null)) {
             $termMac = '%' . trim((string) $searches['mac_address']) . '%';
             $invQuery->where(function (Builder $q) use ($termMac) {
-                $q->where('mac_address', 'like', $termMac)
-                    ->orWhere('especificaciones->mac_address', 'like', $termMac);
+                $q->where('inventario.mac_address', 'like', $termMac)
+                    ->orWhere('inventario.especificaciones->mac_address', 'like', $termMac);
             });
         }
 
         if (filled($searches['busqueda'] ?? null)) {
             $term = '%' . trim((string) $searches['busqueda']) . '%';
             $invQuery->where(function (Builder $q) use ($term) {
-                $q->where('num_serie', 'like', $term)
-                    ->orWhere('codigo', 'like', $term)
-                    ->orWhere('subtipo', 'like', $term)
-                    ->orWhere('modelo', 'like', $term)
-                    ->orWhere('ubicacion_fisica', 'like', $term)
-                    ->orWhere('mac_address', 'like', $term)
-                    ->orWhere('ip_address', 'like', $term)
+                $q->where('inventario.num_serie', 'like', $term)
+                    ->orWhere('inventario.codigo', 'like', $term)
+                    ->orWhere('inventario.subtipo', 'like', $term)
+                    ->orWhere('inventario.modelo', 'like', $term)
+                    ->orWhere('inventario.ubicacion_fisica', 'like', $term)
+                    ->orWhere('inventario.mac_address', 'like', $term)
+                    ->orWhere('inventario.ip_address', 'like', $term)
                     ->orWhereHas('area', fn ($a) => $a->where('nombre', 'like', $term))
                     ->orWhereHas('material', fn ($m) => $m->where('nombre', 'like', $term)
                         ->orWhereHas('marca', fn ($b) => $b->where('nombre', 'like', $term)));

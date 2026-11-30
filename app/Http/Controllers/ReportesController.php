@@ -59,6 +59,8 @@ class ReportesController
             'fecha_desde' => $request->input('fecha_desde'),
             'fecha_hasta' => $request->input('fecha_hasta'),
             'departamento_id' => $request->input('departamento_id'),
+            'area_id' => $request->input('area_id'),
+            'aula' => $request->input('aula'),
         ];
 
         return SigemReportExporter::export($canonical, $filtros, $formato);

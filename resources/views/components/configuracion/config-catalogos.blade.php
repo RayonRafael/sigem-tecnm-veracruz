@@ -28,7 +28,8 @@
         'desc' => 'Agrega un nuevo registro usando el botón superior.',
     ];
     $allRows = array_values($catActivo['rows'] ?? []);
-    $mostrando = count($allRows);
+    $serverPaginated = ! empty($catActivo['server_paginated']);
+    $mostrando = $serverPaginated ? (int) ($catActivo['filtered_total'] ?? count($allRows)) : count($allRows);
     $totalCatalogo = (int) ($catActivo['total'] ?? $mostrando);
     $totalCatalogosCount = count($catalogos);
     $catSlug = $catActivo['id'] ?? $catalogoActivo;
@@ -36,7 +37,7 @@
     $lastPage = max(1, (int) ceil($mostrando / $porPagina));
     $currentPage = min(max(1, (int) ($catalogoPage ?: 1)), $lastPage);
     $offset = ($currentPage - 1) * $porPagina;
-    $pagedRows = array_slice($allRows, $offset, $porPagina);
+    $pagedRows = $serverPaginated ? $allRows : array_slice($allRows, $offset, $porPagina);
     $from = $mostrando > 0 ? $offset + 1 : 0;
     $to = $mostrando > 0 ? $offset + count($pagedRows) : 0;
 @endphp

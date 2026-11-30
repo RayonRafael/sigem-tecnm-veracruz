@@ -71,10 +71,10 @@ class InventarioTableSchema
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     return $query->where(function (Builder $q) use ($search) {
                         $q->whereHas('material', fn ($sub) => $sub->where('nombre', 'like', "%{$search}%"))
-                            ->orWhere('subtipo', 'like', "%{$search}%")
-                            ->orWhere('codigo', 'like', "%{$search}%")
-                            ->orWhere('num_serie', 'like', "%{$search}%")
-                            ->orWhere('modelo', 'like', "%{$search}%");
+                            ->orWhere('inventario.subtipo', 'like', "%{$search}%")
+                            ->orWhere('inventario.codigo', 'like', "%{$search}%")
+                            ->orWhere('inventario.num_serie', 'like', "%{$search}%")
+                            ->orWhere('inventario.modelo', 'like', "%{$search}%");
                     });
                 }, isIndividual: true)
                 ->sortable(query: function (Builder $query, string $direction): Builder {
@@ -245,19 +245,19 @@ class InventarioTableSchema
         $hasta = $livewire->tableColumnSearches['fecha_hasta'] ?? null;
         if (filled($desde)) {
             $query->where(function (Builder $q) use ($desde) {
-                $q->whereDate('fecha_registro', '>=', $desde)
-                    ->orWhere(fn ($sub) => $sub->whereNull('fecha_registro')->whereDate('created_at', '>=', $desde));
+                $q->whereDate('inventario.fecha_registro', '>=', $desde)
+                    ->orWhere(fn ($sub) => $sub->whereNull('inventario.fecha_registro')->whereDate('inventario.created_at', '>=', $desde));
             });
         }
         if (filled($hasta)) {
             $query->where(function (Builder $q) use ($hasta) {
-                $q->whereDate('fecha_registro', '<=', $hasta)
-                    ->orWhere(fn ($sub) => $sub->whereNull('fecha_registro')->whereDate('created_at', '<=', $hasta));
+                $q->whereDate('inventario.fecha_registro', '<=', $hasta)
+                    ->orWhere(fn ($sub) => $sub->whereNull('inventario.fecha_registro')->whereDate('inventario.created_at', '<=', $hasta));
             });
         }
         $estadoResumen = $livewire->tableFilters['estado']['value'] ?? null;
         if (filled($estadoResumen)) {
-            $query->where('estado', $estadoResumen);
+            $query->where('inventario.estado', $estadoResumen);
         }
 
         return $query;

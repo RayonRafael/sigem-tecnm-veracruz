@@ -129,8 +129,8 @@ class RegistrarMultiplesEquipos
                 return $clean;
             };
 
-            $usuarioId = $data['id_usuario']
-                ?? auth()->id()
+            $usuarioId = auth()->id()
+                ?? ($data['id_usuario'] ?? null)
                 ?? \App\Models\User::where('email', 'admin@tecnm.edu.mx')->value('id')
                 ?? \App\Models\User::first()?->id;
 

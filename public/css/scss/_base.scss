@@ -5,15 +5,15 @@ body:has(.sigem-professional) .fi-topbar {
   top: 0 !important;
   z-index: 20 !important;
   background: var(--sig-surface) !important;
-  border-bottom: 1px solid var(--sig-border) !important;
-  height: auto !important;
+  border-bottom: 1px solid var(--sm-border-row, var(--sc-border-row, #f0f0f0)) !important;
+  height: 50px !important;
   overflow: visible !important;
 }
 
 body:has(.sigem-professional) .fi-main {
   padding-top: 0 !important;
   margin-top: 0 !important;
-  min-height: calc(100vh - 64px) !important;
+  min-height: calc(100vh - 50px) !important;
 }
 
 body:has(.sigem-professional) .fi-main-ctn {

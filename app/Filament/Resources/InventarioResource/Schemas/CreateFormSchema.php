@@ -290,7 +290,8 @@ class CreateFormSchema
                     Forms\Components\Hidden::make('ubicacion_fisica'),
 
                     Forms\Components\Hidden::make('id_usuario')
-                        ->default(fn () => auth()->id()),
+                        ->default(fn () => auth()->id())
+                        ->dehydrated(false),
                 ])
                 ->columnSpanFull(),
         ];

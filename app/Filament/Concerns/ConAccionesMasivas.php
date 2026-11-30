@@ -264,7 +264,7 @@ trait ConAccionesMasivas
             return;
         }
 
-        $esAdmin = ! ($this instanceof \App\Filament\ServicioSocial\Pages\Dashboard);
+        $esAdmin = $this->esUsuarioAdminMasivo();
         $resultado = InventarioCambioService::aplicarCambioMasivo($this->selectedRows, $data, $esAdmin);
 
         $this->deseleccionarTodos();
@@ -309,7 +309,7 @@ trait ConAccionesMasivas
             return;
         }
 
-        $esAdmin = ! ($this instanceof \App\Filament\ServicioSocial\Pages\Dashboard);
+        $esAdmin = $this->esUsuarioAdminMasivo();
         $resultado = InventarioCambioService::aplicarBajaMasiva($this->selectedRows, $data, $esAdmin);
 
         $this->deseleccionarTodos();

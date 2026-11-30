@@ -113,6 +113,31 @@ class ConfiguracionPage extends Page
         $this->catalogoPage = 1;
     }
 
+    public function updatedFiltroDepartamento(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedFiltroTipoMaterial(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedFiltroMarca(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedFiltroRol(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedFiltroEstadoUsuario(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
     public function previousCatalogoPage(): void
     {
         $this->catalogoPage = max(1, $this->catalogoPage - 1);
@@ -197,6 +222,8 @@ class ConfiguracionPage extends Page
             'marca' => $this->filtroMarca,
             'rol' => $this->filtroRol,
             'estado_usuario' => $this->filtroEstadoUsuario,
+            'per_page' => $this->perPage,
+            'page' => $this->catalogoPage,
         ]);
     }
 

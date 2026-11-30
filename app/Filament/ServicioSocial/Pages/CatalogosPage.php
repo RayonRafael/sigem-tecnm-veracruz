@@ -182,10 +182,25 @@ class CatalogosPage extends Page
         $headers = [];
         $rows = [];
         $term = trim($this->search);
+        $porPagina = max(1, (int) ($this->perPage ?: 10));
+        $requestedPage = max(1, (int) ($this->catalogoPage ?: 1));
+        $filteredTotal = 0;
+        $totalCatalogo = 0;
+        $currentPage = 1;
+        $lastPage = 1;
+
+        $paginar = static function ($query) use ($porPagina, $requestedPage, &$filteredTotal, &$currentPage, &$lastPage) {
+            $filteredTotal = (int) (clone $query)->count();
+            $lastPage = max(1, (int) ceil($filteredTotal / $porPagina));
+            $currentPage = min($requestedPage, $lastPage);
+
+            return $query->forPage($currentPage, $porPagina)->get();
+        };
 
         switch ($this->catalogoActivo) {
             case 'departamentos':
                 $headers = ['ID', 'Departamento', 'Encargado', 'Detalle'];
+                $totalCatalogo = Departamento::count();
                 $query = Departamento::orderBy('nombre');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -193,7 +208,7 @@ class CatalogosPage extends Page
                           ->orWhere('encargado', 'like', "%{$term}%");
                     });
                 }
-                foreach ($query->limit(25)->get() as $d) {
+                foreach ($paginar($query) as $d) {
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $d->id_departamento . '</span>',
                         '<strong>' . e($d->nombre) . '</strong>',
@@ -205,6 +220,7 @@ class CatalogosPage extends Page
 
             case 'areas':
                 $headers = ['ID', 'Área', 'Departamento', 'Detalle'];
+                $totalCatalogo = Area::count();
                 $query = Area::with('departamento')->orderBy('nombre');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -212,7 +228,7 @@ class CatalogosPage extends Page
                           ->orWhereHas('departamento', fn ($dq) => $dq->where('nombre', 'like', "%{$term}%"));
                     });
                 }
-                foreach ($query->limit(25)->get() as $a) {
+                foreach ($paginar($query) as $a) {
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $a->id_area . '</span>',
                         '<strong>' . e($a->nombre) . '</strong>',
@@ -224,6 +240,7 @@ class CatalogosPage extends Page
 
             case 'materiales':
                 $headers = ['Modelo / ID', 'Material / Equipo', 'Marca', 'Tipo', 'Stock', 'Detalle'];
+                $totalCatalogo = Material::count();
                 $query = Material::withStockDerivado()->with(['marca', 'tipo'])->orderBy('nombre');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -233,7 +250,7 @@ class CatalogosPage extends Page
                           ->orWhereHas('tipo', fn ($tq) => $tq->where('nombre', 'like', "%{$term}%"));
                     });
                 }
-                foreach ($query->limit(25)->get() as $m) {
+                foreach ($paginar($query) as $m) {
                     $codigo = $m->modelo ?: ('#' . $m->id_producto);
                     $rows[] = [
                         '<span class="sigem-td-folio" title="' . e($codigo) . '" style="white-space:nowrap;">' . e($codigo) . '</span>',
@@ -248,11 +265,12 @@ class CatalogosPage extends Page
 
             case 'marcas':
                 $headers = ['ID', 'Marca de material', 'Detalle'];
+                $totalCatalogo = MarcaMaterial::count();
                 $query = MarcaMaterial::orderBy('nombre');
                 if ($term !== '') {
                     $query->where('nombre', 'like', "%{$term}%");
                 }
-                foreach ($query->limit(25)->get() as $mc) {
+                foreach ($paginar($query) as $mc) {
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $mc->id_marca . '</span>',
                         '<strong>' . e($mc->nombre) . '</strong>',
@@ -263,6 +281,7 @@ class CatalogosPage extends Page
 
             case 'tipos':
                 $headers = ['ID', 'Tipo de material', 'Familia', 'Detalle'];
+                $totalCatalogo = TipoMaterial::count();
                 $query = TipoMaterial::orderBy('nombre');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -270,7 +289,7 @@ class CatalogosPage extends Page
                           ->orWhere('familia', 'like', "%{$term}%");
                     });
                 }
-                foreach ($query->limit(25)->get() as $t) {
+                foreach ($paginar($query) as $t) {
                     $familiaCell = $t->familia
                         ? '<span class="sigem-pill info">' . e($t->familia) . '</span>'
                         : '—';
@@ -285,11 +304,12 @@ class CatalogosPage extends Page
 
             case 'unidades':
                 $headers = ['ID', 'Unidad de medida', 'Detalle'];
+                $totalCatalogo = UnidadMedida::count();
                 $query = UnidadMedida::orderBy('nombre');
                 if ($term !== '') {
                     $query->where('nombre', 'like', "%{$term}%");
                 }
-                foreach ($query->limit(25)->get() as $u) {
+                foreach ($paginar($query) as $u) {
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $u->id_unidad . '</span>',
                         '<strong>' . e($u->nombre) . '</strong>',
@@ -300,6 +320,7 @@ class CatalogosPage extends Page
 
             case 'proveedores':
                 $headers = ['ID', 'Proveedor', 'RFC', 'Contacto / Teléfono', 'Dirección', 'Detalle'];
+                $totalCatalogo = Proveedor::count();
                 $query = Proveedor::orderBy('nombre_empresa');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -310,7 +331,7 @@ class CatalogosPage extends Page
                           ->orWhere('contacto_telefono', 'like', "%{$term}%");
                     });
                 }
-                foreach ($query->limit(25)->get() as $p) {
+                foreach ($paginar($query) as $p) {
                     $contacto = trim(($p->contacto_nombre ? $p->contacto_nombre . ' · ' : '') . ($p->contacto_telefono ?? ''));
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $p->id_proveedor . '</span>',
@@ -325,6 +346,7 @@ class CatalogosPage extends Page
 
             case 'receptores':
                 $headers = ['ID', 'Nombre', 'Tipo', 'No. Control', 'Departamento', 'Área', 'Detalle'];
+                $totalCatalogo = Receptor::count();
                 $query = Receptor::with('area.departamento')->orderBy('nombre');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -334,7 +356,7 @@ class CatalogosPage extends Page
                           ->orWhereHas('area', fn ($aq) => $aq->where('nombre', 'like', "%{$term}%"));
                     });
                 }
-                foreach ($query->limit(25)->get() as $r) {
+                foreach ($paginar($query) as $r) {
                     $nombreCompleto = trim("{$r->nombre} {$r->apellido_paterno} {$r->apellido_materno}");
                     $tipoPill = $r->tipo
                         ? '<span class="sigem-pill info">' . e($r->tipo) . '</span>'
@@ -359,7 +381,12 @@ class CatalogosPage extends Page
             'singular' => $config['singular'],
             'headers' => $headers,
             'rows' => $rows,
-            'total' => count($rows),
+            'total' => $totalCatalogo,
+            'filtered_total' => $filteredTotal,
+            'server_paginated' => true,
+            'page' => $currentPage,
+            'per_page' => $porPagina,
+            'last_page' => $lastPage,
         ];
     }
 

@@ -197,7 +197,7 @@ class SigemLegacyReportBuilder
                 }
 
                 $rows[] = [
-                    'categoria' => e($tipo->nombre),
+                    'categoria' => (string) $tipo->nombre,
                     'total' => (string) $total,
                     'propio' => (string) (int) $st->propios,
                     'renta' => (string) (int) $st->rentados,

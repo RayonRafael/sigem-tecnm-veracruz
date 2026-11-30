@@ -277,16 +277,18 @@ img.sigem-brand-logo {
   }
 }
 
-/* Los tooltips no deben recortarse */
-.fi-sidebar,
-aside.fi-sidebar,
-.fi-sidebar>div,
-.fi-sidebar .overflow-x-clip,
-.fi-sidebar .fi-sidebar-nav,
-.fi-sidebar-nav-groups,
-.fi-sidebar-group,
-.fi-sidebar-group-items {
-  overflow: visible !important;
+/* Los tooltips no deben recortarse en desktop (mantener scroll vertical en drawer tablet/móvil) */
+@media (min-width: 1024px) {
+  .fi-sidebar,
+  aside.fi-sidebar,
+  .fi-sidebar>div,
+  .fi-sidebar .overflow-x-clip,
+  .fi-sidebar .fi-sidebar-nav,
+  .fi-sidebar-nav-groups,
+  .fi-sidebar-group,
+  .fi-sidebar-group-items {
+    overflow: visible !important;
+  }
 }
 
 .fi-sidebar-nav-groups {

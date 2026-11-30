@@ -372,7 +372,7 @@
 
   thead th {
     background: transparent !important;
-    color: #94a3b8 !important;
+    color: #475569 !important;
     font-weight: 600 !important;
     font-size: 11px !important;
     text-transform: uppercase !important;
@@ -420,12 +420,12 @@
     max-width: 72px !important;
     text-align: center !important;
     white-space: nowrap !important;
-    color: #94a3b8 !important;
+    color: #64748b !important;
     font-size: 12px !important;
     font-weight: 500 !important;
 
     .sigem-td-folio {
-      color: #94a3b8 !important;
+      color: #64748b !important;
       font-weight: 500 !important;
       font-size: 12px !important;
     }
@@ -530,7 +530,7 @@
 
   thead th {
     background: transparent !important;
-    color: #94a3b8 !important;
+    color: #475569 !important;
     font-size: 11px !important;
     font-weight: 600 !important;
     text-transform: uppercase !important;
@@ -543,7 +543,7 @@
     button,
     span,
     .fi-ta-header-cell-label {
-      color: #94a3b8 !important;
+      color: #475569 !important;
       font-size: 11px !important;
       font-weight: 600 !important;
       letter-spacing: 0.06em !important;
@@ -552,7 +552,7 @@
     &:last-child:empty::after,
     &.fi-ta-actions-cell:empty::after,
     &.fi-ta-actions-header-cell:empty::after {
-      color: #94a3b8 !important;
+      color: #475569 !important;
     }
   }
 
@@ -599,7 +599,7 @@
   }
 
   .sigem-cell-id {
-    color: #94a3b8 !important;
+    color: #64748b !important;
     font-size: 12px !important;
     font-weight: 500 !important;
     white-space: nowrap !important;
@@ -636,7 +636,7 @@
 
   .sigem-cell-equipo-id {
     font-size: 11px !important;
-    color: #94a3b8 !important;
+    color: #64748b !important;
     margin-top: 2px !important;
     white-space: nowrap !important;
   }

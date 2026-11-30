@@ -553,7 +553,7 @@ class SigemReportExporter
      */
     public static function sanitizeCsvCell(string $value): string
     {
-        if (preg_match('/^[=+\-@\t\r]/', $value)) {
+        if (preg_match('/^\s*[=+\-@\t\r\n]/', $value)) {
             return "'" . $value;
         }
 
