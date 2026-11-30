@@ -118,71 +118,36 @@
   row-gap: 0 !important;
 }
 
-/* Columna CÓDIGO — texto bold, tamaño normal */
-.fi-ta-table:has(.fi-ta-selection-cell) tbody td:nth-child(2),
-.fi-ta-table:has(.fi-ta-selection-cell) tbody td:nth-child(2) *,
-.fi-ta-table:has(.fi-ta-record-checkbox) tbody td:nth-child(2),
-.fi-ta-table:has(.fi-ta-record-checkbox) tbody td:nth-child(2) * {
+/* Columna CÓDIGO — solo en tablas de Inventario (no forzar nowrap en Solicitudes/Mantenimiento/Usuarios) */
+.sigem-table-inventario tbody td:nth-child(2),
+.sigem-table-inventario tbody td:nth-child(2) * {
   font-size: 13px !important;
   font-weight: 700 !important;
   color: var(--sig-text, #0f172a) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
 }
 
-/* Solo en tablas CON checkbox de selección */
-.fi-ta-table:has(.fi-ta-selection-cell) thead th:nth-child(2),
-.fi-ta-table:has(.fi-ta-selection-cell) tbody td:nth-child(2),
-.fi-ta-table:has(.fi-ta-record-checkbox) thead th:nth-child(2),
-.fi-ta-table:has(.fi-ta-record-checkbox) tbody td:nth-child(2) {
-  width: 145px !important;
-  min-width: 145px !important;
-}
-
-/* En tablas SIN checkbox (SS), distribuir normalmente */
-.fi-ta-table:not(:has(.fi-ta-selection-cell)):not(:has(.fi-ta-record-checkbox)) thead th:nth-child(2),
-.fi-ta-table:not(:has(.fi-ta-selection-cell)):not(:has(.fi-ta-record-checkbox)) tbody td:nth-child(2) {
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: none !important;
-}
-
-/* EQUIPO: reducir ancho y controlar desborde (scoped a tablas de Inventario) */
+/* EQUIPO: controlar desborde solo en tablas de Inventario */
 .sigem-table-inventario tbody td:nth-child(3),
-.sigem-table-inventario thead th:nth-child(3),
-.fi-ta-table:has(.fi-ta-selection-cell) tbody td:nth-child(3),
-.fi-ta-table:has(.fi-ta-selection-cell) thead th:nth-child(3),
-.fi-ta-table:has(.fi-ta-record-checkbox) tbody td:nth-child(3),
-.fi-ta-table:has(.fi-ta-record-checkbox) thead th:nth-child(3) {
-  max-width: 260px !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+.sigem-table-inventario thead th:nth-child(3) {
+  max-width: 280px !important;
 }
 
 .fi-ta-table tbody td .fi-ta-text-item-label,
 .sigem-table-inventario tbody td:nth-child(3) .fi-ta-text-item-label {
-  font-size: 13.5px !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
-  line-height: 1.2 !important;
+  line-height: 1.3 !important;
   color: var(--sig-text, #0f172a) !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-  display: block !important;
 }
 
 .fi-ta-table tbody td .fi-ta-text p,
 .sigem-table-inventario tbody td:nth-child(3) p {
   font-size: 11.5px !important;
   color: var(--sig-muted, #64748b) !important;
-  line-height: 1.15 !important;
-  margin-top: 1px !important;
+  line-height: 1.25 !important;
+  margin-top: 2px !important;
   margin-bottom: 0 !important;
   font-weight: 400 !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
 }
 
 /* Badges compactos (CATEGORÍA y ESTADO) */
@@ -354,31 +319,17 @@
   visibility: visible !important;
 }
 
-/* Dashboard: tabla de inventario y botones de acción compactos */
+/* Dashboard: tabla de inventario con layout adaptable sin cortes */
 .sigem-dash-table {
   .fi-ta-table {
-    table-layout: fixed !important;
+    table-layout: auto !important;
     width: 100% !important;
-
-    tbody tr {
-      background: var(--sig-surface, #ffffff) !important;
-
-      &:hover {
-        background: #f8fafc !important;
-      }
-    }
-
-    thead th:first-child,
-    tbody td:first-child {
-      width: 130px !important;
-      max-width: 130px !important;
-    }
 
     thead th:last-child,
     tbody td:last-child {
-      width: 104px !important;
-      min-width: 104px !important;
-      max-width: 104px !important;
+      width: 116px !important;
+      min-width: 116px !important;
+      max-width: 124px !important;
       text-align: center !important;
       padding: 4px 6px !important;
     }
@@ -668,14 +619,26 @@
   }
 
   .sigem-cell-wrap-2 {
-    max-width: 260px;
+    max-width: 240px;
     white-space: normal !important;
     line-height: 1.4 !important;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
     word-break: break-word;
+    overflow: visible !important;
+  }
+
+  .sigem-cell-equipo {
+    max-width: 280px;
+    white-space: normal !important;
+    line-height: 1.3 !important;
+    word-break: break-word;
+    overflow: visible !important;
+  }
+
+  .sigem-cell-equipo-id {
+    font-size: 11px !important;
+    color: #94a3b8 !important;
+    margin-top: 2px !important;
+    white-space: nowrap !important;
   }
 
   .sigem-cell-date {

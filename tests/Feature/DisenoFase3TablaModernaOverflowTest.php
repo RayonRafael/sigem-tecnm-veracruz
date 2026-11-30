@@ -80,9 +80,12 @@ class DisenoFase3TablaModernaOverflowTest extends TestCase
             '.sigem-cell-id',
             '.sigem-cell-truncate',
             '.sigem-cell-wrap-2',
+            '.sigem-cell-equipo',
+            '.sigem-cell-equipo-id',
             '.sigem-cell-date',
             '.sigem-cell-actions',
-            '-webkit-line-clamp:2',
+            '--sm-border-light',
+            '--sm-text-light',
             'text-overflow:ellipsis',
         ] as $helper) {
             $this->assertStringContainsString($helper, $css, "Falta helper overflow: {$helper}");
@@ -143,7 +146,8 @@ class DisenoFase3TablaModernaOverflowTest extends TestCase
             ->assertSee('sigem-table-scroll', false)
             ->assertSee('sigem-table-modern', false)
             ->assertSee('sigem-table-footer', false)
-            ->assertSee('sigem-cell-primary sigem-cell-truncate', false)
+            ->assertSee('sigem-cell-primary sigem-cell-equipo', false)
+            ->assertSee('sigem-cell-equipo-id', false)
             ->assertSee('sigem-cell-wrap-2', false)
             ->assertSee('sigem-cell-actions', false)
             ->assertSee('sigem-actions-modern', false)
@@ -247,7 +251,8 @@ class DisenoFase3TablaModernaOverflowTest extends TestCase
         // Mantenimiento
         Livewire::test(ListMantenimientos::class)
             ->assertSee('sigem-cell-id', false)
-            ->assertSee('sigem-cell-primary sigem-cell-truncate', false)
+            ->assertSee('sigem-cell-primary sigem-cell-equipo', false)
+            ->assertSee('sigem-cell-equipo-id', false)
             ->assertSee('sigem-cell-date', false)
             ->assertSee('sigem-badge-pill--green', false);
 

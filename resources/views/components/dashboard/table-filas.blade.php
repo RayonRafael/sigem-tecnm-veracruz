@@ -101,15 +101,15 @@
                 </td>
 
                 {{-- 1. DEPARTAMENTO --}}
-                <td class="sigem-cell-wrap-2-td" style="min-width: 180px; max-width: 260px;" title="{{ $deptoNombre }}">
+                <td class="sigem-cell-wrap-2-td" style="min-width: 185px; max-width: 240px;" title="{{ $deptoNombre }}">
                     <div class="sigem-cell-wrap-2" style="font-size: 13px; color: var(--sig-text);">{{ $deptoNombre }}</div>
                 </td>
 
                 {{-- 2. EQUIPO --}}
-                <td style="min-width: 200px; max-width: 240px;">
+                <td class="sigem-cell-wrap-2-td" style="min-width: 220px; max-width: 290px;">
                     <div style="display: flex; flex-direction: column; min-width: 0;">
-                        <strong class="sigem-cell-primary sigem-cell-truncate" style="line-height: 1.25;" title="{{ $nombreEquipo }}">{{ $nombreEquipo }}</strong>
-                        <span class="sigem-cell-id sigem-cell-truncate" style="font-size: 11px; margin-top: 2px;" title="ID: {{ $codigo }}">ID: {{ $codigo }}</span>
+                        <strong class="sigem-cell-primary sigem-cell-equipo" title="{{ $nombreEquipo }}">{{ $nombreEquipo }}</strong>
+                        <span class="sigem-cell-id sigem-cell-equipo-id" title="ID: {{ $codigo }}">ID: {{ $codigo }}</span>
                     </div>
                 </td>
 
@@ -157,8 +157,8 @@
                 @endif
 
                 {{-- 5. ÁREA --}}
-                <td class="sigem-cell-truncate" style="min-width: 160px; max-width: 220px;" title="{{ $areaUbicacion }}">
-                    <span style="font-size: 13px; color: var(--sig-muted);">{{ $areaUbicacion }}</span>
+                <td class="sigem-cell-wrap-2-td" style="min-width: 175px; max-width: 240px;" title="{{ $areaUbicacion }}">
+                    <div class="sigem-cell-wrap-2" style="font-size: 13px; color: var(--sig-muted);">{{ $areaUbicacion }}</div>
                 </td>
 
                 {{-- 6. AULA --}}
@@ -167,7 +167,7 @@
                 </td>
 
                 {{-- 7. NO. DE SERIE --}}
-                <td class="sigem-cell-truncate" style="min-width: 140px; max-width: 180px;" title="{{ $numSerie }}">
+                <td style="min-width: 165px; white-space: nowrap;" title="{{ $numSerie }}">
                     <span style="font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--sig-text);">{{ $numSerie }}</span>
                 </td>
 

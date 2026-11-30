@@ -151,7 +151,9 @@ body:has(.sigem-config-page.sigem-cat-usuarios) {
 body:has(.sigem-mod-dashboard) {
   --sm-bg: #f0f9ff;
   --sm-border: #0ea5e9;
+  --sm-border-light: #bae6fd;
   --sm-text: #0369a1;
+  --sm-text-light: #7dd3fc;
   --sm-header: #e0f2fe;
   --sm-zebra: #f7fcff;
   --sm-ring: rgba(14, 165, 233, 0.15);
@@ -163,7 +165,9 @@ body:has(.sigem-mod-inventario),
 body:has(.fi-resource-inventarios) {
   --sm-bg: #eff6ff;
   --sm-border: #3b82f6;
+  --sm-border-light: #bfdbfe;
   --sm-text: #1d4ed8;
+  --sm-text-light: #93c5fd;
   --sm-header: #dbeafe;
   --sm-zebra: #f8faff;
   --sm-ring: rgba(59, 130, 246, 0.15);
@@ -175,7 +179,9 @@ body:has(.sigem-mod-solicitudes),
 body:has(.fi-resource-solicituds) {
   --sm-bg: #fdf2f8;
   --sm-border: #ec4899;
+  --sm-border-light: #fbcfe8;
   --sm-text: #be185d;
+  --sm-text-light: #f9a8d4;
   --sm-header: #fce7f3;
   --sm-zebra: #fef7fb;
   --sm-ring: rgba(236, 72, 153, 0.15);
@@ -187,7 +193,9 @@ body:has(.sigem-mod-mantenimiento),
 body:has(.fi-resource-mantenimientos) {
   --sm-bg: #fff7ed;
   --sm-border: #f97316;
+  --sm-border-light: #fed7aa;
   --sm-text: #c2410c;
+  --sm-text-light: #fdba74;
   --sm-header: #ffedd5;
   --sm-zebra: #fffaf5;
   --sm-ring: rgba(249, 115, 22, 0.15);
@@ -197,7 +205,9 @@ body:has(.fi-resource-mantenimientos) {
 body:has(.sigem-mod-rentas) {
   --sm-bg: #fefce8;
   --sm-border: #eab308;
+  --sm-border-light: #fde68a;
   --sm-text: #a16207;
+  --sm-text-light: #fcd34d;
   --sm-header: #fef9c3;
   --sm-zebra: #fffef5;
   --sm-ring: rgba(234, 179, 8, 0.15);
@@ -207,7 +217,9 @@ body:has(.sigem-mod-rentas) {
 body:has(.sigem-mod-bitacora) {
   --sm-bg: #f5f3ff;
   --sm-border: #8b5cf6;
+  --sm-border-light: #ddd6fe;
   --sm-text: #6d28d9;
+  --sm-text-light: #c4b5fd;
   --sm-header: #ede9fe;
   --sm-zebra: #faf9ff;
   --sm-ring: rgba(139, 92, 246, 0.15);
@@ -219,7 +231,9 @@ body:has(.sigem-mod-usuarios),
 body:has(.fi-resource-users) {
   --sm-bg: #eef2ff;
   --sm-border: #6366f1;
+  --sm-border-light: #c7d2fe;
   --sm-text: #4338ca;
+  --sm-text-light: #a5b4fc;
   --sm-header: #e0e7ff;
   --sm-zebra: #f5f7ff;
   --sm-ring: rgba(99, 102, 241, 0.15);

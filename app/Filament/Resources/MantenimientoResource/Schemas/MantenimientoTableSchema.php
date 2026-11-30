@@ -38,14 +38,15 @@ class MantenimientoTableSchema
             Tables\Columns\TextColumn::make('inventario.num_serie')
                 ->label('Equipo')
                 ->html()
-                ->extraHeaderAttributes(['style' => 'min-width: 210px;'])
-                ->extraCellAttributes(['style' => 'min-width: 210px; max-width: 240px;'])
+                ->wrap()
+                ->extraHeaderAttributes(['style' => 'min-width: 220px;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-wrap-2-td', 'style' => 'min-width: 220px; max-width: 290px; white-space: normal; overflow: visible;'])
                 ->getStateUsing(function (Mantenimiento $record): string {
                     $nombre = $record->inventario?->material?->nombre ?? $record->inventario?->subtipo ?? 'Equipo';
                     $codigo = $record->inventario?->codigo ?? $record->inventario?->num_serie ?? '—';
 
-                    return '<div class="sigem-cell-primary sigem-cell-truncate" title="' . e($nombre) . '">' . e($nombre) . '</div>'
-                        . '<div class="sigem-cell-id sigem-cell-truncate" style="font-size:11px;margin-top:2px;" title="' . e($codigo) . '">' . e($codigo) . '</div>';
+                    return '<div class="sigem-cell-primary sigem-cell-equipo" title="' . e($nombre) . '">' . e($nombre) . '</div>'
+                        . '<div class="sigem-cell-id sigem-cell-equipo-id" title="' . e($codigo) . '">' . e($codigo) . '</div>';
                 })
                 ->tooltip(fn (Mantenimiento $record): ?string => trim(($record->inventario?->material?->nombre ?? $record->inventario?->subtipo ?? '') . ' · ' . ($record->inventario?->codigo ?? $record->inventario?->num_serie ?? '')))
                 ->searchable(query: function (Builder $query, string $search): Builder {
@@ -60,9 +61,11 @@ class MantenimientoTableSchema
         if ($esAdmin) {
             $columns[] = Tables\Columns\TextColumn::make('nombre_tecnico')
                 ->label('Técnico')
+                ->wrap()
                 ->tooltip(fn ($state): ?string => $state)
-                ->extraHeaderAttributes(['style' => 'min-width: 160px;'])
-                ->extraCellAttributes(['class' => 'sigem-cell-truncate', 'style' => 'min-width: 160px; max-width: 220px;'])
+                ->extraAttributes(['class' => 'sigem-cell-wrap', 'style' => 'white-space: normal; word-break: break-word;'])
+                ->extraHeaderAttributes(['style' => 'min-width: 170px;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-wrap sigem-cell-wrap-2-td', 'style' => 'min-width: 170px; max-width: 260px; white-space: normal; word-break: break-word; overflow: visible;'])
                 ->searchable(isIndividual: true)
                 ->sortable();
         }

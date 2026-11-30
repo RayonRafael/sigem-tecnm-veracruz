@@ -19,9 +19,10 @@ class SolicitudTableSchema
                 ->formatStateUsing(fn ($state) => 'FOLIO-' . str_pad($state, 5, '0', STR_PAD_LEFT))
                 ->fontFamily('mono')
                 ->weight(FontWeight::Bold)
-                ->extraAttributes(['class' => 'sigem-td-folio sigem-cell-id sigem-cell-folio'])
-                ->extraHeaderAttributes(['style' => 'min-width: 115px;'])
-                ->extraCellAttributes(['class' => 'sigem-cell-id sigem-cell-folio', 'style' => 'min-width: 115px; white-space: nowrap;'])
+                ->wrap(false)
+                ->extraAttributes(['class' => 'sigem-td-folio sigem-cell-id sigem-cell-folio', 'style' => 'white-space: nowrap;'])
+                ->extraHeaderAttributes(['style' => 'min-width: 125px; white-space: nowrap;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-id sigem-cell-folio', 'style' => 'min-width: 125px; white-space: nowrap; overflow: visible;'])
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     $num = preg_replace('/[^0-9]/', '', $search);
 
@@ -38,9 +39,11 @@ class SolicitudTableSchema
         if ($esAdmin) {
             $columns[] = Tables\Columns\TextColumn::make('usuario.name')
                 ->label('Solicitante')
+                ->wrap()
                 ->tooltip(fn ($state): ?string => $state)
-                ->extraHeaderAttributes(['style' => 'min-width: 170px;'])
-                ->extraCellAttributes(['class' => 'sigem-cell-primary sigem-cell-truncate', 'style' => 'min-width: 170px; max-width: 220px;'])
+                ->extraAttributes(['class' => 'sigem-cell-primary sigem-cell-wrap', 'style' => 'white-space: normal; word-break: break-word;'])
+                ->extraHeaderAttributes(['style' => 'min-width: 180px;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-primary sigem-cell-wrap sigem-cell-wrap-2-td', 'style' => 'min-width: 180px; max-width: 280px; white-space: normal; word-break: break-word; overflow: visible;'])
                 ->searchable(isIndividual: true)
                 ->sortable();
         }
