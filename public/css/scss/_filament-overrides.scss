@@ -26,10 +26,11 @@
   margin-left: 0 !important;
 }
 
-/* Permitir scroll SÓLO en el contenido principal */
+/* Permitir scroll SÓLO en el contenido principal (compensando topbar de 50px) */
 .fi-main {
-  flex-grow: 1;
-  height: 100vh;
+  flex: 1 1 auto;
+  height: calc(100vh - 50px);
+  min-height: 0;
   overflow-y: auto !important;
   margin-left: 0 !important;
 }
@@ -245,7 +246,7 @@ aside.fi-sidebar {
   min-height: 0 !important;
   max-height: max-content !important;
   width: 100% !important;
-  max-width: 64px !important;
+  max-width: 100% !important;
   box-sizing: border-box !important;
   overflow-x: hidden !important;
   padding: 6px 2px !important;
@@ -261,6 +262,12 @@ aside.fi-sidebar {
     justify-content: center !important;
     height: auto !important;
     flex: 0 0 auto !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sigem-user-card {
+    max-width: 64px !important;
   }
 }
 
@@ -348,20 +355,33 @@ aside.fi-sidebar {
 
 /* ===== FIX: Barras de desplazamiento redundantes ===== */
 
-/* 1. Eliminar doble scroll vertical en la página */
-html,
-body {
+/* 1. Eliminar doble scroll vertical SOLO en el panel (NO bloquear scroll en páginas auth/login) */
+html:has(.fi-main),
+body:has(.fi-main) {
   overflow: hidden !important;
-  /* Bloquea el scroll nativo del navegador */
+}
+
+/* Permitir scroll vertical en páginas de autenticación (Login, recuperar contraseña) */
+html:has(.fi-simple-layout),
+body:has(.fi-simple-layout),
+html:has(.fi-simple-main),
+body:has(.fi-simple-main),
+html:has(.fi-auth),
+body:has(.fi-auth),
+body.auth-page {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
 }
 
 .fi-layout {
   height: 100vh !important;
 }
 
-/* El scroll vertical debe existir ÚNICAMENTE en el contenido principal */
+/* El scroll vertical debe existir ÚNICAMENTE en el contenido principal (restando topbar de 50px) */
 .fi-main {
-  height: 100vh !important;
+  height: calc(100vh - 50px) !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
   overflow-x: hidden !important;
 }
 
