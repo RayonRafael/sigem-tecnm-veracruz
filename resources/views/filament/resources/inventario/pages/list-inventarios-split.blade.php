@@ -1,4 +1,4 @@
-<x-filament-panels::page>
+<x-filament-panels::page class="sigem-mod-inventario fi-resource-inventarios">
     @php
         // 1. Conteos agrupados por estado
         $resumenEstados = \App\Models\Inventario::query()
@@ -56,6 +56,14 @@
             $categoriasTop['Otras categorías'] = $otrasCategoriasCount;
         }
     @endphp
+
+    <div class="sigem-mod-breadcrumb">
+        <div class="sigem-mod-breadcrumb-title">
+            <span>📦 Inventario</span>
+            <span aria-hidden="true">·</span>
+            <span class="sigem-mod-pill">{{ $totalEquipos }} equipos registrados</span>
+        </div>
+    </div>
 
     <div x-data="{ showGrafica: true }"
          x-on:toggle-inventario-grafica.window="showGrafica = !showGrafica"

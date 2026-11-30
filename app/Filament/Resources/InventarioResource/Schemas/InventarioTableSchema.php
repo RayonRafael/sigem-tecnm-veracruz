@@ -107,17 +107,19 @@ class InventarioTableSchema
                 ->extraCellAttributes(['style' => 'min-width: 130px;'])
                 ->getStateUsing(function (Inventario $record): string {
                     $estado = $record->estado ?? 'Disponible';
-                    $colors = match ($estado) {
-                        'Disponible' => ['bg' => '#d1fae5', 'text' => '#065f46', 'border' => '#a7f3d0', 'dot' => '#059669', 'class' => 'ok'],
-                        'En mantenimiento', 'En Mantenimiento' => ['bg' => '#fef3c7', 'text' => '#92400e', 'border' => '#fde68a', 'dot' => '#d97706', 'class' => 'warn'],
-                        'Cambio de área', 'Asignado', 'Reasignado' => ['bg' => '#e0f2fe', 'text' => '#075985', 'border' => '#bae6fd', 'dot' => '#0284c7', 'class' => 'info'],
-                        'Solicitud de baja' => ['bg' => '#fef3c7', 'text' => '#b45309', 'border' => '#fde68a', 'dot' => '#f59e0b', 'class' => 'warn'],
-                        'Dado de baja', 'Dañado', 'Baja' => ['bg' => '#fee2e2', 'text' => '#991b1b', 'border' => '#fecaca', 'dot' => '#dc2626', 'class' => 'danger'],
-                        default => ['bg' => '#f3f4f6', 'text' => '#374151', 'border' => '#e5e7eb', 'dot' => '#9ca3af', 'class' => 'neutral'],
+                    $badgeCls = match ($estado) {
+                        'Disponible' => 'sigem-badge-inv--disponible',
+                        'Asignado' => 'sigem-badge-inv--asignado',
+                        'En mantenimiento', 'En Mantenimiento' => 'sigem-badge-inv--mantenimiento',
+                        'Reasignado' => 'sigem-badge-inv--reasignado',
+                        'Solicitud de baja' => 'sigem-badge-inv--solicitud-baja',
+                        'Cambio de área' => 'sigem-badge-inv--cambio-area',
+                        'Dado de baja', 'Dañado', 'Baja' => 'sigem-badge-inv--baja',
+                        default => 'sigem-badge-sol--cancelado',
                     };
 
-                    return '<span class="pill ' . $colors['class'] . '" style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;background-color:' . $colors['bg'] . ';color:' . $colors['text'] . ';border:1px solid ' . $colors['border'] . ';">'
-                        . '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background-color:' . $colors['dot'] . ';flex-shrink:0;"></span>'
+                    return '<span class="sigem-badge ' . $badgeCls . '">'
+                        . '<span class="sigem-dot" style="margin-right:0;"></span>'
                         . e($estado)
                         . '</span>';
                 })
@@ -269,9 +271,9 @@ class InventarioTableSchema
             ->paginationPageOptions(fn () => SigemPagination::getPageOptions())
             ->filters([])
             ->modifyQueryUsing(fn (Builder $query, $livewire): Builder => static::aplicarFiltros($query, $livewire))
-            ->emptyStateHeading('No hay registros')
-            ->emptyStateDescription('Cuando se creen registros, aparecerán aquí.')
-            ->emptyStateIcon('heroicon-o-document-text')
+            ->emptyStateHeading('No hay equipos registrados')
+            ->emptyStateDescription('Registra equipos usando el botón "+ Registrar equipo"')
+            ->emptyStateIcon('heroicon-o-cube')
             ->recordUrl(null)
             ->recordAction(null)
             ->headerActions([

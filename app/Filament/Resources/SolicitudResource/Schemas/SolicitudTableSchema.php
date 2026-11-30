@@ -42,14 +42,27 @@ class SolicitudTableSchema
 
         $columns[] = Tables\Columns\TextColumn::make('tipo_movimiento')
             ->label('Tipo')
-            ->badge()
-            ->formatStateUsing(fn (?string $state): string => match ($state) {
-                'Asignacion Permanente', 'Salida' => 'Salida',
-                'Asignacion Temporal', 'Entrada' => 'Entrada',
-                'Renta Externa', 'Traslado' => 'Traslado',
-                default => $state ?? '—',
+            ->html()
+            ->formatStateUsing(function (?string $state): string {
+                $label = match ($state) {
+                    'Asignacion Permanente', 'Salida' => 'Salida',
+                    'Asignacion Temporal', 'Entrada' => 'Entrada',
+                    'Entrega' => 'Entrega',
+                    'Baja' => 'Baja',
+                    'Renta Externa', 'Traslado' => 'Traslado',
+                    default => $state ?? '—',
+                };
+                $cls = match ($label) {
+                    'Entrada' => 'sigem-badge-tipo--entrada',
+                    'Salida' => 'sigem-badge-tipo--salida',
+                    'Entrega' => 'sigem-badge-tipo--entrega',
+                    'Baja' => 'sigem-badge-tipo--baja',
+                    'Traslado' => 'sigem-badge-tipo--traslado',
+                    default => 'sigem-badge-sol--cancelado',
+                };
+
+                return '<span class="sigem-badge ' . $cls . '">' . e($label) . '</span>';
             })
-            ->color('info')
             ->searchable(query: function (Builder $query, string $search): Builder {
                 $mapped = match (trim($search)) {
                     'Salida' => 'Asignacion Permanente',
@@ -63,14 +76,18 @@ class SolicitudTableSchema
 
         $columns[] = Tables\Columns\TextColumn::make('estado')
             ->label('Estado')
-            ->badge()
-            ->formatStateUsing(fn (?string $state): string => '● ' . ($state ?? 'Pendiente'))
-            ->color(fn (?string $state): string => match ($state) {
-                'Pendiente' => 'warning',
-                'Autorizado' => 'success',
-                'Rechazado' => 'danger',
-                'Entregado', 'Completado' => 'info',
-                default => 'gray',
+            ->html()
+            ->formatStateUsing(function (?string $state): string {
+                $label = $state ?? 'Pendiente';
+                $cls = match ($label) {
+                    'Pendiente' => 'sigem-badge-sol--pendiente',
+                    'Autorizado', 'Entregado', 'Completado' => 'sigem-badge-sol--autorizado',
+                    'Rechazado' => 'sigem-badge-sol--rechazado',
+                    'Cancelado' => 'sigem-badge-sol--cancelado',
+                    default => 'sigem-badge-sol--cancelado',
+                };
+
+                return '<span class="sigem-badge ' . $cls . '">● ' . e($label) . '</span>';
             })
             ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('estado', $search), isIndividual: true);
 
@@ -114,9 +131,9 @@ class SolicitudTableSchema
 
                 return $query;
             })
-            ->emptyStateHeading('No hay registros')
-            ->emptyStateDescription('Cuando se creen registros, aparecerán aquí.')
-            ->emptyStateIcon('heroicon-o-document-text')
+            ->emptyStateHeading('No hay solicitudes')
+            ->emptyStateDescription('Las solicitudes aparecerán cuando se registren')
+            ->emptyStateIcon('heroicon-o-clipboard-document-list')
             ->recordUrl(null)
             ->recordAction(null)
             ->actions(SolicitudAcciones::getTableActions($esAdmin))

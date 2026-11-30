@@ -545,3 +545,131 @@ th.fi-ta-header-cell span,
     grid-template-columns: repeat(2, 1fr)
   }
 }
+
+/* ==================================================== */
+/* DISEÑO FASE 2: Identidad celeste en Dashboard (--sm-*)*/
+/* ==================================================== */
+.sigem-mod-dashboard .sigem-hero {
+  background: var(--sm-bg) !important;
+  border: 1px solid var(--sm-header) !important;
+  border-bottom: 2px solid var(--sm-border) !important;
+  color: var(--sm-text) !important;
+  box-shadow: 0 2px 10px var(--sm-ring) !important;
+
+  h1 {
+    color: var(--sm-text) !important;
+  }
+
+  p {
+    color: #4b5563 !important;
+    opacity: 1 !important;
+  }
+}
+
+.sigem-mod-dashboard .sigem-hero-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sm-text);
+  background: var(--sm-header);
+  padding: 2px 10px;
+  border-radius: 99px;
+  margin-bottom: 6px;
+}
+
+/* KPI cards con identidad celeste */
+.sigem-mod-dashboard .sigem-stat {
+  background-color: var(--sm-bg) !important;
+  background: var(--sm-bg) !important;
+  border: 1px solid var(--sm-header) !important;
+  border-bottom: 3px solid var(--sm-border) !important;
+  box-shadow: 0 2px 8px var(--sm-ring) !important;
+
+  .sigem-stat-ico {
+    background: var(--sm-header) !important;
+    color: var(--sm-text) !important;
+    border-radius: 10px !important;
+  }
+
+  .sigem-stat-label {
+    font-weight: 700 !important;
+    color: var(--sm-text) !important;
+  }
+
+  .sigem-stat-val {
+    color: #111827 !important;
+    font-weight: 800 !important;
+  }
+
+  .sigem-stat-desc {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    color: #6b7280;
+    line-height: 1.3;
+  }
+}
+
+/* Quick cards con header pastel celeste (y Rentas en amarillo) */
+.sigem-mod-dashboard .sigem-quick {
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid var(--sm-header) !important;
+  background: #ffffff !important;
+
+  &:hover {
+    border-color: var(--sm-border) !important;
+    box-shadow: 0 6px 16px var(--sm-ring) !important;
+  }
+
+  .sigem-quick-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 32px 9px 12px;
+    background: var(--sm-header);
+    border-bottom: 2px solid var(--sm-border);
+    color: var(--sm-text);
+  }
+
+  .sigem-quick-ico {
+    margin-bottom: 0 !important;
+    background: #ffffff !important;
+    color: var(--sm-text) !important;
+    border: 1px solid var(--sm-border);
+    border-radius: 9px !important;
+    flex-shrink: 0;
+  }
+
+  .sigem-quick-title {
+    color: var(--sm-text) !important;
+    font-weight: 700 !important;
+  }
+
+  .sigem-quick-body {
+    padding: 8px 12px 10px;
+  }
+
+  .sigem-quick-desc {
+    max-height: none !important;
+    opacity: 1 !important;
+    margin-top: 0 !important;
+    color: #4b5563;
+  }
+
+  .arrow {
+    top: 11px;
+    right: 12px;
+    color: var(--sm-text);
+  }
+}
+
+.sigem-mod-dashboard .sigem-quick.sigem-mod-rentas {
+  border-color: var(--sm-header) !important;
+
+  &:hover {
+    border-color: var(--sm-border) !important;
+    box-shadow: 0 6px 16px var(--sm-ring) !important;
+  }
+}

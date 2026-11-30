@@ -101,22 +101,24 @@ class ConfigBitacoraService
             $rolName = $user?->roles?->first()?->name;
 
             $rolPill = match ($rolName) {
-                'Administrador' => '<span class="sigem-rol-pill adm">Administrador</span>',
-                'Servicio Social' => '<span class="sigem-rol-pill ss">Servicio Social</span>',
-                default => '<span class="sigem-rol-pill" style="background:var(--sig-bg);color:var(--sig-muted)">' . e($rolName ?? 'Sistema') . '</span>',
+                'Administrador' => '<span class="sigem-badge sigem-badge-rol--admin">Administrador</span>',
+                'Servicio Social' => '<span class="sigem-badge sigem-badge-rol--ss">Servicio Social</span>',
+                default => '<span class="sigem-badge sigem-badge-rol--inactivo">' . e($rolName ?? 'Sistema') . '</span>',
             };
 
-            $accionTipo = match (strtolower($a->event ?? '')) {
-                'created', 'creado', 'alta' => 'ok',
-                'updated', 'actualizado', 'modificado' => 'info',
-                'deleted', 'eliminado', 'baja' => 'danger',
-                default => 'neutral',
+            $accionBadgeCls = match (strtolower($a->event ?? '')) {
+                'created', 'creado', 'alta' => 'sigem-badge-accion--crear',
+                'updated', 'actualizado', 'modificado' => 'sigem-badge-accion--editar',
+                'deleted', 'eliminado', 'baja' => 'sigem-badge-accion--eliminar',
+                'restored', 'restaurado' => 'sigem-badge-accion--restaurar',
+                default => 'sigem-badge-sol--cancelado',
             };
 
             $accionLabel = match (strtolower($a->event ?? '')) {
-                'created' => 'Creación',
-                'updated' => 'Actualización',
-                'deleted' => 'Eliminación',
+                'created' => 'Crear',
+                'updated' => 'Editar',
+                'deleted' => 'Eliminar',
+                'restored' => 'Restaurar',
                 default => ucfirst($a->event ?? 'Registro'),
             };
 
@@ -127,7 +129,7 @@ class ConfigBitacoraService
                 'fecha' => $a->created_at ? $a->created_at->format('d/m/Y H:i') : 'N/A',
                 'usuario' => '<strong>' . e($user?->name ?? 'Sistema') . '</strong>',
                 'rol' => $rolPill,
-                'accion' => '<span class="sigem-pill ' . $accionTipo . '">' . e($accionLabel) . '</span>',
+                'accion' => '<span class="sigem-badge ' . $accionBadgeCls . '">' . e($accionLabel) . '</span>',
                 'equipo' => $equipoLabel,
                 'detalle' => e($a->description ?? class_basename($a->subject_type ?? 'Sistema')),
             ];

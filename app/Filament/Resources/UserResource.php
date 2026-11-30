@@ -154,25 +154,28 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('num_control')->wrap(false)->limit(30)->grow(false)
                     ->label('No. control')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('tipo_usuario')->wrap(false)->limit(30)->grow(false)
+                Tables\Columns\TextColumn::make('tipo_usuario')->wrap(false)->grow(false)
                     ->label('Tipo')
-                    ->badge()
-                    ->colors([
-                        'success' => RoleEnum::ADMIN->value,
-                        'warning' => RoleEnum::SERVICIO_TIPO->value,
-                        'gray' => 'Pendiente',
-                    ])
-                    ->icons([
-                        'heroicon-m-shield-check' => RoleEnum::ADMIN->value,
-                        'heroicon-m-academic-cap' => RoleEnum::SERVICIO_TIPO->value,
-                        'heroicon-m-clock' => 'Pendiente',
-                    ]),
-                Tables\Columns\TextColumn::make('activo')->wrap(false)->limit(30)->grow(false)
+                    ->html()
+                    ->formatStateUsing(function (?string $state): string {
+                        $label = $state ?? 'Pendiente';
+                        $cls = match ($label) {
+                            RoleEnum::ADMIN->value => 'sigem-badge-rol--admin',
+                            RoleEnum::SERVICIO_TIPO->value, RoleEnum::SERVICIO_SOCIAL->value => 'sigem-badge-rol--ss',
+                            default => 'sigem-badge-rol--inactivo',
+                        };
+
+                        return '<span class="sigem-badge ' . $cls . '">' . e($label) . '</span>';
+                    }),
+                Tables\Columns\TextColumn::make('activo')->wrap(false)->grow(false)
                     ->label('Estado')
-                    ->formatStateUsing(fn ($state) => $state ? 'Activo' : 'Inactivo')
-                    ->badge()
-                    ->color(fn ($state) => $state ? 'success' : 'danger')
-                    ->icon(fn ($state) => $state ? 'heroicon-m-check-circle' : 'heroicon-m-x-circle'),
+                    ->html()
+                    ->formatStateUsing(function ($state): string {
+                        $label = $state ? 'Activo' : 'Inactivo';
+                        $cls = $state ? 'sigem-badge-rol--activo' : 'sigem-badge-rol--inactivo';
+
+                        return '<span class="sigem-badge ' . $cls . '">' . e($label) . '</span>';
+                    }),
                 Tables\Columns\TextColumn::make('created_at')->wrap(false)->limit(30)->grow(false)->toggleable(isToggledHiddenByDefault: true)->label('Fecha de creación')
                     ->label('Fecha de creación')
                     ->dateTime('d/m/Y')
@@ -190,6 +193,9 @@ class UserResource extends Resource
                         'Pendiente' => 'Pendiente',
                     ]),
             ])
+            ->emptyStateHeading('No hay usuarios')
+            ->emptyStateDescription('Los usuarios aparecerán cuando se registren')
+            ->emptyStateIcon('heroicon-o-users')
             ->recordUrl(null)
             ->recordAction(null)
             ->actions([

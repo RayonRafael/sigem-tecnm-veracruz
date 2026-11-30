@@ -69,21 +69,26 @@ class MantenimientoTableSchema
 
         $columns[] = Tables\Columns\TextColumn::make('estado')
             ->label('Estado')
-            ->formatStateUsing(fn ($state) => match ($state) {
-                'Pendiente Revision Admin' => '● En revisión',
-                'Completado' => '● Terminado',
-                'Cancelado' => '● Rechazado',
-                'Solicitado' => '● En revisión',
-                default => '● ' . $state,
+            ->html()
+            ->formatStateUsing(function (?string $state): string {
+                $label = match ($state) {
+                    'Pendiente Revision Admin', 'Solicitado' => 'En revisión',
+                    'Completado' => 'Terminado',
+                    'Cancelado' => 'Rechazado',
+                    default => $state ?? 'En revisión',
+                };
+                $cls = match ($state) {
+                    'En revisión', 'Pendiente Revision Admin', 'Solicitado' => 'sigem-badge-mant--pendiente',
+                    'Autorizado' => 'sigem-badge-mant--autorizado',
+                    'En proceso' => 'sigem-badge-mant--en-proceso',
+                    'Terminado', 'Completado' => 'sigem-badge-mant--completado',
+                    'Rechazado' => 'sigem-badge-mant--rechazado',
+                    'Cancelado' => 'sigem-badge-mant--cancelado',
+                    default => 'sigem-badge-mant--cancelado',
+                };
+
+                return '<span class="sigem-badge ' . $cls . '">● ' . e($label) . '</span>';
             })
-            ->badge()
-            ->colors([
-                'info' => ['En revisión', 'Pendiente Revision Admin', 'Solicitado'],
-                'warning' => 'En proceso',
-                'success' => ['Terminado', 'Completado'],
-                'danger' => ['Rechazado', 'Cancelado'],
-                'gray' => 'otros',
-            ])
             ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('estado', $search), isIndividual: true);
 
         $columns[] = Tables\Columns\TextColumn::make('fecha_solicitud')
@@ -130,9 +135,9 @@ class MantenimientoTableSchema
 
                 return $query;
             })
-            ->emptyStateHeading('No hay registros')
-            ->emptyStateDescription('Cuando se creen registros, aparecerán aquí.')
-            ->emptyStateIcon('heroicon-o-document-text')
+            ->emptyStateHeading('No hay reportes de mantenimiento')
+            ->emptyStateDescription('Los reportes aparecerán cuando se soliciten')
+            ->emptyStateIcon('heroicon-o-wrench-screwdriver')
             ->recordUrl(null)
             ->recordAction(null)
             ->actions(MantenimientoAcciones::getTableActions($esAdmin))

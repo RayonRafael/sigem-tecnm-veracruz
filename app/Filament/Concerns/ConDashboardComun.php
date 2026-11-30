@@ -94,6 +94,8 @@ trait ConDashboardComun
             ->label("\u{FF0B} Registrar equipo")
             ->model(Inventario::class)
             ->slideOver()
+            ->modalHeading('📦 Crear equipo')
+            ->modalDescription('Registra un nuevo equipo en el inventario')
             ->createAnother(false)
             ->form(InventarioResource::getMockupFormSchema())
             ->modalSubmitActionLabel('Registrar')

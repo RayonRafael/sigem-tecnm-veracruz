@@ -7,6 +7,7 @@
 @if($panel === 'admin')
     <div class="sigem-hero">
         <div>
+            <div class="sigem-hero-crumb">📊 Panel Principal · Bienvenido, {{ $nombreCorto }}</div>
             <h1 id="sigem-hero-hi">👋 <span x-text="getGreeting()">{{ $saludo }}</span>, {{ $nombreCorto }}</h1>
             <p>Supervisa las solicitudes de material y autorizaciones de mantenimiento del Centro de Cómputo.</p>
         </div>
@@ -14,6 +15,7 @@
 @else
     <div class="sigem-hero" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
         <div>
+            <div class="sigem-hero-crumb">📊 Panel Principal · Bienvenido, {{ $nombreCorto ?: 'Alumno' }}</div>
             <h1 id="sigem-hero-hi">👋 <span x-text="getGreeting()">{{ $saludo }}</span>, Alumno</h1>
             <p>Gestiona tus solicitudes de material, reportes de mantenimiento y consulta el inventario del instituto.</p>
         </div>

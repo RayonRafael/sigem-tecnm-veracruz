@@ -34,7 +34,8 @@ class ListSolicituds extends ListRecords
         return [
             Actions\CreateAction::make()
                 ->label('＋ Nueva solicitud')
-                ->modalHeading('＋ Nueva Solicitud')
+                ->modalHeading('📋 Crear solicitud')
+                ->modalDescription('Registra una nueva solicitud de material/equipo')
                 ->successNotificationTitle('Solicitud enviada exitosamente'),
         ];
     }

@@ -77,6 +77,16 @@
                     'Dado de baja', 'Baja', 'Dañado' => 'danger',
                     default => 'neutral',
                 };
+                $estadoBadgeCls = match ($estado) {
+                    'Disponible' => 'sigem-badge-inv--disponible',
+                    'Asignado' => 'sigem-badge-inv--asignado',
+                    'Reasignado' => 'sigem-badge-inv--reasignado',
+                    'En Mantenimiento', 'En mantenimiento' => 'sigem-badge-inv--mantenimiento',
+                    'Solicitud de baja' => 'sigem-badge-inv--solicitud-baja',
+                    'Cambio de área' => 'sigem-badge-inv--cambio-area',
+                    'Dado de baja', 'Baja', 'Dañado' => 'sigem-badge-inv--baja',
+                    default => 'sigem-badge-sol--cancelado',
+                };
             @endphp
             <tr wire:key="inv-row-{{ $inv->id_inventario ?? $inv->id }}">
                 {{-- 0. CHECKBOX SELECCIÓN --}}
@@ -110,7 +120,7 @@
 
                 {{-- 4. ESTADO --}}
                 <td style="min-width: 130px; white-space: nowrap;">
-                    <span class="sigem-pill {{ $pillCls }}" style="white-space: nowrap;">
+                    <span class="sigem-pill {{ $pillCls }} sigem-badge {{ $estadoBadgeCls }}" style="white-space: nowrap;">
                         <span class="sigem-dot"></span>{{ $estado }}
                     </span>
                 </td>
@@ -123,10 +133,10 @@
                                 $rentaEst = $inv->renta_estado;
                                 $rentaFinStr = $inv->renta_fecha_fin?->format('d/m/Y') ?? '—';
                                 $rentaDias = $inv->renta_dias_restantes ?? 0;
-                                $rentaPillCls = match ($rentaEst) {
-                                    'Vencida' => 'danger',
-                                    'Por vencer' => 'warn',
-                                    default => 'ok',
+                                $rentaBadgeCls = match ($rentaEst) {
+                                    'Vencida' => 'sigem-badge-renta--vencida',
+                                    'Por vencer' => 'sigem-badge-renta--por-vencer',
+                                    default => 'sigem-badge-renta--en-renta',
                                 };
                                 $rentaEmoji = match ($rentaEst) {
                                     'Vencida' => '🔴',
@@ -135,9 +145,11 @@
                                 };
                                 $rentaTooltip = "Vence el {$rentaFinStr} ({$rentaDias} días)";
                             @endphp
-                            <span class="sigem-pill {{ $rentaPillCls }}" style="white-space: nowrap;" title="{{ $rentaTooltip }}">
+                            <span class="sigem-badge {{ $rentaBadgeCls }}" style="white-space: nowrap;" title="{{ $rentaTooltip }}">
                                 {{ $rentaEmoji }} {{ $rentaEst }}
                             </span>
+                        @elseif(($inv->tipo_propiedad ?? '') === 'Propio')
+                            <span class="sigem-badge sigem-badge-renta--propio" style="white-space: nowrap;">Propio</span>
                         @else
                             <span style="color: var(--sig-muted);">—</span>
                         @endif
@@ -208,8 +220,12 @@
             </tr>
         @empty
             <tr>
-                <td colspan="{{ $mostrarColumnaRenta ? 12 : 11 }}" style="text-align: center; padding: 28px; color: var(--sig-muted);">
-                    {{ $emptyMessage }}
+                <td colspan="{{ $mostrarColumnaRenta ? 12 : 11 }}" style="padding: 0;">
+                    <div class="sigem-empty-state">
+                        <div class="sigem-empty-state-icon">📊</div>
+                        <div class="sigem-empty-state-title">No hay datos para mostrar</div>
+                        <div class="sigem-empty-state-desc">Los datos aparecerán cuando registres equipos</div>
+                    </div>
                 </td>
             </tr>
         @endforelse

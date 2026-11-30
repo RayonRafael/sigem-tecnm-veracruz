@@ -145,3 +145,82 @@ body:has(.sigem-config-page.sigem-cat-usuarios) {
   --sigem-cat-bg-zebra: #f5f7ff;
   --sigem-cat-ring: rgba(99, 102, 241, 0.18);
 }
+
+/* ===== Paletas por módulo (Diseño Fase 2 — identidad visual global) ===== */
+.sigem-mod-dashboard,
+body:has(.sigem-mod-dashboard) {
+  --sm-bg: #f0f9ff;
+  --sm-border: #0ea5e9;
+  --sm-text: #0369a1;
+  --sm-header: #e0f2fe;
+  --sm-zebra: #f7fcff;
+  --sm-ring: rgba(14, 165, 233, 0.15);
+}
+
+.sigem-mod-inventario,
+.fi-resource-inventarios,
+body:has(.sigem-mod-inventario),
+body:has(.fi-resource-inventarios) {
+  --sm-bg: #eff6ff;
+  --sm-border: #3b82f6;
+  --sm-text: #1d4ed8;
+  --sm-header: #dbeafe;
+  --sm-zebra: #f8faff;
+  --sm-ring: rgba(59, 130, 246, 0.15);
+}
+
+.sigem-mod-solicitudes,
+.fi-resource-solicituds,
+body:has(.sigem-mod-solicitudes),
+body:has(.fi-resource-solicituds) {
+  --sm-bg: #fdf2f8;
+  --sm-border: #ec4899;
+  --sm-text: #be185d;
+  --sm-header: #fce7f3;
+  --sm-zebra: #fef7fb;
+  --sm-ring: rgba(236, 72, 153, 0.15);
+}
+
+.sigem-mod-mantenimiento,
+.fi-resource-mantenimientos,
+body:has(.sigem-mod-mantenimiento),
+body:has(.fi-resource-mantenimientos) {
+  --sm-bg: #fff7ed;
+  --sm-border: #f97316;
+  --sm-text: #c2410c;
+  --sm-header: #ffedd5;
+  --sm-zebra: #fffaf5;
+  --sm-ring: rgba(249, 115, 22, 0.15);
+}
+
+.sigem-mod-rentas,
+body:has(.sigem-mod-rentas) {
+  --sm-bg: #fefce8;
+  --sm-border: #eab308;
+  --sm-text: #a16207;
+  --sm-header: #fef9c3;
+  --sm-zebra: #fffef5;
+  --sm-ring: rgba(234, 179, 8, 0.15);
+}
+
+.sigem-mod-bitacora,
+body:has(.sigem-mod-bitacora) {
+  --sm-bg: #f5f3ff;
+  --sm-border: #8b5cf6;
+  --sm-text: #6d28d9;
+  --sm-header: #ede9fe;
+  --sm-zebra: #faf9ff;
+  --sm-ring: rgba(139, 92, 246, 0.15);
+}
+
+.sigem-mod-usuarios,
+.fi-resource-users,
+body:has(.sigem-mod-usuarios),
+body:has(.fi-resource-users) {
+  --sm-bg: #eef2ff;
+  --sm-border: #6366f1;
+  --sm-text: #4338ca;
+  --sm-header: #e0e7ff;
+  --sm-zebra: #f5f7ff;
+  --sm-ring: rgba(99, 102, 241, 0.15);
+}

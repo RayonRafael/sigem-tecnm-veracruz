@@ -489,12 +489,12 @@ header.fi-topbar {
 }
 
 /* ============================================
-   DISEÑO FASE 1b: Header rico en Slide-overs de Configuración / Catálogos (--sigem-cat-*)
+   DISEÑO FASE 1b + FASE 2: Header rico en Slide-overs (--sm-* / --sigem-cat-*)
    ============================================ */
 .sigem-slideover-header {
   padding: 16px 20px;
-  background: var(--sigem-cat-bg);
-  border-bottom: 2px solid var(--sigem-cat-border);
+  background: var(--sm-bg, var(--sigem-cat-bg));
+  border-bottom: 2px solid var(--sm-border, var(--sigem-cat-border));
 }
 
 .sigem-slideover-header-icon {
@@ -505,7 +505,7 @@ header.fi-topbar {
 .sigem-slideover-header-title {
   font-size: 16px;
   font-weight: 700;
-  color: var(--sigem-cat-text);
+  color: var(--sm-text, var(--sigem-cat-text));
 }
 
 .sigem-slideover-header-desc {
@@ -523,6 +523,24 @@ body:has(.sigem-config-page) .fi-modal-slide-over-window .fi-modal-header {
     font-size: 16px !important;
     font-weight: 700 !important;
     color: var(--sigem-cat-text) !important;
+  }
+
+  .fi-modal-description {
+    font-size: 12.5px !important;
+    color: #4b5563 !important;
+    margin-top: 4px !important;
+  }
+}
+
+body:has(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-rentas, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-modal-slide-over-window .fi-modal-header {
+  padding: 16px 20px !important;
+  background: var(--sm-bg) !important;
+  border-bottom: 2px solid var(--sm-border) !important;
+
+  .fi-modal-heading {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    color: var(--sm-text) !important;
   }
 
   .fi-modal-description {

@@ -32,6 +32,8 @@ class ListInventarios extends ListRecords
             Actions\CreateAction::make()
                 ->label("\u{FF0B} Registrar equipo")
                 ->slideOver()
+                ->modalHeading('📦 Crear equipo')
+                ->modalDescription('Registra un nuevo equipo en el inventario')
                 ->form(\App\Filament\Resources\InventarioResource::getMockupFormSchema())
                 ->modalSubmitActionLabel('Registrar')
                 ->modalCancelActionLabel('Cancelar')
@@ -50,6 +52,8 @@ class ListInventarios extends ListRecords
 
         $action->url(null);
         $action->slideOver();
+        $action->modalHeading('📦 Crear equipo');
+        $action->modalDescription('Registra un nuevo equipo en el inventario');
         $action->form(\App\Filament\Resources\InventarioResource::getMockupFormSchema());
         $action->modalSubmitActionLabel('Registrar');
         $action->modalCancelActionLabel('Cancelar');

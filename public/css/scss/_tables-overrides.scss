@@ -481,6 +481,44 @@
   }
 }
 
+/* ============================================
+   DISEÑO FASE 2: Tablas con paleta pastel por módulo (--sm-*)
+   (No afecta Reportes ni Catálogos .sigem-cat-table)
+   ============================================ */
+:is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-rentas, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-ta-table {
+  thead th {
+    background: var(--sm-header) !important;
+    color: var(--sm-text) !important;
+    border-bottom: 2px solid var(--sm-border) !important;
+
+    *,
+    button,
+    span,
+    .fi-ta-header-cell-label {
+      color: var(--sm-text) !important;
+    }
+
+    &:last-child:empty::after,
+    &.fi-ta-actions-cell:empty::after,
+    &.fi-ta-actions-header-cell:empty::after {
+      color: var(--sm-text) !important;
+    }
+  }
+
+  tbody tr {
+    background: var(--sig-surface, #ffffff) !important;
+    transition: background-color 0.15s ease;
+
+    &:nth-child(even) {
+      background: var(--sm-zebra) !important;
+    }
+
+    &:hover {
+      background: var(--sm-bg) !important;
+    }
+  }
+}
+
 /* Botones de acción compactos de 26px en catálogos */
 .sigem-cat-btn {
   width: 26px !important;

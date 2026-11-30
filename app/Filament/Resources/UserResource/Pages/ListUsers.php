@@ -28,7 +28,9 @@ class ListUsers extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            Actions\CreateAction::make()
+                ->modalHeading('👥 Crear usuario')
+                ->modalDescription('Registra un nuevo usuario en el sistema'),
         ];
     }
 

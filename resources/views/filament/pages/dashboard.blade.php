@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <div x-data="sigemDashboard()" class="sigem-professional" x-cloak>
+    <div x-data="sigemDashboard()" class="sigem-professional sigem-mod-dashboard" x-cloak>
 
         @php
             $user = auth()->user();

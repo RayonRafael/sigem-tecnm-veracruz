@@ -25,9 +25,9 @@ class EditarEquipoAction
             ->iconButton()
             ->tooltip('Modificar')
             ->extraAttributes(['title' => 'Modificar', 'class' => 'icon-btn'])
-            ->modalHeading(fn (?Inventario $record) => 'Editar: ' . ($record?->material?->nombre ?? $record?->subtipo ?? 'equipo'))
+            ->modalHeading(fn (?Inventario $record) => '✏️ Editar equipo: ' . ($record?->material?->nombre ?? $record?->subtipo ?? 'equipo'))
             ->modalDescription(fn (?Inventario $record) => new HtmlString(
-                'ID: ' . e($record?->codigo ?? ('#' . $record?->id_inventario)) . ' · ' . e($record?->material?->tipo?->nombre ?? $record?->subtipo ?? 'General')
+                'Modifica los datos del equipo seleccionado · ID: ' . e($record?->codigo ?? ('#' . $record?->id_inventario)) . ' · ' . e($record?->material?->tipo?->nombre ?? $record?->subtipo ?? 'General')
             ))
             ->slideOver()
             ->modalSubmitActionLabel('Guardar cambios')

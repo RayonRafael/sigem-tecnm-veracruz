@@ -487,7 +487,7 @@
   font-size: 48px;
   line-height: 1.1;
   margin-bottom: 12px;
-  color: var(--sigem-cat-border);
+  color: var(--sm-border, var(--sigem-cat-border));
 }
 
 .sigem-empty-state-title {
@@ -500,6 +500,96 @@
 .sigem-empty-state-desc {
   font-size: 13px;
   color: #4b5563;
+}
+
+/* ===== Encabezado / Breadcrumb pastel por módulo (Diseño Fase 2) ===== */
+.sigem-mod-header,
+.sigem-mod-breadcrumb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  background: var(--sm-bg);
+  border: 1px solid var(--sm-header);
+  border-bottom: 2px solid var(--sm-border);
+  border-radius: 12px;
+  color: var(--sm-text);
+}
+
+.sigem-mod-breadcrumb-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sm-text);
+  line-height: 1.3;
+}
+
+.sigem-mod-breadcrumb-sub {
+  font-size: 12.5px;
+  color: #4b5563;
+  margin: 2px 0 0;
+}
+
+.sigem-mod-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--sm-header);
+  color: var(--sm-text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Encabezado nativo de Filament con paleta pastel en recursos */
+:is(.fi-resource-inventarios, .fi-resource-solicituds, .fi-resource-mantenimientos, .fi-resource-users) > section > header.fi-header,
+:is(.sigem-mod-inventario, .sigem-mod-solicitudes, .sigem-mod-mantenimiento, .sigem-mod-usuarios) > section > header.fi-header {
+  background: var(--sm-bg) !important;
+  border: 1px solid var(--sm-header) !important;
+  border-bottom: 2px solid var(--sm-border) !important;
+  border-radius: 12px !important;
+  padding: 12px 16px !important;
+  margin-bottom: 8px !important;
+
+  h1.fi-header-heading {
+    color: var(--sm-text) !important;
+  }
+
+  p.fi-header-subheading {
+    color: #4b5563 !important;
+  }
+}
+
+/* Estado vacío amigable en tablas Filament dentro de módulos */
+:is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-rentas, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-ta-empty-state {
+  padding: 36px 20px !important;
+
+  .fi-ta-empty-state-icon-ctn {
+    background: var(--sm-bg) !important;
+    border: 1px solid var(--sm-header) !important;
+
+    svg {
+      color: var(--sm-border) !important;
+    }
+  }
+
+  .fi-ta-empty-state-heading {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: #1f2937 !important;
+  }
+
+  .fi-ta-empty-state-description {
+    font-size: 13px !important;
+    color: #4b5563 !important;
+  }
 }
 
 .sigem-cat {

@@ -43,6 +43,238 @@
   border: 1px solid #ef4444;
 }
 
+/* ===== DISEÑO FASE 2: Badges pastel WCAG AA por módulo ===== */
+.sigem-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+/* Inventario — Estados */
+.sigem-badge.sigem-badge-inv--disponible,
+.sigem-badge-inv--disponible {
+  color: #15803d !important;
+  background: #f0fdf4 !important;
+  border: 1px solid #22c55e !important;
+}
+
+.sigem-badge.sigem-badge-inv--asignado,
+.sigem-badge-inv--asignado {
+  color: #1d4ed8 !important;
+  background: #eff6ff !important;
+  border: 1px solid #3b82f6 !important;
+}
+
+.sigem-badge.sigem-badge-inv--mantenimiento,
+.sigem-badge-inv--mantenimiento {
+  color: #c2410c !important;
+  background: #fff7ed !important;
+  border: 1px solid #f97316 !important;
+}
+
+.sigem-badge.sigem-badge-inv--reasignado,
+.sigem-badge-inv--reasignado {
+  color: #6d28d9 !important;
+  background: #f5f3ff !important;
+  border: 1px solid #8b5cf6 !important;
+}
+
+.sigem-badge.sigem-badge-inv--baja,
+.sigem-badge-inv--baja {
+  color: #b91c1c !important;
+  background: #fef2f2 !important;
+  border: 1px solid #ef4444 !important;
+}
+
+.sigem-badge.sigem-badge-inv--solicitud-baja,
+.sigem-badge-inv--solicitud-baja {
+  color: #a16207 !important;
+  background: #fefce8 !important;
+  border: 1px solid #eab308 !important;
+}
+
+.sigem-badge.sigem-badge-inv--cambio-area,
+.sigem-badge-inv--cambio-area {
+  color: #0369a1 !important;
+  background: #f0f9ff !important;
+  border: 1px solid #0ea5e9 !important;
+}
+
+/* Solicitudes — Estados */
+.sigem-badge-sol--pendiente {
+  color: #a16207;
+  background: #fefce8;
+  border-color: #eab308;
+}
+
+.sigem-badge-sol--autorizado {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #22c55e;
+}
+
+.sigem-badge-sol--rechazado {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #ef4444;
+}
+
+.sigem-badge-sol--cancelado {
+  color: #6b7280;
+  background: #f9fafb;
+  border-color: #d1d5db;
+}
+
+/* Solicitudes — Tipos */
+.sigem-badge-tipo--entrada {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #3b82f6;
+}
+
+.sigem-badge-tipo--salida {
+  color: #c2410c;
+  background: #fff7ed;
+  border-color: #f97316;
+}
+
+.sigem-badge-tipo--entrega {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #22c55e;
+}
+
+.sigem-badge-tipo--baja {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #ef4444;
+}
+
+.sigem-badge-tipo--traslado {
+  color: #6d28d9;
+  background: #f5f3ff;
+  border-color: #8b5cf6;
+}
+
+/* Mantenimiento — Estados */
+.sigem-badge-mant--pendiente {
+  color: #a16207;
+  background: #fefce8;
+  border-color: #eab308;
+}
+
+.sigem-badge-mant--autorizado {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #22c55e;
+}
+
+.sigem-badge-mant--en-proceso {
+  color: #0369a1;
+  background: #f0f9ff;
+  border-color: #0ea5e9;
+}
+
+.sigem-badge-mant--completado {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #22c55e;
+}
+
+.sigem-badge-mant--rechazado {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #ef4444;
+}
+
+.sigem-badge-mant--cancelado {
+  color: #6b7280;
+  background: #f9fafb;
+  border-color: #d1d5db;
+}
+
+/* Rentas — Estados */
+.sigem-badge-renta--en-renta {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #3b82f6;
+}
+
+.sigem-badge-renta--por-vencer {
+  color: #a16207;
+  background: #fefce8;
+  border-color: #eab308;
+}
+
+.sigem-badge-renta--vencida {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #ef4444;
+}
+
+.sigem-badge-renta--propio {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #22c55e;
+}
+
+/* Bitácora — Acciones */
+.sigem-badge-accion--crear {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #22c55e;
+}
+
+.sigem-badge-accion--editar {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #3b82f6;
+}
+
+.sigem-badge-accion--eliminar {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #ef4444;
+}
+
+.sigem-badge-accion--restaurar {
+  color: #6d28d9;
+  background: #f5f3ff;
+  border-color: #8b5cf6;
+}
+
+/* Usuarios — Roles y estado */
+.sigem-badge-rol--admin {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #ef4444;
+}
+
+.sigem-badge-rol--ss {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #3b82f6;
+}
+
+.sigem-badge-rol--activo {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #22c55e;
+}
+
+.sigem-badge-rol--inactivo {
+  color: #6b7280;
+  background: #f9fafb;
+  border-color: #d1d5db;
+}
+
 /* ============================================
    FIX: Quitar pill del centro + densidad excesiva
    ============================================ */
