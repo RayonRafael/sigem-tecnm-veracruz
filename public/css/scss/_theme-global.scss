@@ -442,8 +442,8 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 #{$sigem-mod-scopes} .sigem-table-container {
   background: #ffffff !important;
   background-color: #ffffff !important;
-  border: 1px solid #f1f5f9 !important;
-  border-bottom: 2px solid var(--sm-border, #8b5cf6) !important;
+  border: 1px solid #e5e7eb !important;
+  border-bottom: 2px solid var(--sm-border-row, var(--sc-border-row, #e5e7eb)) !important;
   border-radius: 12px !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
   overflow: hidden !important;
@@ -460,7 +460,7 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
   -webkit-overflow-scrolling: touch;
 }
 
-/* Header de tabla transparente limpio (neutraliza _animations.scss #f4f6f8) */
+/* Header de tabla gris muy claro y suave (#f9fafb + texto #94a3b8) */
 #{$sigem-mod-scopes} .fi-ta-table thead,
 #{$sigem-mod-scopes} .fi-ta-table thead tr,
 #{$sigem-mod-scopes} .fi-ta-table thead th,
@@ -468,8 +468,8 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 #{$sigem-mod-scopes} .fi-ta-table thead th.fi-ta-selection-cell,
 #{$sigem-mod-scopes} .fi-ta-table thead th.fi-ta-selection-cell > div,
 #{$sigem-mod-scopes} .fi-ta-table thead th.fi-ta-actions-header-cell {
-  background: transparent !important;
-  background-color: transparent !important;
+  background: #f9fafb !important;
+  background-color: #f9fafb !important;
 }
 
 #{$sigem-mod-scopes} .fi-ta-table thead th {
@@ -660,17 +660,18 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
   }
 }
 
-/* ===== 3. HOVER 100% PERMANENTE (ESTADO BASE === ESTADO HOVER, CERO CAMBIO) ===== */
+/* ===== 3. FILAS CASI BLANCO + BORDE 2PX SUAVE (HOVER === ESTADO BASE, CERO CAMBIO) ===== */
 #{$sigem-mod-scopes} .fi-ta-table tbody tr:not(:has(.fi-ta-search-field)),
 #{$sigem-mod-scopes} .fi-ta-table tbody tr:not(:has(.fi-ta-search-field)):nth-child(even),
 #{$sigem-mod-scopes} .fi-ta-table tbody tr:not(:has(.fi-ta-search-field)):hover,
 #{$sigem-mod-scopes} .fi-ta-table tbody tr.fi-ta-row:not(:has(.fi-ta-search-field)),
 #{$sigem-mod-scopes} .fi-ta-table tbody tr.fi-ta-row:not(:has(.fi-ta-search-field)):hover,
 .sigem-table-modern tbody tr:not(:has(.fi-ta-search-field)),
+.sigem-table-modern tbody tr:not(:has(.fi-ta-search-field)):nth-child(even),
 .sigem-table-modern tbody tr:not(:has(.fi-ta-search-field)):hover {
-  background: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
-  background-color: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
-  border-left: 3px solid var(--sm-border, var(--sigem-cat-border, #8b5cf6)) !important;
+  background: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
+  background-color: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
+  border-left: 2px solid var(--sm-border-row, var(--sc-border-row, #e5e7eb)) !important;
   box-shadow: none !important;
   outline: none !important;
   transition: none !important;
@@ -683,8 +684,8 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 .sigem-table-modern tbody tr:not(:has(.fi-ta-search-field)) > td,
 .sigem-table-modern tbody tr:not(:has(.fi-ta-search-field)):hover > td,
 .sigem-table-modern tbody td:hover {
-  background: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
-  background-color: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
+  background: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
+  background-color: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
   box-shadow: none !important;
   outline: none !important;
 }
@@ -693,27 +694,27 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 #{$sigem-mod-scopes} .fi-ta-table tbody tr:not(:has(.fi-ta-search-field)):hover > td:first-child,
 .sigem-table-modern tbody tr:not(:has(.fi-ta-search-field)) > td:first-child,
 .sigem-table-modern tbody tr:not(:has(.fi-ta-search-field)):hover > td:first-child {
-  box-shadow: inset 3px 0 0 0 var(--sm-border, var(--sigem-cat-border, #8b5cf6)) !important;
+  box-shadow: inset 2px 0 0 0 var(--sm-border-row, var(--sc-border-row, #e5e7eb)) !important;
 }
 
-/* Misma garantía de hover 100% permanente en tablas de Catálogos */
+/* Misma suavidad casi blanco + borde 2px permanente en tablas de Catálogos */
 .sigem-cat-table tbody tr,
 .sigem-cat-table tbody tr:nth-child(even),
 .sigem-cat-table tbody tr:hover {
-  background: var(--sigem-cat-bg) !important;
-  background-color: var(--sigem-cat-bg) !important;
-  border-left: 3px solid var(--sigem-cat-border) !important;
+  background: var(--sc-bg-row, #fafbfc) !important;
+  background-color: var(--sc-bg-row, #fafbfc) !important;
+  border-left: 2px solid var(--sc-border-row, var(--sigem-cat-header, #e5e7eb)) !important;
   box-shadow: none !important;
   outline: none !important;
   transition: none !important;
 
   > td {
-    background: var(--sigem-cat-bg) !important;
-    background-color: var(--sigem-cat-bg) !important;
+    background: var(--sc-bg-row, #fafbfc) !important;
+    background-color: var(--sc-bg-row, #fafbfc) !important;
     box-shadow: none !important;
   }
 
   > td:first-child {
-    box-shadow: inset 3px 0 0 0 var(--sigem-cat-border) !important;
+    box-shadow: inset 2px 0 0 0 var(--sc-border-row, var(--sigem-cat-header, #e5e7eb)) !important;
   }
 }

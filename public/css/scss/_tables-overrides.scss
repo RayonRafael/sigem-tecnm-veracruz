@@ -391,20 +391,20 @@
   }
 
   tbody tr {
-    background: var(--sigem-cat-bg) !important;
-    border-left: 3px solid var(--sigem-cat-border) !important;
+    background: var(--sc-bg-row, #fafbfc) !important;
+    border-left: 2px solid var(--sc-border-row, var(--sigem-cat-header, #e5e7eb)) !important;
 
     > td:first-child {
-      box-shadow: inset 3px 0 0 0 var(--sigem-cat-border);
+      box-shadow: inset 2px 0 0 0 var(--sc-border-row, var(--sigem-cat-header, #e5e7eb));
     }
 
     &:nth-child(even) {
-      background: var(--sigem-cat-bg) !important;
+      background: var(--sc-bg-row, #fafbfc) !important;
     }
 
     &:hover {
-      background: var(--sigem-cat-bg) !important;
-      border-left-color: var(--sigem-cat-border) !important;
+      background: var(--sc-bg-row, #fafbfc) !important;
+      border-left-color: var(--sc-border-row, var(--sigem-cat-header, #e5e7eb)) !important;
     }
 
     &:last-child td {
@@ -556,22 +556,22 @@
     }
   }
 
-  /* FIX 2: Iluminación permanente en todas las filas (hover = estado base) */
+  /* FIX 2 + FIX VISUAL 3: Filas casi blanco + borde izquierdo 2px suave (hover = estado base) */
   tbody tr {
-    background: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
-    border-left: 3px solid var(--sm-border, var(--sigem-cat-border, #8b5cf6)) !important;
+    background: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
+    border-left: 2px solid var(--sm-border-row, var(--sc-border-row, #e5e7eb)) !important;
 
     > td:first-child {
-      box-shadow: inset 3px 0 0 0 var(--sm-border, var(--sigem-cat-border, #8b5cf6));
+      box-shadow: inset 2px 0 0 0 var(--sm-border-row, var(--sc-border-row, #e5e7eb));
     }
 
     &:nth-child(even) {
-      background: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
+      background: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
     }
 
     &:hover {
-      background: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
-      border-left-color: var(--sm-border, var(--sigem-cat-border, #8b5cf6)) !important;
+      background: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
+      border-left-color: var(--sm-border-row, var(--sc-border-row, #e5e7eb)) !important;
     }
 
     &:last-child td {

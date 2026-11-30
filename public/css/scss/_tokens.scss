@@ -54,6 +54,8 @@ body:has(.sigem-config-page.sigem-cat-departamentos) {
   --sigem-cat-header: #dbeafe;
   --sigem-cat-bg-zebra: #f8faff;
   --sigem-cat-ring: rgba(59, 130, 246, 0.18);
+  --sc-bg-row: #f8faff;
+  --sc-border-row: #dbeafe;
 }
 
 .sigem-cat-areas,
@@ -64,6 +66,8 @@ body:has(.sigem-config-page.sigem-cat-areas) {
   --sigem-cat-header: #dcfce7;
   --sigem-cat-bg-zebra: #f7fef9;
   --sigem-cat-ring: rgba(34, 197, 94, 0.18);
+  --sc-bg-row: #f8fefb;
+  --sc-border-row: #dcfce7;
 }
 
 .sigem-cat-materiales,
@@ -74,6 +78,8 @@ body:has(.sigem-config-page.sigem-cat-materiales) {
   --sigem-cat-header: #ffedd5;
   --sigem-cat-bg-zebra: #fffaf5;
   --sigem-cat-ring: rgba(249, 115, 22, 0.18);
+  --sc-bg-row: #fffcf8;
+  --sc-border-row: #ffedd5;
 }
 
 .sigem-cat-tipos,
@@ -84,6 +90,8 @@ body:has(.sigem-config-page.sigem-cat-tipos) {
   --sigem-cat-header: #ede9fe;
   --sigem-cat-bg-zebra: #faf9ff;
   --sigem-cat-ring: rgba(139, 92, 246, 0.18);
+  --sc-bg-row: #fcfbff;
+  --sc-border-row: #ede9fe;
 }
 
 .sigem-cat-marcas,
@@ -94,6 +102,8 @@ body:has(.sigem-config-page.sigem-cat-marcas) {
   --sigem-cat-header: #fce7f3;
   --sigem-cat-bg-zebra: #fef7fb;
   --sigem-cat-ring: rgba(236, 72, 153, 0.18);
+  --sc-bg-row: #fefcfd;
+  --sc-border-row: #fce7f3;
 }
 
 .sigem-cat-proveedores,
@@ -104,6 +114,8 @@ body:has(.sigem-config-page.sigem-cat-proveedores) {
   --sigem-cat-header: #fef9c3;
   --sigem-cat-bg-zebra: #fffef5;
   --sigem-cat-ring: rgba(234, 179, 8, 0.22);
+  --sc-bg-row: #fffdf5;
+  --sc-border-row: #fef9c3;
 }
 
 .sigem-cat-unidades,
@@ -114,6 +126,8 @@ body:has(.sigem-config-page.sigem-cat-unidades) {
   --sigem-cat-header: #e0f2fe;
   --sigem-cat-bg-zebra: #f7fcff;
   --sigem-cat-ring: rgba(14, 165, 233, 0.18);
+  --sc-bg-row: #f8fcff;
+  --sc-border-row: #e0f2fe;
 }
 
 .sigem-cat-salones,
@@ -124,6 +138,8 @@ body:has(.sigem-config-page.sigem-cat-salones) {
   --sigem-cat-header: #ccfbf1;
   --sigem-cat-bg-zebra: #f6fffe;
   --sigem-cat-ring: rgba(20, 184, 166, 0.18);
+  --sc-bg-row: #f8fffe;
+  --sc-border-row: #ccfbf1;
 }
 
 .sigem-cat-receptores,
@@ -134,6 +150,8 @@ body:has(.sigem-config-page.sigem-cat-receptores) {
   --sigem-cat-header: #ffe4e6;
   --sigem-cat-bg-zebra: #fff8f8;
   --sigem-cat-ring: rgba(244, 63, 94, 0.18);
+  --sc-bg-row: #fff9fa;
+  --sc-border-row: #ffe4e6;
 }
 
 .sigem-cat-usuarios,
@@ -144,13 +162,17 @@ body:has(.sigem-config-page.sigem-cat-usuarios) {
   --sigem-cat-header: #e0e7ff;
   --sigem-cat-bg-zebra: #f5f7ff;
   --sigem-cat-ring: rgba(99, 102, 241, 0.18);
+  --sc-bg-row: #f8f9ff;
+  --sc-border-row: #e0e7ff;
 }
 
 /* ===== Paletas por módulo (Diseño Fase 2 — identidad visual global) ===== */
 .sigem-mod-dashboard,
 body:has(.sigem-mod-dashboard) {
   --sm-bg: #f0f9ff;
+  --sm-bg-row: #f8fcff;
   --sm-border: #0ea5e9;
+  --sm-border-row: #e0f2fe;
   --sm-border-light: #bae6fd;
   --sm-text: #0369a1;
   --sm-text-light: #7dd3fc;
@@ -164,7 +186,9 @@ body:has(.sigem-mod-dashboard) {
 body:has(.sigem-mod-inventario),
 body:has(.fi-resource-inventarios) {
   --sm-bg: #eff6ff;
+  --sm-bg-row: #f8faff;
   --sm-border: #3b82f6;
+  --sm-border-row: #dbeafe;
   --sm-border-light: #bfdbfe;
   --sm-text: #1d4ed8;
   --sm-text-light: #93c5fd;
@@ -178,7 +202,9 @@ body:has(.fi-resource-inventarios) {
 body:has(.sigem-mod-solicitudes),
 body:has(.fi-resource-solicituds) {
   --sm-bg: #fdf2f8;
+  --sm-bg-row: #fefcfe;
   --sm-border: #ec4899;
+  --sm-border-row: #fce7f3;
   --sm-border-light: #fbcfe8;
   --sm-text: #be185d;
   --sm-text-light: #f9a8d4;
@@ -192,7 +218,9 @@ body:has(.fi-resource-solicituds) {
 body:has(.sigem-mod-mantenimiento),
 body:has(.fi-resource-mantenimientos) {
   --sm-bg: #fff7ed;
+  --sm-bg-row: #fffcf8;
   --sm-border: #f97316;
+  --sm-border-row: #ffedd5;
   --sm-border-light: #fed7aa;
   --sm-text: #c2410c;
   --sm-text-light: #fdba74;
@@ -204,7 +232,9 @@ body:has(.fi-resource-mantenimientos) {
 .sigem-mod-rentas,
 body:has(.sigem-mod-rentas) {
   --sm-bg: #fefce8;
+  --sm-bg-row: #fffdf5;
   --sm-border: #eab308;
+  --sm-border-row: #fef9c3;
   --sm-border-light: #fde68a;
   --sm-text: #a16207;
   --sm-text-light: #fcd34d;
@@ -216,7 +246,9 @@ body:has(.sigem-mod-rentas) {
 .sigem-mod-bitacora,
 body:has(.sigem-mod-bitacora) {
   --sm-bg: #f5f3ff;
+  --sm-bg-row: #fcfbff;
   --sm-border: #8b5cf6;
+  --sm-border-row: #ede9fe;
   --sm-border-light: #ddd6fe;
   --sm-text: #6d28d9;
   --sm-text-light: #c4b5fd;
@@ -230,7 +262,9 @@ body:has(.sigem-mod-bitacora) {
 body:has(.sigem-mod-usuarios),
 body:has(.fi-resource-users) {
   --sm-bg: #eef2ff;
+  --sm-bg-row: #f7f8ff;
   --sm-border: #6366f1;
+  --sm-border-row: #e0e7ff;
   --sm-border-light: #c7d2fe;
   --sm-text: #4338ca;
   --sm-text-light: #a5b4fc;
