@@ -143,16 +143,19 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('name')->wrap(false)->limit(30)->grow(false)->label('Nombre')
-                    ->label('Nombre')
+                Tables\Columns\TextColumn::make('name')->wrap(false)->grow(false)->label('Nombre')
+                    ->tooltip(fn (?string $state): ?string => $state)
+                    ->extraCellAttributes(['class' => 'sigem-cell-primary sigem-cell-truncate'])
                     ->searchable(isIndividual: true)
                     ->sortable(),
-                Tables\Columns\TextColumn::make('email')->wrap(false)->limit(30)->grow(false)->toggleable(isToggledHiddenByDefault: true)->label('Correo electrónico')
-                    ->label('Correo electrónico')
+                Tables\Columns\TextColumn::make('email')->wrap(false)->grow(false)->toggleable(isToggledHiddenByDefault: true)->label('Correo electrónico')
+                    ->tooltip(fn (?string $state): ?string => $state)
+                    ->extraCellAttributes(['class' => 'sigem-cell-truncate'])
                     ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('num_control')->wrap(false)->limit(30)->grow(false)
+                Tables\Columns\TextColumn::make('num_control')->wrap(false)->grow(false)
                     ->label('No. control')
+                    ->extraCellAttributes(['class' => 'sigem-cell-id'])
                     ->searchable(),
                 Tables\Columns\TextColumn::make('tipo_usuario')->wrap(false)->grow(false)
                     ->label('Tipo')
@@ -160,25 +163,25 @@ class UserResource extends Resource
                     ->formatStateUsing(function (?string $state): string {
                         $label = $state ?? 'Pendiente';
                         $cls = match ($label) {
-                            RoleEnum::ADMIN->value => 'sigem-badge-rol--admin',
-                            RoleEnum::SERVICIO_TIPO->value, RoleEnum::SERVICIO_SOCIAL->value => 'sigem-badge-rol--ss',
-                            default => 'sigem-badge-rol--inactivo',
+                            RoleEnum::ADMIN->value => 'sigem-badge-pill--red sigem-badge-rol--admin',
+                            RoleEnum::SERVICIO_TIPO->value, RoleEnum::SERVICIO_SOCIAL->value => 'sigem-badge-pill--blue sigem-badge-rol--ss',
+                            default => 'sigem-badge-pill--gray sigem-badge-rol--inactivo',
                         };
 
-                        return '<span class="sigem-badge ' . $cls . '">' . e($label) . '</span>';
+                        return '<span class="sigem-badge sigem-badge-pill ' . $cls . '">' . e($label) . '</span>';
                     }),
                 Tables\Columns\TextColumn::make('activo')->wrap(false)->grow(false)
                     ->label('Estado')
                     ->html()
                     ->formatStateUsing(function ($state): string {
                         $label = $state ? 'Activo' : 'Inactivo';
-                        $cls = $state ? 'sigem-badge-rol--activo' : 'sigem-badge-rol--inactivo';
+                        $cls = $state ? 'sigem-badge-pill--green sigem-badge-rol--activo' : 'sigem-badge-pill--gray sigem-badge-rol--inactivo';
 
-                        return '<span class="sigem-badge ' . $cls . '">' . e($label) . '</span>';
+                        return '<span class="sigem-badge sigem-badge-pill ' . $cls . '">' . e($label) . '</span>';
                     }),
-                Tables\Columns\TextColumn::make('created_at')->wrap(false)->limit(30)->grow(false)->toggleable(isToggledHiddenByDefault: true)->label('Fecha de creación')
-                    ->label('Fecha de creación')
+                Tables\Columns\TextColumn::make('created_at')->wrap(false)->grow(false)->toggleable(isToggledHiddenByDefault: true)->label('Fecha de creación')
                     ->dateTime('d/m/Y')
+                    ->extraCellAttributes(['class' => 'sigem-cell-date'])
                     ->sortable(),
             ])
             ->defaultSort('created_at', 'desc')

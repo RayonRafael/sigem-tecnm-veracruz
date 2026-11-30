@@ -67,7 +67,7 @@
 </div>
 
 {{-- Tabla del catálogo seleccionado --}}
-<div class="sigem-rep-view">
+<div class="sigem-rep-view sigem-table-container">
     <div class="sigem-rep-vh">
         <div>
             <h3>{{ $catActivo['emoji'] }} Catálogo de {{ $catActivo['nombre'] }}</h3>
@@ -155,13 +155,13 @@
     </div>
 
     @if ($mostrando > 0)
-        <div class="sigem-rep-table-wrap sigem-scroll-top">
-            <table class="fi-ta-table sigem-cat-table sigem-cat-{{ $catActivo['id'] }}">
+        <div class="sigem-rep-table-wrap sigem-scroll-top sigem-table-scroll">
+            <table class="fi-ta-table sigem-cat-table sigem-table-modern sigem-cat-{{ $catActivo['id'] }}">
                 <thead>
                     <tr>
                         @php $headersCount = count($catActivo['headers']); @endphp
                         @foreach ($catActivo['headers'] as $idx => $header)
-                            <th class="{{ $idx === 0 ? 'sigem-col-id' : ($idx === $headersCount - 1 ? 'sigem-col-actions' : 'sigem-col-content') }}">{{ $header }}</th>
+                            <th class="{{ $idx === 0 ? 'sigem-col-id sigem-cell-id' : ($idx === $headersCount - 1 ? 'sigem-col-actions sigem-cell-actions' : 'sigem-col-content') }}">{{ $header }}</th>
                         @endforeach
                     </tr>
                 </thead>
@@ -171,9 +171,16 @@
                         <tr wire:key="cat-{{ $catActivo['id'] }}-{{ $rowIdx }}-{{ md5((string) ($row[0] ?? $rowIdx)) }}">
                             @foreach ($row as $idx => $cell)
                                 @php
-                                    $esCeldaIdSecuencial = $idx === 0 && preg_match('/^#\d+$/', trim(strip_tags((string) $cell)));
+                                    $cellPlain = trim(strip_tags((string) $cell));
+                                    $esCeldaIdSecuencial = $idx === 0 && preg_match('/^#\d+$/', $cellPlain);
+                                    $tdClass = match (true) {
+                                        $idx === 0 => 'sigem-col-id sigem-cell-id',
+                                        $idx === $cellsCount - 1 => 'sigem-col-actions sigem-cell-actions fi-ta-actions-cell',
+                                        $idx === 1 => 'sigem-col-content sigem-cell-primary sigem-cell-truncate',
+                                        default => 'sigem-col-content sigem-cell-truncate',
+                                    };
                                 @endphp
-                                <td class="{{ $idx === 0 ? 'sigem-col-id' : ($idx === $cellsCount - 1 ? 'sigem-col-actions fi-ta-actions-cell' : 'sigem-col-content') }}">
+                                <td class="{{ $tdClass }}" @if ($idx > 0 && $idx < $cellsCount - 1 && $cellPlain !== '') title="{{ $cellPlain }}" @endif>
                                     @if ($esCeldaIdSecuencial)
                                         <span class="sigem-td-folio">#{{ $rowIdx + 1 }}</span>
                                     @else

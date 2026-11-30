@@ -67,7 +67,7 @@
 
     <div class="sigem-inv-layout" :class="showGrafica ? '' : 'sigem-inv-no-chart'" style="margin-top: 14px;">
         <div class="sigem-inv-main" style="min-width: 0;">
-            <div class="sigem-rep-view sigem-dash-table" style="margin-bottom: 0;">
+            <div class="sigem-rep-view sigem-dash-table sigem-table-container" style="margin-bottom: 0;">
                 <x-dashboard.table-filtros
                     :departamentos-filtro="$departamentosFiltro"
                     :categorias-filtro="$categoriasFiltro"

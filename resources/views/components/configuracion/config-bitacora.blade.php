@@ -53,7 +53,7 @@
     </div>
 
     {{-- Tabla de bitácora --}}
-    <div class="sigem-rep-view">
+    <div class="sigem-rep-view sigem-table-container">
         <div class="sigem-rep-vh">
             <div class="sigem-rep-meta">
                 Mostrando {{ count($bitacoraRows) }} eventos recientes
@@ -61,8 +61,8 @@
         </div>
 
         @if (count($bitacoraRows) > 0)
-            <div class="sigem-rep-table-wrap sigem-scroll-top">
-                <table class="fi-ta-table">
+            <div class="sigem-rep-table-wrap sigem-scroll-top sigem-table-scroll">
+                <table class="fi-ta-table sigem-table-modern">
                     <thead>
                         <tr>
                             <th>Fecha</th>
@@ -75,20 +75,25 @@
                     </thead>
                     <tbody>
                         @foreach ($bitacoraRows as $bIdx => $brow)
-                            @php $equipoTxt = $brow['equipo'] ?? '—'; @endphp
+                            @php
+                                $equipoTxt = $brow['equipo'] ?? '—';
+                                $usuarioPlain = strip_tags((string) ($brow['usuario'] ?? ''));
+                            @endphp
                             <tr wire:key="bitacora-row-{{ $brow['id'] ?? $bIdx }}">
-                                <td><span class="sigem-td-folio">{{ $brow['fecha'] }}</span></td>
-                                <td>{!! $brow['usuario'] !!}</td>
+                                <td class="sigem-cell-date"><span class="sigem-td-folio">{{ $brow['fecha'] }}</span></td>
+                                <td class="sigem-cell-primary sigem-cell-truncate" title="{{ $usuarioPlain }}">{!! $brow['usuario'] !!}</td>
                                 <td>{!! $brow['rol'] !!}</td>
                                 <td>{!! $brow['accion'] !!}</td>
-                                <td>
+                                <td class="sigem-cell-id">
                                     @if ($equipoTxt !== '—')
                                         <span class="sigem-td-folio">{{ $equipoTxt }}</span>
                                     @else
                                         <span style="color: var(--sig-muted);">—</span>
                                     @endif
                                 </td>
-                                <td>{{ $brow['detalle'] }}</td>
+                                <td class="sigem-cell-wrap-2-td" title="{{ $brow['detalle'] }}">
+                                    <div class="sigem-cell-wrap-2">{{ $brow['detalle'] }}</div>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

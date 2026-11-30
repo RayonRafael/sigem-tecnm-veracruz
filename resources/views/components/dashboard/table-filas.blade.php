@@ -101,26 +101,26 @@
                 </td>
 
                 {{-- 1. DEPARTAMENTO --}}
-                <td style="min-width: 170px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ $deptoNombre }}">
-                    <span style="font-size: 13.5px; color: var(--sig-text);">{{ $deptoNombre }}</span>
+                <td class="sigem-cell-wrap-2-td" style="min-width: 170px; max-width: 240px;" title="{{ $deptoNombre }}">
+                    <div class="sigem-cell-wrap-2" style="font-size: 13px; color: var(--sig-text);">{{ $deptoNombre }}</div>
                 </td>
 
                 {{-- 2. EQUIPO --}}
                 <td style="min-width: 220px; max-width: 280px;">
                     <div style="display: flex; flex-direction: column;">
-                        <strong style="color: var(--sig-text); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $nombreEquipo }}">{{ $nombreEquipo }}</strong>
-                        <span style="font-size: 12px; color: var(--sig-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="ID: {{ $codigo }}">ID: {{ $codigo }}</span>
+                        <strong class="sigem-cell-primary sigem-cell-truncate" style="line-height: 1.25;" title="{{ $nombreEquipo }}">{{ $nombreEquipo }}</strong>
+                        <span class="sigem-cell-id sigem-cell-truncate" style="margin-top: 2px;" title="ID: {{ $codigo }}">ID: {{ $codigo }}</span>
                     </div>
                 </td>
 
                 {{-- 3. CATEGORÍA --}}
                 <td style="min-width: 120px; white-space: nowrap;">
-                    <span class="sigem-pill neutral" style="font-weight: 500; white-space: nowrap;" title="{{ $categoria }}">{{ $categoria }}</span>
+                    <span class="sigem-pill neutral sigem-badge-pill sigem-badge-pill--gray sigem-badge-pill--no-dot" style="font-weight: 500; white-space: nowrap;" title="{{ $categoria }}">{{ $categoria }}</span>
                 </td>
 
                 {{-- 4. ESTADO --}}
                 <td style="min-width: 130px; white-space: nowrap;">
-                    <span class="sigem-pill {{ $pillCls }} sigem-badge {{ $estadoBadgeCls }}" style="white-space: nowrap;">
+                    <span class="sigem-pill {{ $pillCls }} sigem-badge sigem-badge-pill {{ $estadoBadgeCls }}" style="white-space: nowrap;">
                         <span class="sigem-dot"></span>{{ $estado }}
                     </span>
                 </td>
@@ -145,11 +145,11 @@
                                 };
                                 $rentaTooltip = "Vence el {$rentaFinStr} ({$rentaDias} días)";
                             @endphp
-                            <span class="sigem-badge {{ $rentaBadgeCls }}" style="white-space: nowrap;" title="{{ $rentaTooltip }}">
+                            <span class="sigem-badge sigem-badge-pill sigem-badge-pill--no-dot {{ $rentaBadgeCls }}" style="white-space: nowrap;" title="{{ $rentaTooltip }}">
                                 {{ $rentaEmoji }} {{ $rentaEst }}
                             </span>
                         @elseif(($inv->tipo_propiedad ?? '') === 'Propio')
-                            <span class="sigem-badge sigem-badge-renta--propio" style="white-space: nowrap;">Propio</span>
+                            <span class="sigem-badge sigem-badge-pill sigem-badge-pill--green sigem-badge-renta--propio" style="white-space: nowrap;">Propio</span>
                         @else
                             <span style="color: var(--sig-muted);">—</span>
                         @endif
@@ -157,17 +157,17 @@
                 @endif
 
                 {{-- 5. ÁREA --}}
-                <td style="min-width: 160px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ $areaUbicacion }}">
-                    <span style="font-size: 13.5px; color: var(--sig-muted);">{{ $areaUbicacion }}</span>
+                <td class="sigem-cell-truncate" style="min-width: 160px; max-width: 220px;" title="{{ $areaUbicacion }}">
+                    <span style="font-size: 13px; color: var(--sig-muted);">{{ $areaUbicacion }}</span>
                 </td>
 
                 {{-- 6. AULA --}}
                 <td style="min-width: 80px; white-space: nowrap;">
-                    <span style="font-size: 13.5px; color: var(--sig-muted);">{{ $aula }}</span>
+                    <span style="font-size: 13px; color: var(--sig-muted);">{{ $aula }}</span>
                 </td>
 
                 {{-- 7. NO. DE SERIE --}}
-                <td style="min-width: 140px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ $numSerie }}">
+                <td class="sigem-cell-truncate" style="min-width: 140px; max-width: 180px;" title="{{ $numSerie }}">
                     <span style="font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--sig-text);">{{ $numSerie }}</span>
                 </td>
 
@@ -182,11 +182,11 @@
                 </td>
 
                 {{-- 10. ACCIONES --}}
-                <td class="fi-ta-actions-cell" style="min-width: 104px; width: 104px; text-align: center; white-space: nowrap;">
-                    <div class="fi-ta-actions" style="display: inline-flex; align-items: center; justify-content: center; gap: 3px;">
+                <td class="fi-ta-actions-cell sigem-cell-actions" style="min-width: 112px; width: 116px; text-align: center; white-space: nowrap;">
+                    <div class="fi-ta-actions sigem-actions-modern">
                         <button type="button"
                                 wire:click="verEquipo({{ $inv->id_inventario ?? $inv->id }})"
-                                class="fi-icon-btn sigem-dash-btn"
+                                class="fi-icon-btn sigem-dash-btn btn-icon"
                                 title="Ver detalle"
                                 aria-label="Ver detalle">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
@@ -196,7 +196,7 @@
                         </button>
                         <button type="button"
                                 wire:click="editarEquipo({{ $inv->id_inventario ?? $inv->id }})"
-                                class="fi-icon-btn sigem-dash-btn"
+                                class="fi-icon-btn sigem-dash-btn btn-icon"
                                 title="Modificar"
                                 aria-label="Modificar">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
@@ -207,7 +207,7 @@
                         @if($panel === 'admin')
                             <button type="button"
                                     wire:click="eliminarEquipo({{ $inv->id_inventario ?? $inv->id }})"
-                                    class="fi-icon-btn sigem-dash-btn fi-icon-btn-danger"
+                                    class="fi-icon-btn sigem-dash-btn fi-icon-btn-danger btn-icon btn-icon--danger"
                                     title="Eliminar"
                                     aria-label="Eliminar">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">

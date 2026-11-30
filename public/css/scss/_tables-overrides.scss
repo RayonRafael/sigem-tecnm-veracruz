@@ -414,28 +414,35 @@
   }
 }
 
-/* Tablas de Catálogos (Configuración — colores dinámicos por catálogo --sigem-cat-*) */
+/* Tablas de Catálogos (Configuración — tabla moderna con paleta dinámica --sigem-cat-*) */
 .sigem-cat-table {
-  table-layout: fixed !important;
+  table-layout: auto !important;
   width: 100% !important;
 
   thead th {
-    background: var(--sigem-cat-header) !important;
-    color: var(--sigem-cat-text) !important;
-    font-weight: 700 !important;
-    font-size: 12px !important;
-    padding: 10px 14px !important;
-    border-bottom: 2px solid var(--sigem-cat-border) !important;
+    background: transparent !important;
+    color: #94a3b8 !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    padding: 12px 14px !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    white-space: nowrap !important;
   }
 
   tbody td {
-    padding: 10px 14px !important;
+    padding: 12px 14px !important;
     font-size: 13px !important;
+    color: #374151;
+    border-bottom: 1px solid #f8fafc !important;
+    vertical-align: middle !important;
   }
 
   tbody tr {
     background: var(--sig-surface, #ffffff) !important;
-    transition: background-color 0.15s ease;
+    border-left: 3px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 
     &:nth-child(even) {
       background: var(--sigem-cat-bg-zebra) !important;
@@ -443,6 +450,11 @@
 
     &:hover {
       background: var(--sigem-cat-bg) !important;
+      border-left-color: var(--sigem-cat-border) !important;
+    }
+
+    &:last-child td {
+      border-bottom: none !important;
     }
   }
 
@@ -454,22 +466,35 @@
     max-width: 72px !important;
     text-align: center !important;
     white-space: nowrap !important;
+    color: #94a3b8 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+
+    .sigem-td-folio {
+      color: #94a3b8 !important;
+      font-weight: 500 !important;
+      font-size: 12px !important;
+    }
   }
 
   .sigem-col-actions,
   thead th.sigem-col-actions,
   tbody td.sigem-col-actions {
-    width: 104px !important;
-    min-width: 104px !important;
-    max-width: 104px !important;
+    width: 116px !important;
+    min-width: 108px !important;
+    max-width: 124px !important;
     text-align: center !important;
-    padding: 4px 6px !important;
+    padding: 6px 10px !important;
+    position: sticky;
+    right: 0;
+    background: inherit;
+    z-index: 2;
   }
 
   thead th:nth-child(2),
   tbody td:nth-child(2) {
     width: auto !important;
-    max-width: none !important;
+    max-width: 280px !important;
   }
 }
 
@@ -482,41 +507,187 @@
 }
 
 /* ============================================
-   DISEÑO FASE 2: Tablas con paleta pastel por módulo (--sm-*)
-   (No afecta Reportes ni Catálogos .sigem-cat-table)
+   DISEÑO FASE 3: Tabla moderna global (Stripe / Linear) + Fix Overflow
+   (No afecta Reportes; reutiliza --sm-* y --sigem-cat-*)
    ============================================ */
+.sigem-table-container {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #f1f5f9;
+  border-bottom: 2px solid var(--sm-border, var(--sigem-cat-border, #8b5cf6));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+
+  .sigem-table-scroll {
+    padding: 0;
+  }
+}
+
+.sigem-table-footer {
+  padding: 12px 16px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #fafbfc;
+}
+
+.sigem-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 12px,
+    black calc(100% - 12px),
+    transparent 100%
+  );
+
+  table {
+    min-width: 100%;
+  }
+}
+
+/* Contenedor Filament moderno en módulos */
+:is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-rentas, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-ta-ctn {
+  background: #ffffff !important;
+  border-radius: 12px !important;
+  border: 1px solid #f1f5f9 !important;
+  border-bottom: 2px solid var(--sm-border, #8b5cf6) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+  overflow: hidden !important;
+}
+
+/* Estilos de tabla moderna: explícita (.sigem-table-modern) y en los 7 módulos */
+.sigem-table-modern,
 :is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-rentas, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-ta-table {
+  background: #ffffff;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+
   thead th {
-    background: var(--sm-header) !important;
-    color: var(--sm-text) !important;
-    border-bottom: 2px solid var(--sm-border) !important;
+    background: transparent !important;
+    color: #94a3b8 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    padding: 12px 14px !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    white-space: nowrap !important;
 
     *,
     button,
     span,
     .fi-ta-header-cell-label {
-      color: var(--sm-text) !important;
+      color: #94a3b8 !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.06em !important;
     }
 
     &:last-child:empty::after,
     &.fi-ta-actions-cell:empty::after,
     &.fi-ta-actions-header-cell:empty::after {
-      color: var(--sm-text) !important;
+      color: #94a3b8 !important;
     }
   }
 
   tbody tr {
-    background: var(--sig-surface, #ffffff) !important;
-    transition: background-color 0.15s ease;
+    background: #ffffff !important;
+    border-left: 3px solid transparent;
+    transition: all 0.15s ease;
 
     &:nth-child(even) {
-      background: var(--sm-zebra) !important;
+      background: var(--sm-zebra, var(--sigem-cat-bg-zebra, #fafbfc)) !important;
     }
 
     &:hover {
-      background: var(--sm-bg) !important;
+      background: var(--sm-bg, var(--sigem-cat-bg, #f8fafc)) !important;
+      border-left-color: var(--sm-border, var(--sigem-cat-border, #8b5cf6)) !important;
+
+      > td:first-child {
+        box-shadow: inset 3px 0 0 0 var(--sm-border, var(--sigem-cat-border, #8b5cf6));
+      }
+    }
+
+    &:last-child td {
+      border-bottom: none !important;
     }
   }
+
+  tbody td {
+    padding: 12px 14px !important;
+    font-size: 13px !important;
+    color: #374151;
+    border-bottom: 1px solid #f8fafc !important;
+    vertical-align: middle !important;
+  }
+
+  tfoot tr:hover {
+    background: transparent !important;
+    border-left-color: transparent !important;
+  }
+
+  /* Helpers de celda y estrategia anti-overflow */
+  .sigem-cell-primary {
+    font-weight: 600 !important;
+    color: #111827 !important;
+  }
+
+  .sigem-cell-id {
+    color: #94a3b8 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    white-space: nowrap !important;
+    width: 50px;
+  }
+
+  .sigem-cell-truncate {
+    max-width: 280px;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .sigem-cell-wrap-2 {
+    max-width: 300px;
+    white-space: normal !important;
+    line-height: 1.4 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+
+  .sigem-cell-date {
+    white-space: nowrap !important;
+    width: 100px;
+    color: #6b7280 !important;
+    font-size: 12.5px !important;
+  }
+
+  .sigem-cell-actions,
+  td.fi-ta-actions-cell,
+  th.fi-ta-actions-header-cell {
+    white-space: nowrap !important;
+    width: 120px;
+    position: sticky;
+    right: 0;
+    background: inherit;
+    z-index: 2;
+  }
+}
+
+/* Asegurar que wrappers de celdas wrap-2 permitan 2 líneas dentro de Filament */
+.fi-ta-table tbody td:has(.sigem-cell-wrap-2),
+.sigem-table-modern tbody td.sigem-cell-wrap-2-td {
+  white-space: normal !important;
+  overflow: visible !important;
 }
 
 /* Botones de acción compactos de 26px en catálogos */

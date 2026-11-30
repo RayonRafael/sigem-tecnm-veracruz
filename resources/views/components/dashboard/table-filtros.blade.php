@@ -82,8 +82,8 @@
 </div>
 
 {{-- TABLA COMPLETA CON SCROLL HORIZONTAL SUPERIOR --}}
-<div class="sigem-rep-table-wrap sigem-scroll-top">
-    <table class="fi-ta-table">
+<div class="sigem-rep-table-wrap sigem-scroll-top sigem-table-scroll">
+    <table class="fi-ta-table sigem-table-modern">
         <thead>
             <tr>
                 <th style="width: 44px; min-width: 44px; text-align: center; padding: 6px;">

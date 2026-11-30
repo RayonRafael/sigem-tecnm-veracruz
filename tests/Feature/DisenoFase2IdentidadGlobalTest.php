@@ -84,7 +84,7 @@ class DisenoFase2IdentidadGlobalTest extends TestCase
         $this->assertStringContainsString('var(--sm-border', $css);
         $this->assertStringContainsString('var(--sm-text', $css);
         $this->assertStringContainsString('var(--sm-header)', $css);
-        $this->assertStringContainsString('var(--sm-zebra)', $css);
+        $this->assertStringContainsString('var(--sm-zebra', $css);
 
         // Catálogos Fase 1b intacto
         $this->assertStringContainsString('--sigem-cat-bg', $css);

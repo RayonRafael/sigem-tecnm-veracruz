@@ -43,19 +43,54 @@
   border: 1px solid #ef4444;
 }
 
-/* ===== DISEÑO FASE 2: Badges pastel WCAG AA por módulo ===== */
+/* ===== DISEÑO FASE 2 + FASE 3: Badges pill-shaped WCAG AA por módulo ===== */
 .sigem-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 9px;
-  border-radius: 99px;
-  font-size: 11.5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
   border: 1px solid transparent;
 }
+
+.sigem-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.8;
+    flex-shrink: 0;
+  }
+
+  &:has(.sigem-dot)::before,
+  &.sigem-badge-pill--no-dot::before {
+    display: none;
+  }
+}
+
+.sigem-badge-pill--green  { color: #15803d; background: #dcfce7; }
+.sigem-badge-pill--blue   { color: #1d4ed8; background: #dbeafe; }
+.sigem-badge-pill--yellow { color: #a16207; background: #fef9c3; }
+.sigem-badge-pill--red    { color: #b91c1c; background: #fee2e2; }
+.sigem-badge-pill--orange { color: #c2410c; background: #ffedd5; }
+.sigem-badge-pill--purple { color: #6d28d9; background: #ede9fe; }
+.sigem-badge-pill--gray   { color: #6b7280; background: #f3f4f6; }
 
 /* Inventario — Estados */
 .sigem-badge.sigem-badge-inv--disponible,

@@ -592,6 +592,92 @@
   }
 }
 
+/* ===== DISEÑO FASE 3: Acciones modernas con iconos suaves + helpers de celda ===== */
+.sigem-actions-modern {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  opacity: 0.5;
+  transition: opacity 0.15s ease;
+
+  &:hover,
+  &:focus-within {
+    opacity: 1;
+  }
+
+  .btn-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: #6b7280;
+
+    &:hover {
+      background: var(--sm-bg, var(--sigem-cat-bg, #f1f5f9));
+      color: var(--sm-text, var(--sigem-cat-text, #374151));
+    }
+  }
+
+  .btn-icon--danger:hover {
+    background: #fef2f2;
+    color: #dc2626;
+  }
+}
+
+tr:hover .sigem-actions-modern {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .sigem-actions-modern {
+    opacity: 1;
+  }
+}
+
+.sigem-cell-primary {
+  font-weight: 600;
+  color: #111827;
+}
+
+.sigem-cell-id {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sigem-cell-truncate {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sigem-cell-wrap-2 {
+  max-width: 300px;
+  white-space: normal;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.sigem-cell-date {
+  white-space: nowrap;
+  width: 100px;
+  color: #6b7280;
+  font-size: 12.5px;
+}
+
 .sigem-cat {
   &-tabs {
     display: flex;

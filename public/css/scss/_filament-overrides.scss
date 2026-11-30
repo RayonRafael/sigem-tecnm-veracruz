@@ -822,3 +822,45 @@ header.fi-topbar nav>div.ms-auto,
     color: var(--sig-text, #0f172a) !important;
   }
 }
+
+/* ============================================
+   DISEÑO FASE 3: Acciones con iconos suaves en tablas Filament
+   ============================================ */
+:is(.sigem-table-modern, .sigem-cat-table, .sigem-mod-dashboard .fi-ta-table, .sigem-mod-inventario .fi-ta-table, .fi-resource-inventarios .fi-ta-table, .sigem-mod-solicitudes .fi-ta-table, .fi-resource-solicituds .fi-ta-table, .sigem-mod-mantenimiento .fi-ta-table, .fi-resource-mantenimientos .fi-ta-table, .sigem-mod-bitacora .fi-ta-table, .sigem-mod-usuarios .fi-ta-table, .fi-resource-users .fi-ta-table) {
+  tbody tr .fi-ta-actions {
+    opacity: 0.5;
+    transition: opacity 0.15s ease;
+  }
+
+  tbody tr:hover .fi-ta-actions,
+  tbody tr:focus-within .fi-ta-actions {
+    opacity: 1;
+  }
+
+  tbody td.fi-ta-actions-cell :is(button, a) {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: all 0.15s ease !important;
+
+    &:hover {
+      background: var(--sm-bg, var(--sigem-cat-bg, #f1f5f9)) !important;
+      color: var(--sm-text, var(--sigem-cat-text, #374151)) !important;
+    }
+
+    &.fi-icon-btn-danger:hover,
+    &[title*="Eliminar"]:hover {
+      background: #fef2f2 !important;
+      color: #dc2626 !important;
+    }
+  }
+}
+
+@media (hover: none) {
+  .fi-ta-table tbody tr .fi-ta-actions {
+    opacity: 1 !important;
+  }
+}

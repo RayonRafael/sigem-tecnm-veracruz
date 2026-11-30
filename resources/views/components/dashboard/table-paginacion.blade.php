@@ -3,7 +3,7 @@
 ])
 
 @if($inventariosPaginados instanceof \Illuminate\Pagination\LengthAwarePaginator)
-    <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--sig-border); flex-wrap: wrap; gap: 12px;">
+    <div class="sigem-table-footer">
         <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sig-muted);">
             <span>Mostrar</span>
             <select wire:model.live="perPage" class="fi-table-individual-search-select" style="width: auto; padding: 3px 8px; font-size: 13px;">

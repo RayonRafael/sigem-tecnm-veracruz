@@ -24,13 +24,16 @@ class InventarioTableSchema
             Tables\Columns\TextColumn::make('departamento.nombre')
                 ->label('Departamento')
                 ->extraHeaderAttributes(['style' => 'min-width: 180px;'])
-                ->extraCellAttributes(['style' => 'min-width: 180px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-wrap-2-td', 'style' => 'min-width: 180px; max-width: 260px;'])
+                ->html()
                 ->tooltip(fn (Inventario $record): ?string => $record->departamento?->nombre ?? $record->area?->departamento?->nombre)
-                ->getStateUsing(function (Inventario $record): ?string {
-                    return $record->departamento?->nombre
+                ->getStateUsing(function (Inventario $record): string {
+                    $depto = $record->departamento?->nombre
                         ?? $record->area?->departamento?->nombre
                         ?? ($record->ubicacion_fisica ? explode(' > ', $record->ubicacion_fisica)[0] ?? null : null)
                         ?? '—';
+
+                    return '<div class="sigem-cell-wrap-2" title="' . e($depto) . '">' . e($depto) . '</div>';
                 })
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     return $query->where(function (Builder $q) use ($search) {
@@ -62,8 +65,8 @@ class InventarioTableSchema
                     $titleMain = e($nombre);
                     $titleSub = e($cod ?? ('#' . ($record->id_inventario ?? $record->id)));
 
-                    return '<div class="td-main" title="' . $titleMain . '" style="font-weight:600;line-height:1.25;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' . $titleMain . '</div>'
-                        . '<div class="td-sub" title="' . $titleSub . '" style="font-size:11.5px;color:#6b7280;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' . e($sub) . '</div>';
+                    return '<div class="td-main sigem-cell-primary sigem-cell-truncate" title="' . $titleMain . '" style="line-height:1.25;">' . $titleMain . '</div>'
+                        . '<div class="td-sub sigem-cell-id sigem-cell-truncate" title="' . $titleSub . '" style="margin-top:1px;">' . e($sub) . '</div>';
                 })
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     return $query->where(function (Builder $q) use ($search) {
@@ -118,7 +121,7 @@ class InventarioTableSchema
                         default => 'sigem-badge-sol--cancelado',
                     };
 
-                    return '<span class="sigem-badge ' . $badgeCls . '">'
+                    return '<span class="sigem-badge sigem-badge-pill ' . $badgeCls . '">'
                         . '<span class="sigem-dot" style="margin-right:0;"></span>'
                         . e($estado)
                         . '</span>';
@@ -131,7 +134,7 @@ class InventarioTableSchema
             Tables\Columns\TextColumn::make('area.nombre')
                 ->label('Área')
                 ->extraHeaderAttributes(['style' => 'min-width: 180px;'])
-                ->extraCellAttributes(['style' => 'min-width: 180px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-truncate', 'style' => 'min-width: 180px; max-width: 220px;'])
                 ->tooltip(function (Inventario $record): ?string {
                     if ($record->area?->nombre) {
                         return $record->area->nombre;
@@ -200,7 +203,7 @@ class InventarioTableSchema
             Tables\Columns\TextColumn::make('num_serie')
                 ->label('No. de serie')
                 ->extraHeaderAttributes(['style' => 'min-width: 150px;'])
-                ->extraCellAttributes(['style' => 'min-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-truncate', 'style' => 'min-width: 150px;'])
                 ->tooltip(fn (?string $state): ?string => $state)
                 ->searchable(isIndividual: true)
                 ->sortable()

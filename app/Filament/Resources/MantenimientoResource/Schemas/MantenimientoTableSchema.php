@@ -20,7 +20,8 @@ class MantenimientoTableSchema
                 ->formatStateUsing(fn ($state) => '#' . str_pad($state, 4, '0', STR_PAD_LEFT))
                 ->fontFamily('mono')
                 ->weight(FontWeight::Bold)
-                ->extraAttributes(['class' => 'sigem-td-folio'])
+                ->extraAttributes(['class' => 'sigem-td-folio sigem-cell-id'])
+                ->extraCellAttributes(['class' => 'sigem-cell-id'])
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     $num = preg_replace('/[^0-9]/', '', $search);
 
@@ -36,9 +37,11 @@ class MantenimientoTableSchema
             Tables\Columns\TextColumn::make('inventario.num_serie')
                 ->label('Equipo')
                 ->getStateUsing(fn (Mantenimiento $record): string => $record->inventario?->codigo ?? $record->inventario?->num_serie ?? '—')
+                ->tooltip(fn (Mantenimiento $record): ?string => trim(($record->inventario?->codigo ?? $record->inventario?->num_serie ?? '') . ' ' . ($record->inventario?->material?->nombre ?? $record->inventario?->subtipo ?? '')))
                 ->fontFamily('mono')
                 ->weight(FontWeight::Bold)
-                ->extraAttributes(['class' => 'sigem-td-folio'])
+                ->extraAttributes(['class' => 'sigem-td-folio sigem-cell-primary'])
+                ->extraCellAttributes(['class' => 'sigem-cell-truncate'])
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     return $query->whereHas('inventario', function (Builder $q) use ($search) {
                         $q->where('codigo', 'like', "%{$search}%")
@@ -52,19 +55,28 @@ class MantenimientoTableSchema
         if ($esAdmin) {
             $columns[] = Tables\Columns\TextColumn::make('nombre_tecnico')
                 ->label('Técnico')
+                ->tooltip(fn ($state): ?string => $state)
+                ->extraCellAttributes(['class' => 'sigem-cell-truncate'])
                 ->searchable(isIndividual: true)
                 ->sortable();
         }
 
         $columns[] = Tables\Columns\TextColumn::make('tipo_mantenimiento')
             ->label('Tipo')
-            ->badge()
-            ->formatStateUsing(fn (?string $state): string => $state ? '● ' . $state : '—')
-            ->colors([
-                'success' => 'Preventivo',
-                'danger' => 'Correctivo',
-                'primary' => 'Mejora',
-            ])
+            ->html()
+            ->formatStateUsing(function (?string $state): string {
+                if (! $state) {
+                    return '—';
+                }
+                $cls = match ($state) {
+                    'Preventivo' => 'sigem-badge-pill--green',
+                    'Correctivo' => 'sigem-badge-pill--red',
+                    'Mejora' => 'sigem-badge-pill--blue',
+                    default => 'sigem-badge-pill--gray',
+                };
+
+                return '<span class="sigem-badge sigem-badge-pill ' . $cls . '">' . e($state) . '</span>';
+            })
             ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('tipo_mantenimiento', $search), isIndividual: true);
 
         $columns[] = Tables\Columns\TextColumn::make('estado')
@@ -78,22 +90,23 @@ class MantenimientoTableSchema
                     default => $state ?? 'En revisión',
                 };
                 $cls = match ($state) {
-                    'En revisión', 'Pendiente Revision Admin', 'Solicitado' => 'sigem-badge-mant--pendiente',
-                    'Autorizado' => 'sigem-badge-mant--autorizado',
-                    'En proceso' => 'sigem-badge-mant--en-proceso',
-                    'Terminado', 'Completado' => 'sigem-badge-mant--completado',
-                    'Rechazado' => 'sigem-badge-mant--rechazado',
-                    'Cancelado' => 'sigem-badge-mant--cancelado',
-                    default => 'sigem-badge-mant--cancelado',
+                    'En revisión', 'Pendiente Revision Admin', 'Solicitado' => 'sigem-badge-pill--yellow sigem-badge-mant--pendiente',
+                    'Autorizado' => 'sigem-badge-pill--green sigem-badge-mant--autorizado',
+                    'En proceso' => 'sigem-badge-pill--blue sigem-badge-mant--en-proceso',
+                    'Terminado', 'Completado' => 'sigem-badge-pill--green sigem-badge-mant--completado',
+                    'Rechazado' => 'sigem-badge-pill--red sigem-badge-mant--rechazado',
+                    'Cancelado' => 'sigem-badge-pill--gray sigem-badge-mant--cancelado',
+                    default => 'sigem-badge-pill--gray sigem-badge-mant--cancelado',
                 };
 
-                return '<span class="sigem-badge ' . $cls . '">● ' . e($label) . '</span>';
+                return '<span class="sigem-badge sigem-badge-pill ' . $cls . '">' . e($label) . '</span>';
             })
             ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('estado', $search), isIndividual: true);
 
         $columns[] = Tables\Columns\TextColumn::make('fecha_solicitud')
             ->label('Fecha')
             ->date('d/m/Y')
+            ->extraCellAttributes(['class' => 'sigem-cell-date'])
             ->searchable(query: function (Builder $query, string $search): Builder {
                 if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', trim($search), $m)) {
                     $search = sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);

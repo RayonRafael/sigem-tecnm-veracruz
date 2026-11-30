@@ -19,7 +19,8 @@ class SolicitudTableSchema
                 ->formatStateUsing(fn ($state) => 'FOLIO-' . str_pad($state, 5, '0', STR_PAD_LEFT))
                 ->fontFamily('mono')
                 ->weight(FontWeight::Bold)
-                ->extraAttributes(['class' => 'sigem-td-folio'])
+                ->extraAttributes(['class' => 'sigem-td-folio sigem-cell-id'])
+                ->extraCellAttributes(['class' => 'sigem-cell-id'])
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     $num = preg_replace('/[^0-9]/', '', $search);
 
@@ -36,6 +37,8 @@ class SolicitudTableSchema
         if ($esAdmin) {
             $columns[] = Tables\Columns\TextColumn::make('usuario.name')
                 ->label('Solicitante')
+                ->tooltip(fn ($state): ?string => $state)
+                ->extraCellAttributes(['class' => 'sigem-cell-primary sigem-cell-truncate'])
                 ->searchable(isIndividual: true)
                 ->sortable();
         }
@@ -53,15 +56,15 @@ class SolicitudTableSchema
                     default => $state ?? '—',
                 };
                 $cls = match ($label) {
-                    'Entrada' => 'sigem-badge-tipo--entrada',
-                    'Salida' => 'sigem-badge-tipo--salida',
-                    'Entrega' => 'sigem-badge-tipo--entrega',
-                    'Baja' => 'sigem-badge-tipo--baja',
-                    'Traslado' => 'sigem-badge-tipo--traslado',
-                    default => 'sigem-badge-sol--cancelado',
+                    'Entrada' => 'sigem-badge-pill--blue sigem-badge-tipo--entrada',
+                    'Salida' => 'sigem-badge-pill--orange sigem-badge-tipo--salida',
+                    'Entrega' => 'sigem-badge-pill--green sigem-badge-tipo--entrega',
+                    'Baja' => 'sigem-badge-pill--red sigem-badge-tipo--baja',
+                    'Traslado' => 'sigem-badge-pill--purple sigem-badge-tipo--traslado',
+                    default => 'sigem-badge-pill--gray sigem-badge-sol--cancelado',
                 };
 
-                return '<span class="sigem-badge ' . $cls . '">' . e($label) . '</span>';
+                return '<span class="sigem-badge sigem-badge-pill ' . $cls . '">' . e($label) . '</span>';
             })
             ->searchable(query: function (Builder $query, string $search): Builder {
                 $mapped = match (trim($search)) {
@@ -80,20 +83,21 @@ class SolicitudTableSchema
             ->formatStateUsing(function (?string $state): string {
                 $label = $state ?? 'Pendiente';
                 $cls = match ($label) {
-                    'Pendiente' => 'sigem-badge-sol--pendiente',
-                    'Autorizado', 'Entregado', 'Completado' => 'sigem-badge-sol--autorizado',
-                    'Rechazado' => 'sigem-badge-sol--rechazado',
-                    'Cancelado' => 'sigem-badge-sol--cancelado',
-                    default => 'sigem-badge-sol--cancelado',
+                    'Pendiente' => 'sigem-badge-pill--yellow sigem-badge-sol--pendiente',
+                    'Autorizado', 'Entregado', 'Completado' => 'sigem-badge-pill--green sigem-badge-sol--autorizado',
+                    'Rechazado' => 'sigem-badge-pill--red sigem-badge-sol--rechazado',
+                    'Cancelado' => 'sigem-badge-pill--gray sigem-badge-sol--cancelado',
+                    default => 'sigem-badge-pill--gray sigem-badge-sol--cancelado',
                 };
 
-                return '<span class="sigem-badge ' . $cls . '">● ' . e($label) . '</span>';
+                return '<span class="sigem-badge sigem-badge-pill ' . $cls . '">' . e($label) . '</span>';
             })
             ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('estado', $search), isIndividual: true);
 
         $columns[] = Tables\Columns\TextColumn::make('fecha_solicitud')
             ->label('Fecha')
             ->date('d/m/Y')
+            ->extraCellAttributes(['class' => 'sigem-cell-date'])
             ->searchable(query: function (Builder $query, string $search): Builder {
                 if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', trim($search), $m)) {
                     $search = sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);
