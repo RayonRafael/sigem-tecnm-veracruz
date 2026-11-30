@@ -68,12 +68,35 @@ trait ConAccionesCatalogoConfig
     public function verUsuarioAction(): Actions\ViewAction { return $this->accionVer('verUsuario', UserResource::class, 'usuario'); }
     public function eliminarUsuarioAction(): Actions\DeleteAction { return $this->accionEliminar('eliminarUsuario', UserResource::class, 'Usuario eliminado exitosamente', 'usuario'); }
 
+    /**
+     * Metadatos de presentación (icono + título + descripción) para headers ricos de slide-overs.
+     *
+     * @return array{icono: string, titulo: string, descripcion: string}
+     */
+    protected function getSlideOverHeaderMeta(string $singular): array
+    {
+        return match ($singular) {
+            'departamento' => ['icono' => '🏢', 'titulo' => 'Crear departamento', 'descripcion' => 'Registra un nuevo departamento en el sistema'],
+            'área' => ['icono' => '📁', 'titulo' => 'Crear área', 'descripcion' => 'Registra una nueva área dentro de un departamento'],
+            'material' => ['icono' => '📦', 'titulo' => 'Crear material', 'descripcion' => 'Registra un nuevo material en el catálogo'],
+            'tipo de material' => ['icono' => '📋', 'titulo' => 'Crear tipo', 'descripcion' => 'Registra un nuevo tipo de material'],
+            'marca' => ['icono' => '🏷️', 'titulo' => 'Crear marca', 'descripcion' => 'Registra una nueva marca de material'],
+            'proveedor' => ['icono' => '🚚', 'titulo' => 'Crear proveedor', 'descripcion' => 'Registra un nuevo proveedor en el catálogo'],
+            'unidad de medida' => ['icono' => '📏', 'titulo' => 'Crear unidad', 'descripcion' => 'Registra una nueva unidad de medida'],
+            'receptor' => ['icono' => '👤', 'titulo' => 'Crear receptor', 'descripcion' => 'Registra un nuevo receptor de equipo'],
+            'usuario' => ['icono' => '👥', 'titulo' => 'Crear usuario', 'descripcion' => 'Registra un nuevo usuario en el sistema'],
+            default => ['icono' => '⚙️', 'titulo' => 'Crear ' . $singular, 'descripcion' => 'Da de alta un registro en el catálogo institucional.'],
+        };
+    }
+
     protected function accionCrear(string $nombre, string $resource, string $mensaje, string $singular): Actions\CreateAction
     {
+        $meta = $this->getSlideOverHeaderMeta($singular);
+
         return Actions\CreateAction::make($nombre)
             ->model($resource::getModel())
-            ->modalHeading(fn () => '+ Nuevo ' . $singular)
-            ->modalDescription(fn () => 'Da de alta un registro en el catálogo institucional.')
+            ->modalHeading(fn () => $meta['icono'] . ' ' . $meta['titulo'])
+            ->modalDescription(fn () => $meta['descripcion'])
             ->form(fn (Form $form): Form => $resource::form($form))
             ->mutateFormDataUsing(function (array $data) use ($resource): array {
                 if ($resource === UserResource::class && isset($data['roles'])) {

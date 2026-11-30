@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <div>
+    <div class="sigem-config-page">
         {{-- Encabezado principal --}}
         <div class="sigem-rep-header">
             <div style="display: flex; align-items: center; gap: 10px;">
@@ -12,9 +12,24 @@
         @php
             $catalogos = $this->getCatalogosList();
             $catActivo = $this->getDatosCatalogoActivo();
+            $mostrando = count($catActivo['rows'] ?? []);
+            $totalCatalogo = (int) ($catActivo['total'] ?? $mostrando);
+            $emptyCatalogos = [
+                'departamentos' => ['icono' => '🏢', 'titulo' => 'No hay departamentos registrados'],
+                'areas' => ['icono' => '📁', 'titulo' => 'No hay áreas registradas'],
+                'materiales' => ['icono' => '📦', 'titulo' => 'No hay materiales registrados'],
+                'tipos' => ['icono' => '📋', 'titulo' => 'No hay tipos registrados'],
+                'marcas' => ['icono' => '🏷️', 'titulo' => 'No hay marcas registradas'],
+                'unidades' => ['icono' => '📏', 'titulo' => 'No hay unidades registradas'],
+                'receptores' => ['icono' => '👤', 'titulo' => 'No hay receptores registrados'],
+            ];
+            $emptyMeta = $emptyCatalogos[$catActivo['id'] ?? $catalogoActivo] ?? [
+                'icono' => '📭',
+                'titulo' => 'No hay registros en este catálogo',
+            ];
         @endphp
 
-        {{-- Franja informativa celeste --}}
+        {{-- Franja informativa --}}
         <div class="sigem-note-strip">
             <span style="font-size: 20px; line-height: 1;">💡</span>
             <div>
@@ -22,17 +37,29 @@
             </div>
         </div>
 
-        {{-- Fila de chips de catálogo con conteos --}}
-        <div class="sigem-cat-tabs">
-            @foreach ($catalogos as $cat)
-                <button type="button"
-                        wire:click="setCatalogo('{{ $cat['id'] }}')"
-                        class="sigem-cat-tab {{ $catalogoActivo === $cat['id'] ? 'active' : '' }}"
-                        title="Ver catálogo de {{ $cat['nombre'] }}">
-                    {{ $cat['emoji'] }} {{ $cat['nombre'] }}
-                    <b>{{ $cat['total'] }}</b>
-                </button>
-            @endforeach
+        {{-- Breadcrumb con pill violeta + pestañas de catálogos estilo Reportes --}}
+        <div class="sigem-config-header" aria-label="Navegación de catálogos">
+            <span class="sigem-config-breadcrumb">
+                <span>⚙️ Catálogos</span>
+                <span class="sigem-config-breadcrumb-pill">({{ count($catalogos) }} catálogos)</span>
+                <span aria-hidden="true">›</span>
+                <span>{{ $catActivo['emoji'] ?? '📁' }} {{ $catActivo['nombre'] ?? 'Catálogo' }}</span>
+                <span class="sigem-config-breadcrumb-pill">({{ $totalCatalogo }} registros)</span>
+            </span>
+        </div>
+
+        <div class="sigem-config-nav-panel">
+            <div class="sigem-cat-tabs">
+                @foreach ($catalogos as $cat)
+                    <button type="button"
+                            wire:click="setCatalogo('{{ $cat['id'] }}')"
+                            class="sigem-cat-tab {{ $catalogoActivo === $cat['id'] ? 'active' : '' }}"
+                            title="Ver catálogo de {{ $cat['nombre'] }}">
+                        {{ $cat['emoji'] }} {{ $cat['nombre'] }}
+                        <b>{{ $cat['total'] }}</b>
+                    </button>
+                @endforeach
+            </div>
         </div>
 
         {{-- Tabla del catálogo seleccionado --}}
@@ -43,16 +70,17 @@
                         <h3>{{ $catActivo['emoji'] }} Catálogo de {{ $catActivo['nombre'] }}</h3>
                         <span class="sigem-pill ro">👁 Solo lectura</span>
                     </div>
-                    <div class="sigem-rep-meta">
-                        {{ $catActivo['total'] }} registros encontrados
+                    <div class="sigem-rep-meta" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
+                        <span class="sigem-config-counter-badge">Mostrando {{ $mostrando }} de {{ $totalCatalogo }} registros</span>
+                        <span>{{ $totalCatalogo }} registros encontrados</span>
                     </div>
                 </div>
                 <div style="display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <div style="position: relative;">
+                    <div class="sigem-config-search" style="min-width: 240px;">
+                        <span class="sigem-config-search-icon" aria-hidden="true">🔍</span>
                         <input type="text"
                                wire:model.live.debounce.300ms="search"
-                               placeholder="{{ $this->getPlaceholder() }}"
-                               style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--sig-border); font-size: 13.5px; min-width: 260px; outline: none;">
+                               placeholder="{{ $this->getPlaceholder() }}">
                     </div>
                     @if (filled($search))
                         <button type="button"
@@ -83,7 +111,7 @@
                 </div>
             </div>
 
-            @if (count($catActivo['rows']) > 0)
+            @if ($mostrando > 0)
                 <div class="sigem-rep-table-wrap sigem-scroll-top">
                     <table class="fi-ta-table sigem-cat-table sigem-cat-{{ $catActivo['id'] }}">
                         <thead>
@@ -116,8 +144,14 @@
                     </table>
                 </div>
             @else
-                <div class="sigem-rep-empty">
-                    Sin registros coincidentes en este catálogo por ahora.
+                <div class="sigem-empty-state">
+                    <div class="sigem-empty-state-icon">{{ filled($search) ? '🔍' : $emptyMeta['icono'] }}</div>
+                    <div class="sigem-empty-state-title">
+                        {{ filled($search) ? 'Sin coincidencias para tu búsqueda' : $emptyMeta['titulo'] }}
+                    </div>
+                    <div class="sigem-empty-state-desc">
+                        {{ filled($search) ? 'Intenta con otro término o pulsa "Quitar filtros".' : 'El administrador mantiene actualizado este catálogo institucional.' }}
+                    </div>
                 </div>
             @endif
         </div>

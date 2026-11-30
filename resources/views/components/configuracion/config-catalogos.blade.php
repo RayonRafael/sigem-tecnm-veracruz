@@ -7,7 +7,30 @@
     'opcionesFiltros' => [],
 ])
 
-{{-- Franja informativa celeste --}}
+@php
+    $emptyCatalogos = [
+        'departamentos' => ['icono' => '🏢', 'titulo' => 'No hay departamentos registrados', 'desc' => 'Agrega departamentos usando el botón "+ Nuevo departamento"'],
+        'areas' => ['icono' => '📁', 'titulo' => 'No hay áreas registradas', 'desc' => 'Agrega áreas usando el botón "+ Nueva área"'],
+        'materiales' => ['icono' => '📦', 'titulo' => 'No hay materiales registrados', 'desc' => 'Agrega materiales usando el botón "+ Nuevo material"'],
+        'tipos' => ['icono' => '📋', 'titulo' => 'No hay tipos registrados', 'desc' => 'Agrega tipos usando el botón "+ Nuevo tipo"'],
+        'marcas' => ['icono' => '🏷️', 'titulo' => 'No hay marcas registradas', 'desc' => 'Agrega marcas usando el botón "+ Nueva marca"'],
+        'proveedores' => ['icono' => '🚚', 'titulo' => 'No hay proveedores registrados', 'desc' => 'Agrega proveedores usando el botón "+ Nuevo proveedor"'],
+        'unidades' => ['icono' => '📏', 'titulo' => 'No hay unidades registradas', 'desc' => 'Agrega unidades usando el botón "+ Nueva unidad"'],
+        'salones' => ['icono' => '🚪', 'titulo' => 'No hay salones registrados', 'desc' => 'Agrega salones usando el botón "+ Nuevo salón"'],
+        'receptores' => ['icono' => '👤', 'titulo' => 'No hay receptores registrados', 'desc' => 'Agrega receptores usando el botón "+ Nuevo receptor"'],
+        'usuarios' => ['icono' => '👥', 'titulo' => 'No hay usuarios registrados', 'desc' => 'Agrega usuarios usando el botón "+ Nuevo usuario"'],
+    ];
+    $emptyMeta = $emptyCatalogos[$catActivo['id'] ?? $catalogoActivo] ?? [
+        'icono' => '📭',
+        'titulo' => 'No hay registros en este catálogo',
+        'desc' => 'Agrega un nuevo registro usando el botón superior.',
+    ];
+    $mostrando = count($catActivo['rows'] ?? []);
+    $totalCatalogo = (int) ($catActivo['total'] ?? $mostrando);
+    $totalCatalogosCount = count($catalogos);
+@endphp
+
+{{-- Franja informativa --}}
 <div class="sigem-note-strip">
     <span style="font-size: 20px; line-height: 1;">💡</span>
     <div>
@@ -16,17 +39,29 @@
     </div>
 </div>
 
-{{-- Fila de chips de catálogo con conteos --}}
-<div class="sigem-cat-tabs">
-    @foreach ($catalogos as $cat)
-        <button type="button"
-                wire:click="setCatalogo('{{ $cat['id'] }}')"
-                class="sigem-cat-tab {{ $catalogoActivo === $cat['id'] ? 'active' : '' }}"
-                title="Ver catálogo de {{ $cat['nombre'] }}">
-            {{ $cat['emoji'] }} {{ $cat['nombre'] }}
-            <b>{{ $cat['total'] }}</b>
-        </button>
-    @endforeach
+{{-- Breadcrumb con pill violeta + pestañas de catálogos estilo Reportes --}}
+<div class="sigem-config-header" aria-label="Navegación de configuración">
+    <span class="sigem-config-breadcrumb">
+        <span>⚙️ Configuración</span>
+        <span class="sigem-config-breadcrumb-pill">({{ $totalCatalogosCount }} catálogos)</span>
+        <span aria-hidden="true">›</span>
+        <span>{{ $catActivo['emoji'] ?? '📁' }} {{ $catActivo['nombre'] ?? 'Catálogo' }}</span>
+        <span class="sigem-config-breadcrumb-pill">({{ $totalCatalogo }} registros)</span>
+    </span>
+</div>
+
+<div class="sigem-config-nav-panel">
+    <div class="sigem-cat-tabs">
+        @foreach ($catalogos as $cat)
+            <button type="button"
+                    wire:click="setCatalogo('{{ $cat['id'] }}')"
+                    class="sigem-cat-tab {{ $catalogoActivo === $cat['id'] ? 'active' : '' }}"
+                    title="Ver catálogo de {{ $cat['nombre'] }}">
+                {{ $cat['emoji'] }} {{ $cat['nombre'] }}
+                <b>{{ $cat['total'] }}</b>
+            </button>
+        @endforeach
+    </div>
 </div>
 
 {{-- Tabla del catálogo seleccionado --}}
@@ -34,8 +69,9 @@
     <div class="sigem-rep-vh">
         <div>
             <h3>{{ $catActivo['emoji'] }} Catálogo de {{ $catActivo['nombre'] }}</h3>
-            <div class="sigem-rep-meta">
-                {{ $catActivo['total'] }} registros registrados en la base de datos
+            <div class="sigem-rep-meta" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
+                <span class="sigem-config-counter-badge">Mostrando {{ $mostrando }} de {{ $totalCatalogo }} registros</span>
+                <span>{{ $totalCatalogo }} registros registrados en la base de datos</span>
             </div>
         </div>
         <div style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -53,41 +89,53 @@
         </div>
     </div>
 
-    {{-- Barra de búsqueda y filtros contextuales del catálogo activo --}}
+    {{-- Barra de búsqueda y filtros contextuales estilo Reportes --}}
     <div class="sigem-bitacora-filters" style="border-bottom: 1px solid var(--sig-border); margin-bottom: 0; padding: 10px 16px;">
-        <input type="text"
-               wire:model.live.debounce.300ms="catalogoSearch"
-               placeholder="{{ $placeholder }}"
-               style="min-width: 240px; flex: 1;">
+        <div class="sigem-config-search">
+            <span class="sigem-config-search-icon" aria-hidden="true">🔍</span>
+            <input type="text"
+                   wire:model.live.debounce.300ms="catalogoSearch"
+                   placeholder="{{ $placeholder }}">
+        </div>
 
         @if ($catActivo['id'] === 'areas' || $catActivo['id'] === 'receptores')
-            <select wire:model.live="filtroDepartamento" style="min-width: 180px;">
+            <select wire:model.live="filtroDepartamento"
+                    class="sigem-config-filter-select {{ filled($this->filtroDepartamento ?? null) ? 'is-active' : '' }}"
+                    style="min-width: 180px;">
                 <option value="">Todos los departamentos</option>
                 @foreach (($opcionesFiltros['departamentos'] ?? []) as $depId => $depNom)
                     <option value="{{ $depId }}">{{ $depNom }}</option>
                 @endforeach
             </select>
         @elseif ($catActivo['id'] === 'materiales')
-            <select wire:model.live="filtroTipoMaterial" style="min-width: 170px;">
+            <select wire:model.live="filtroTipoMaterial"
+                    class="sigem-config-filter-select {{ filled($this->filtroTipoMaterial ?? null) ? 'is-active' : '' }}"
+                    style="min-width: 170px;">
                 <option value="">Todos los tipos</option>
                 @foreach (($opcionesFiltros['tipos'] ?? []) as $tipoId => $tipoNom)
                     <option value="{{ $tipoId }}">{{ $tipoNom }}</option>
                 @endforeach
             </select>
-            <select wire:model.live="filtroMarca" style="min-width: 150px;">
+            <select wire:model.live="filtroMarca"
+                    class="sigem-config-filter-select {{ filled($this->filtroMarca ?? null) ? 'is-active' : '' }}"
+                    style="min-width: 150px;">
                 <option value="">Todas las marcas</option>
                 @foreach (($opcionesFiltros['marcas'] ?? []) as $marcaId => $marcaNom)
                     <option value="{{ $marcaId }}">{{ $marcaNom }}</option>
                 @endforeach
             </select>
         @elseif ($catActivo['id'] === 'usuarios')
-            <select wire:model.live="filtroRol" style="min-width: 150px;">
+            <select wire:model.live="filtroRol"
+                    class="sigem-config-filter-select {{ filled($this->filtroRol ?? null) ? 'is-active' : '' }}"
+                    style="min-width: 150px;">
                 <option value="">Todos los roles</option>
                 @foreach (($opcionesFiltros['roles'] ?? []) as $rolName)
                     <option value="{{ $rolName }}">{{ $rolName }}</option>
                 @endforeach
             </select>
-            <select wire:model.live="filtroEstadoUsuario" style="min-width: 140px;">
+            <select wire:model.live="filtroEstadoUsuario"
+                    class="sigem-config-filter-select {{ ($this->filtroEstadoUsuario ?? '') !== '' ? 'is-active' : '' }}"
+                    style="min-width: 140px;">
                 <option value="">Todos los estados</option>
                 <option value="1">Activos</option>
                 <option value="0">Inactivos</option>
@@ -104,7 +152,7 @@
         @endif
     </div>
 
-    @if (count($catActivo['rows'] ?? []) > 0)
+    @if ($mostrando > 0)
         <div class="sigem-rep-table-wrap sigem-scroll-top">
             <table class="fi-ta-table sigem-cat-table sigem-cat-{{ $catActivo['id'] }}">
                 <thead>
@@ -137,8 +185,14 @@
             </table>
         </div>
     @else
-        <div class="sigem-rep-empty">
-            Sin registros en este catálogo por ahora.
+        <div class="sigem-empty-state">
+            <div class="sigem-empty-state-icon">{{ $tieneFiltrosActivos ? '🔍' : $emptyMeta['icono'] }}</div>
+            <div class="sigem-empty-state-title">
+                {{ $tieneFiltrosActivos ? 'Sin coincidencias para los filtros actuales' : $emptyMeta['titulo'] }}
+            </div>
+            <div class="sigem-empty-state-desc">
+                {{ $tieneFiltrosActivos ? 'Prueba cambiando el término de búsqueda o pulsa "Quitar filtros".' : $emptyMeta['desc'] }}
+            </div>
         </div>
     @endif
 </div>

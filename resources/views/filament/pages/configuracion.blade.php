@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <div>
+    <div class="sigem-config-page">
         {{-- Encabezado principal --}}
         <div class="sigem-rep-header">
             <h1>⚙️ Configuración y Catálogos</h1>

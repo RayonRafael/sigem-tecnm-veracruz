@@ -376,8 +376,8 @@ class ConfigCatalogosService
                     };
 
                     $estadoBadge = $u->activo
-                        ? '<span class="sigem-pill ok">● Activo</span>'
-                        : '<span class="sigem-pill danger">● Inactivo</span>';
+                        ? '<span class="sigem-badge-estado sigem-badge-estado--activo">🟢 Activo</span>'
+                        : '<span class="sigem-badge-estado sigem-badge-estado--inactivo">🔴 Inactivo</span>';
 
                     $puedeEliminar = $u->email !== 'admin@tecnm.edu.mx';
 

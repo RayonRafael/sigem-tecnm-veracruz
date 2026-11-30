@@ -18,6 +18,31 @@
   padding: 8px 12px !important;
 }
 
+/* Badges de estado globales (WCAG AA: verde activo / rojo inactivo) */
+.sigem-badge-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.sigem-badge-estado--activo {
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #22c55e;
+}
+
+.sigem-badge-estado--inactivo {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #ef4444;
+}
+
 /* ============================================
    FIX: Quitar pill del centro + densidad excesiva
    ============================================ */

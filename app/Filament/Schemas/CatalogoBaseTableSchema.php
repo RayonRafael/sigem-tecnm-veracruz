@@ -52,6 +52,18 @@ class CatalogoBaseTableSchema
             ->toggleable(isToggledHiddenByDefault: true);
     }
 
+    public static function columnaEstadoBadge(string $name = 'activo', string $label = 'Estado'): Tables\Columns\TextColumn
+    {
+        return Tables\Columns\TextColumn::make($name)
+            ->label($label)
+            ->formatStateUsing(fn ($state): string => $state ? '🟢 Activo' : '🔴 Inactivo')
+            ->extraAttributes(fn ($record): array => [
+                'class' => ($record->{$name} ?? false)
+                    ? 'sigem-badge-estado sigem-badge-estado--activo'
+                    : 'sigem-badge-estado sigem-badge-estado--inactivo',
+            ]);
+    }
+
     /**
      * @return array<int, Tables\Actions\Action>
      */
