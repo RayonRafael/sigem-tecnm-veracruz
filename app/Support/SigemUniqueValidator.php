@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Inventario;
+use App\Models\Proveedor;
 use App\Models\Receptor;
 use Filament\Forms;
 use Illuminate\Database\Eloquent\Model;
@@ -637,6 +638,17 @@ class SigemUniqueValidator
     public static function renderAlertaHtml(array $analisis): HtmlString
     {
         $accion = $analisis['accion'] ?? self::ACCION_PERMITIR;
+
+        if ($accion === self::ACCION_BLOQUEAR) {
+            $mensaje = e((string) ($analisis['mensaje'] ?? 'Este registro ya existe en el sistema.'));
+
+            return new HtmlString(
+                '<div class="sigem-duplicate-warning sigem-validation-error" role="alert">'
+                . '<span>' . $mensaje . '</span>'
+                . '</div>'
+            );
+        }
+
         if (! in_array($accion, [self::ACCION_ADVERTIR, self::ACCION_SUGERIR], true)) {
             return new HtmlString('');
         }
@@ -817,6 +829,59 @@ class SigemUniqueValidator
         $analisis = self::analizarReceptor($nombre, $apellidoPaterno, $apellidoMaterno, $ignoreId);
 
         return $analisis['accion'] === self::ACCION_BLOQUEAR ? $analisis['mensaje'] : null;
+    }
+
+    /**
+     * Normaliza un RFC eliminando espacios y guiones y convirtiendo a mayúsculas.
+     */
+    public static function normalizarRfc(?string $rfc): string
+    {
+        $clean = trim((string) $rfc);
+        if ($clean === '') {
+            return '';
+        }
+
+        return strtoupper((string) preg_replace('/[\s\-]+/', '', $clean));
+    }
+
+    /**
+     * Valida unicidad de RFC en proveedores (normalizado, incluye soft-deleted, permite vacío).
+     */
+    public static function validarRfcProveedor(?string $rfc, int|string|null $ignoreId = null): ?string
+    {
+        $clean = strtoupper(trim((string) $rfc));
+        $needle = self::normalizarRfc($clean);
+        if ($needle === '') {
+            return null;
+        }
+
+        $query = Proveedor::withTrashed()->whereNotNull('rfc');
+        if ($ignoreId !== null && $ignoreId !== '') {
+            $query->where('id_proveedor', '!=', $ignoreId);
+        }
+
+        foreach ($query->get(['id_proveedor', 'rfc']) as $row) {
+            if (self::normalizarRfc((string) $row->rfc) === $needle) {
+                return "Ya existe un proveedor con el RFC '{$clean}'.";
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Regla de Filament para validar unicidad de RFC en Proveedor.
+     */
+    public static function reglaRfcProveedor(bool $ignorarRecord = true): \Closure
+    {
+        return function (?Model $record = null) use ($ignorarRecord): \Closure {
+            return function (string $attribute, $value, \Closure $fail) use ($record, $ignorarRecord): void {
+                $ignoreId = ($ignorarRecord && $record instanceof Proveedor) ? $record->getKey() : null;
+                if ($error = self::validarRfcProveedor(is_scalar($value) ? (string) $value : null, $ignoreId)) {
+                    $fail($error);
+                }
+            };
+        };
     }
 
     /**

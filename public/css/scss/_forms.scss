@@ -301,11 +301,39 @@ body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-topbar nav {
 }
 
 /* ==========================================================================
-   Choices.js: Texto completo en dropdowns (sin truncado "...")
+   Choices.js y Combobox: Scrollbar visible + texto completo (sin truncado)
    ========================================================================== */
+.fi-select-listbox,
+.sigem-combobox-list,
+.select-list,
+[class*="select-listbox"],
+[class*="option-list"],
+.choices__list--dropdown,
+.choices__list--dropdown .choices__list,
+.choices__list[role="listbox"] {
+  max-height: 250px !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: #cbd5e1 transparent !important;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+}
+
+.fi-select-listbox li,
+.sigem-combobox-list li,
+[class*="select-listbox"] li,
+.sigem-select-option,
 .choices__list--dropdown .choices__item,
 .choices__list[aria-expanded] .choices__item,
-.choices__item--choice {
+.choices__item--choice,
+.choices__item--selectable {
   white-space: normal !important;
   overflow: visible !important;
   text-overflow: clip !important;
@@ -313,4 +341,12 @@ body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-topbar nav {
   word-break: break-word !important;
   line-height: 1.4 !important;
   padding: 8px 12px !important;
+  min-height: 36px !important;
+}
+
+.choices__list--single .choices__item {
+  white-space: normal !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  line-height: 1.35 !important;
 }

@@ -117,7 +117,7 @@
                     style="min-width: 180px;">
                 <option value="">Todos los departamentos</option>
                 @foreach (($opcionesFiltros['departamentos'] ?? []) as $depId => $depNom)
-                    <option value="{{ $depId }}">{{ $depNom }}</option>
+                    <option value="{{ $depId }}" title="{{ $depNom }}">{{ $depNom }}</option>
                 @endforeach
             </select>
         @elseif ($catActivo['id'] === 'materiales')
@@ -126,7 +126,7 @@
                     style="min-width: 170px;">
                 <option value="">Todos los tipos</option>
                 @foreach (($opcionesFiltros['tipos'] ?? []) as $tipoId => $tipoNom)
-                    <option value="{{ $tipoId }}">{{ $tipoNom }}</option>
+                    <option value="{{ $tipoId }}" title="{{ $tipoNom }}">{{ $tipoNom }}</option>
                 @endforeach
             </select>
             <select wire:model.live="filtroMarca"
@@ -134,7 +134,7 @@
                     style="min-width: 150px;">
                 <option value="">Todas las marcas</option>
                 @foreach (($opcionesFiltros['marcas'] ?? []) as $marcaId => $marcaNom)
-                    <option value="{{ $marcaId }}">{{ $marcaNom }}</option>
+                    <option value="{{ $marcaId }}" title="{{ $marcaNom }}">{{ $marcaNom }}</option>
                 @endforeach
             </select>
         @elseif ($catActivo['id'] === 'usuarios')
@@ -143,7 +143,7 @@
                     style="min-width: 150px;">
                 <option value="">Todos los roles</option>
                 @foreach (($opcionesFiltros['roles'] ?? []) as $rolName)
-                    <option value="{{ $rolName }}">{{ $rolName }}</option>
+                    <option value="{{ $rolName }}" title="{{ $rolName }}">{{ $rolName }}</option>
                 @endforeach
             </select>
             <select wire:model.live="filtroEstadoUsuario"

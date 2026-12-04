@@ -113,6 +113,7 @@ class CatalogoBaseFormSchema
                 $analisis = $resolver($get, $record);
 
                 return in_array($analisis['accion'] ?? '', [
+                    SigemUniqueValidator::ACCION_BLOQUEAR,
                     SigemUniqueValidator::ACCION_ADVERTIR,
                     SigemUniqueValidator::ACCION_SUGERIR,
                 ], true);

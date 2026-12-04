@@ -418,22 +418,31 @@
     }
   }
 
-  // Mensajes de validación compactos y bordes de error sin descuadre
+  // Mensajes de validación visibles con estilo de error y bordes rojos
   .fi-fo-field-wrp-error-message {
-    font-size: 11.5px !important;
-    line-height: 1.25 !important;
-    margin-top: 3px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 10px 14px !important;
+    margin-top: 6px !important;
     margin-bottom: 0 !important;
-    color: #dc2626 !important;
-    font-weight: 500 !important;
+    background: #fef2f2 !important;
+    border: 1px solid #fca5a5 !important;
+    border-left: 4px solid #dc2626 !important;
+    border-radius: 8px !important;
+    color: #b91c1c !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
   }
 
-  .fi-fo-field-wrp:has(.fi-fo-field-wrp-error-message) {
+  .fi-fo-field-wrp:has(.fi-fo-field-wrp-error-message),
+  .fi-fo-field-wrp:has(.sigem-duplicate-warning) {
 
     .fi-input-wrp,
     .choices__inner {
-      border-color: #ef4444 !important;
-      box-shadow: 0 0 0 1px #ef4444 !important;
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
     }
   }
 

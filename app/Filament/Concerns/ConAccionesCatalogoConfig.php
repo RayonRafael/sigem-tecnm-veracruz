@@ -102,8 +102,37 @@ trait ConAccionesCatalogoConfig
                 if ($resource === UserResource::class && isset($data['roles'])) {
                     $data['tipo_usuario'] = UserResource::mapRoleToTipoUsuario($data['roles']);
                 }
+                if ($resource === ProveedorResource::class && isset($data['rfc']) && is_string($data['rfc'])) {
+                    $rfcLimpio = strtoupper(trim($data['rfc']));
+                    $data['rfc'] = $rfcLimpio !== '' ? $rfcLimpio : null;
+                }
 
                 return $data;
+            })
+            ->before(function (array $data, Actions\CreateAction $action) use ($resource): void {
+                if ($resource !== ProveedorResource::class) {
+                    return;
+                }
+
+                $errorNombre = \App\Support\SigemUniqueValidator::validarCatalogoUnico(
+                    Proveedor::class,
+                    'nombre_empresa',
+                    isset($data['nombre_empresa']) ? (string) $data['nombre_empresa'] : null,
+                    'un proveedor'
+                );
+                $errorRfc = \App\Support\SigemUniqueValidator::validarRfcProveedor(
+                    isset($data['rfc']) ? (string) $data['rfc'] : null
+                );
+
+                if ($errorNombre !== null || $errorRfc !== null) {
+                    Notification::make()
+                        ->title('Proveedor duplicado')
+                        ->body($errorNombre ?? $errorRfc)
+                        ->danger()
+                        ->send();
+
+                    $action->halt();
+                }
             })
             ->slideOver()
             ->createAnother(false)
@@ -135,8 +164,40 @@ trait ConAccionesCatalogoConfig
                 if ($resource === UserResource::class && isset($data['roles'])) {
                     $data['tipo_usuario'] = UserResource::mapRoleToTipoUsuario($data['roles']);
                 }
+                if ($resource === ProveedorResource::class && isset($data['rfc']) && is_string($data['rfc'])) {
+                    $rfcLimpio = strtoupper(trim($data['rfc']));
+                    $data['rfc'] = $rfcLimpio !== '' ? $rfcLimpio : null;
+                }
 
                 return $data;
+            })
+            ->before(function (array $data, Actions\EditAction $action, ?Model $record = null) use ($resource): void {
+                if ($resource !== ProveedorResource::class) {
+                    return;
+                }
+
+                $ignoreId = $record?->getKey();
+                $errorNombre = \App\Support\SigemUniqueValidator::validarCatalogoUnico(
+                    Proveedor::class,
+                    'nombre_empresa',
+                    isset($data['nombre_empresa']) ? (string) $data['nombre_empresa'] : null,
+                    'un proveedor',
+                    $ignoreId
+                );
+                $errorRfc = \App\Support\SigemUniqueValidator::validarRfcProveedor(
+                    isset($data['rfc']) ? (string) $data['rfc'] : null,
+                    $ignoreId
+                );
+
+                if ($errorNombre !== null || $errorRfc !== null) {
+                    Notification::make()
+                        ->title('Proveedor duplicado')
+                        ->body($errorNombre ?? $errorRfc)
+                        ->danger()
+                        ->send();
+
+                    $action->halt();
+                }
             })
             ->slideOver()
             ->successNotificationTitle($mensaje)

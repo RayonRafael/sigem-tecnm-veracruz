@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ProveedorResource\Schemas;
 use App\Filament\Schemas\CatalogoBaseFormSchema;
 use App\Filament\Schemas\CatalogoBaseTableSchema;
 use App\Models\Proveedor;
+use App\Support\SigemUniqueValidator;
 use Filament\Forms;
 use Filament\Infolists\Components\Section;
 use Filament\Infolists\Components\TextEntry;
@@ -31,7 +32,27 @@ class ProveedorSchema
                     ->placeholder('Ej. STE200101AAA')
                     ->prefixIcon('heroicon-m-identification')
                     ->maxLength(13)
+                    ->live(onBlur: true)
+                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? strtoupper(trim($state)) : null)
+                    ->rule(SigemUniqueValidator::reglaRfcProveedor())
                     ->default(null),
+                Forms\Components\Placeholder::make('alerta_rfc_duplicado')
+                    ->label('')
+                    ->hiddenLabel()
+                    ->visible(function (Forms\Get $get, ?Proveedor $record = null): bool {
+                        $val = $get('rfc');
+
+                        return is_scalar($val)
+                            && SigemUniqueValidator::validarRfcProveedor((string) $val, $record?->getKey()) !== null;
+                    })
+                    ->content(function (Forms\Get $get, ?Proveedor $record = null): HtmlString {
+                        $msg = SigemUniqueValidator::validarRfcProveedor((string) ($get('rfc') ?? ''), $record?->getKey());
+
+                        return $msg !== null
+                            ? new HtmlString('<div class="sigem-duplicate-warning sigem-validation-error" role="alert"><span>' . e($msg) . '</span></div>')
+                            : new HtmlString('');
+                    })
+                    ->columnSpanFull(),
                 Forms\Components\TextInput::make('direccion')
                     ->label('Dirección')
                     ->placeholder('Calle, número, colonia, CP')
