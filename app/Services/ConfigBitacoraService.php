@@ -9,7 +9,7 @@ use Spatie\Activitylog\Models\Activity;
 
 class ConfigBitacoraService
 {
-    public static function getBitacoraData(array $filtros = []): array
+    protected static function construirQueryBitacora(array $filtros = [])
     {
         $query = Activity::with(['causer.roles'])->latest('created_at');
 
@@ -59,7 +59,17 @@ class ConfigBitacoraService
             $query->where('event', $filtros['accion']);
         }
 
-        $activities = $query->limit(60)->get();
+        return $query;
+    }
+
+    public static function getBitacoraTotal(array $filtros = []): int
+    {
+        return (int) self::construirQueryBitacora($filtros)->count();
+    }
+
+    public static function getBitacoraData(array $filtros = []): array
+    {
+        $activities = self::construirQueryBitacora($filtros)->limit(60)->get();
 
         // Precarga en lote de Inventario (incluyendo soft-deleted) y Mantenimiento sin N+1
         $invIds = $activities

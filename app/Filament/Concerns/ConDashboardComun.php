@@ -433,7 +433,6 @@ trait ConDashboardComun
             ->with(['material.marca', 'departamento', 'area.departamento'])
             ->whereIn('estado', ['Cambio de área', 'Solicitud de baja', 'Dañado'])
             ->latest('updated_at')
-            ->limit(25)
             ->get()
             ->map(function (Inventario $inv): array {
                 $marca = trim((string) ($inv->material?->marca?->nombre ?? ''));
@@ -479,6 +478,7 @@ trait ConDashboardComun
             'inventarioSolicitudesBaja' => (int) ($inventarioStats->solicitudes_baja ?? 0),
             'inventarioSolicitudesCambioArea' => (int) ($inventarioStats->solicitudes_cambio_area ?? 0),
             'inventarioDadosDeBaja' => (int) ($inventarioStats->dados_de_baja ?? 0),
+            'requierenAtencion' => count($equiposAtencion),
             'equiposAtencion' => $equiposAtencion,
         ];
     }

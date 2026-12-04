@@ -237,6 +237,16 @@ class ConfiguracionPage extends Page
         ]);
     }
 
+    public function getBitacoraTotal(): int
+    {
+        return ConfigBitacoraService::getBitacoraTotal([
+            'search' => $this->bitacoraSearch,
+            'usuario' => $this->bitacoraUsuario,
+            'rol' => $this->bitacoraRol,
+            'accion' => $this->bitacoraAccion,
+        ]);
+    }
+
     public function getBitacoraUsuarios(): array
     {
         return ConfigBitacoraService::getBitacoraUsuarios();

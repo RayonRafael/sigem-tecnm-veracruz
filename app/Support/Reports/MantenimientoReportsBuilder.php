@@ -107,7 +107,7 @@ class MantenimientoReportsBuilder
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
         $mants = Mantenimiento::with(['inventario.material', 'inventario.departamento', 'inventario.area.departamento'])
-            ->whereIn('estado', ['Pendiente', 'En proceso', 'En Mantenimiento'])
+            ->whereIn('estado', ['Pendiente Revision Admin', 'Solicitado', 'En proceso', 'En Proceso', 'Pendiente', 'En Mantenimiento'])
             ->get();
 
         foreach ($mants as $m) {

@@ -179,8 +179,8 @@ class SigemLegacyReportBuilder
                 SUM(CASE WHEN inventario.estado = 'Asignado' THEN 1 ELSE 0 END) as asignados,
                 SUM(CASE WHEN inventario.estado = 'En Mantenimiento' THEN 1 ELSE 0 END) as mantenimiento,
                 SUM(CASE WHEN inventario.estado = 'Reasignado' THEN 1 ELSE 0 END) as reasignados,
-                SUM(CASE WHEN inventario.estado IN ('Dañado', 'Baja') THEN 1 ELSE 0 END) as danados_baja,
-                SUM(CASE WHEN inventario.estado IN ('Dañado', 'Baja') OR inventario.estado_registro = 'Rechazado' THEN 1 ELSE 0 END) as solicitud_baja
+                SUM(CASE WHEN inventario.estado IN ('Dañado', 'Baja', 'Solicitud de baja') THEN 1 ELSE 0 END) as danados_baja,
+                SUM(CASE WHEN inventario.estado IN ('Solicitud de baja', 'Dañado', 'Baja') OR inventario.estado_registro = 'Rechazado' THEN 1 ELSE 0 END) as solicitud_baja
             ")
             ->groupBy('material.id_tipodematerial')
             ->get()
@@ -353,7 +353,7 @@ class SigemLegacyReportBuilder
             $asig = $areaInventarios->where('estado', 'Asignado')->count();
             $cambio = $areaInventarios->where('estado', 'Reasignado')->count();
             $baja = $areaInventarios->where(function ($i) {
-                return in_array($i->estado, ['Dañado', 'Baja']) || $i->estado_registro === 'Rechazado';
+                return in_array($i->estado, ['Solicitud de baja', 'Dañado', 'Baja']) || $i->estado_registro === 'Rechazado';
             })->count();
             $propios = $areaInventarios->where('tipo_propiedad', 'Propio')->count();
             $rentados = $areaInventarios->where('tipo_propiedad', 'Rentado')->count();
@@ -500,7 +500,7 @@ class SigemLegacyReportBuilder
     {
         $inventarios = Inventario::with(['material.tipo', 'area.departamento', 'departamento'])
             ->where(function ($q) {
-                $q->whereIn('estado', ['Dañado', 'Baja'])
+                $q->whereIn('estado', ['Solicitud de baja', 'Dañado', 'Baja'])
                     ->orWhere('estado_registro', 'Rechazado');
             })
             ->latest('updated_at')

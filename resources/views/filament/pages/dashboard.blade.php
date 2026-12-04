@@ -9,7 +9,7 @@
             $saludo = $hour < 12 ? 'Buenos días' : ($hour < 19 ? 'Buenas tardes' : 'Buenas noches');
             $nombreCorto = explode(' ', $user->name ?? 'Usuario')[0];
             $porcentajeDisponibles = ($totalActivos ?? 0) > 0 ? round((($inventarioDisponibles ?? 0) / $totalActivos) * 100) : 0;
-            $requierenAtencion = ($materialesStockBajoCount ?? 0) + ($inventarioDanados ?? 0) + ($inventarioSolicitudesBaja ?? 0) + ($inventarioSolicitudesCambioArea ?? 0);
+            $requierenAtencion = $requierenAtencion ?? (($inventarioDanados ?? 0) + ($inventarioSolicitudesBaja ?? 0) + ($inventarioSolicitudesCambioArea ?? 0));
             $isSkeletonPreview = request()->boolean('skeleton');
         @endphp
 

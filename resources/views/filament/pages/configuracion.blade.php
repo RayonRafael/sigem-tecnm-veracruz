@@ -40,6 +40,7 @@
         @elseif ($tabActiva === 'bitacora')
             <x-configuracion.config-bitacora
                 :bitacora-rows="$this->getBitacoraData()"
+                :bitacora-total="$this->getBitacoraTotal()"
                 :usuarios="$this->getBitacoraUsuarios()"
             />
         @elseif ($tabActiva === 'preferencias')

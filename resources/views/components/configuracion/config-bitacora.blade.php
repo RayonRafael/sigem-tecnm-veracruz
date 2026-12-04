@@ -1,7 +1,13 @@
 @props([
     'bitacoraRows' => [],
+    'bitacoraTotal' => null,
     'usuarios' => [],
 ])
+
+@php
+    $mostrandoBitacora = count($bitacoraRows);
+    $totalBitacora = $bitacoraTotal !== null ? (int) $bitacoraTotal : $mostrandoBitacora;
+@endphp
 
 <div class="sigem-mod-bitacora">
     <div class="sigem-mod-breadcrumb">
@@ -9,7 +15,7 @@
             <div class="sigem-mod-breadcrumb-title">
                 <span>📉 Bitácora de actividades</span>
                 <span aria-hidden="true">·</span>
-                <span class="sigem-mod-pill">{{ count($bitacoraRows) }} eventos registrados</span>
+                <span class="sigem-mod-pill">{{ $totalBitacora }} eventos registrados</span>
             </div>
             <p class="sigem-mod-breadcrumb-sub">
                 Registro cronológico de operaciones, accesos y modificaciones auditables en el sistema.
@@ -56,7 +62,11 @@
     <div class="sigem-rep-view sigem-table-container">
         <div class="sigem-rep-vh">
             <div class="sigem-rep-meta">
-                Mostrando {{ count($bitacoraRows) }} eventos recientes
+                @if ($totalBitacora > $mostrandoBitacora)
+                    Mostrando {{ $mostrandoBitacora }} de {{ $totalBitacora }} eventos recientes
+                @else
+                    Mostrando {{ $mostrandoBitacora }} eventos recientes
+                @endif
             </div>
         </div>
 
