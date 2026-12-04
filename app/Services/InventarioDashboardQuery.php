@@ -81,7 +81,12 @@ class InventarioDashboardQuery
         }
 
         if (filled($searches['estado'] ?? null)) {
-            $invQuery->where('inventario.estado', trim((string) $searches['estado']));
+            $estadoFiltro = trim((string) $searches['estado']);
+            if ($estadoFiltro === '__requieren_atencion__') {
+                $invQuery->whereIn('inventario.estado', ['Cambio de área', 'Solicitud de baja', 'Dañado']);
+            } else {
+                $invQuery->where('inventario.estado', $estadoFiltro);
+            }
         }
 
         $areaSearch = $searches['area'] ?? $searches['ubicacion_fisica'] ?? null;

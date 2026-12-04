@@ -35,6 +35,7 @@
                     :inventario-en-mantenimiento="$inventarioEnMantenimiento ?? 0"
                     :mantenimientos-pendientes="$mantenimientosPendientes ?? 0"
                     :requieren-atencion="$requierenAtencion"
+                    :equipos-atencion="$equiposAtencion ?? []"
                 />
 
                 {{-- 3. ACCIONES RÁPIDAS (4 CARDS CON FLECHA "→") --}}
