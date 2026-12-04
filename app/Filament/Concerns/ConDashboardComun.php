@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 use Livewire\WithPagination;
+use Spatie\Activitylog\Models\Activity;
 
 trait ConDashboardComun
 {
@@ -66,6 +67,19 @@ trait ConDashboardComun
     public function filtrarRequierenAtencion(): void
     {
         $this->tableColumnSearches = ['estado' => '__requieren_atencion__'];
+        $this->limpiarSeleccionActiva();
+        $this->resetPage();
+    }
+
+    public function filtrarKPI(string $estado): void
+    {
+        $estadoLimpio = trim($estado);
+        if ($estadoLimpio === '' || strtolower($estadoLimpio) === 'todos') {
+            unset($this->tableColumnSearches['estado']);
+        } else {
+            $this->tableColumnSearches['estado'] = $estadoLimpio;
+        }
+
         $this->limpiarSeleccionActiva();
         $this->resetPage();
     }
@@ -398,11 +412,22 @@ trait ConDashboardComun
             ", [$startOfMonth, $endOfMonth])
             ->first();
 
+        $startOfToday = Carbon::now()->startOfDay();
+        $endOfToday = Carbon::now()->endOfDay();
+
         $pendientesStats = DB::selectOne("
             SELECT
                 (SELECT COUNT(*) FROM mantenimiento WHERE estado IN ('Pendiente Revision Admin', 'Solicitado')) as mant_pendientes,
-                (SELECT COUNT(*) FROM solicitud WHERE estado = 'Pendiente') as sol_pendientes
-        ");
+                (SELECT COUNT(*) FROM mantenimiento WHERE estado IN ('En proceso', 'En Proceso')) as mant_en_proceso,
+                (SELECT COUNT(*) FROM solicitud WHERE estado = 'Pendiente') as sol_pendientes,
+                (SELECT COUNT(*) FROM solicitud WHERE estado = 'Autorizado' AND ((fecha_autorizacion BETWEEN ? AND ?) OR (fecha_autorizacion IS NULL AND updated_at BETWEEN ? AND ?))) as sol_autorizadas_hoy
+        ", [$startOfToday, $endOfToday, $startOfToday, $endOfToday]);
+
+        $bitacoraUltimoRaw = Activity::max('created_at');
+        $bitacoraUltimoEvento = $bitacoraUltimoRaw
+            ? Carbon::parse($bitacoraUltimoRaw)->locale('es')->diffForHumans()
+            : null;
+        $bitacoraEventosMes = Activity::whereBetween('created_at', [$startOfMonth, $endOfMonth])->count();
 
         $equiposAtencion = Inventario::query()
             ->with(['material.marca', 'departamento', 'area.departamento'])
@@ -440,8 +465,12 @@ trait ConDashboardComun
         return [
             'totalActivos' => (int) ($inventarioStats->total ?? 0),
             'mantenimientosPendientes' => (int) ($pendientesStats->mant_pendientes ?? 0),
+            'mantenimientosEnProceso' => (int) ($pendientesStats->mant_en_proceso ?? 0),
             'materialesStockBajoCount' => Material::stockBajo()->count(),
             'solicitudesPendientes' => (int) ($pendientesStats->sol_pendientes ?? 0),
+            'solicitudesAutorizadasHoy' => (int) ($pendientesStats->sol_autorizadas_hoy ?? 0),
+            'bitacoraUltimoEvento' => $bitacoraUltimoEvento,
+            'bitacoraEventosMes' => (int) $bitacoraEventosMes,
             'creadosEsteMes' => (int) ($inventarioStats->creados_este_mes ?? 0),
             'inventarioDisponibles' => (int) ($inventarioStats->disponibles ?? 0),
             'inventarioAsignados' => (int) ($inventarioStats->asignados ?? 0),

@@ -852,3 +852,28 @@ th.fi-ta-header-cell span,
   text-align: center;
   background: #f0fdf4;
 }
+
+/* Datos operativos en quick cards (mismo estilo que Equipos en renta) */
+.sigem-quick-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-size: 11.5px;
+  color: #6b7280;
+  line-height: 1.35;
+}
+
+/* KPIs clickeables (solo las 3 tarjetas con wire:click, hover sutil de sombra) */
+.sigem-kpi--clickable {
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.12s ease;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}

@@ -43,7 +43,11 @@
                     panel="admin"
                     :is-skeleton-preview="$isSkeletonPreview"
                     :mantenimientos-pendientes="$mantenimientosPendientes ?? 0"
+                    :mantenimientos-en-proceso="$mantenimientosEnProceso ?? 0"
                     :solicitudes-pendientes="$solicitudesPendientes ?? 0"
+                    :solicitudes-autorizadas-hoy="$solicitudesAutorizadasHoy ?? 0"
+                    :bitacora-ultimo-evento="$bitacoraUltimoEvento ?? null"
+                    :bitacora-eventos-mes="$bitacoraEventosMes ?? 0"
                     :resumen-rentas="$resumenRentas ?? ['total' => 0, 'vigentes' => 0, 'por_vencer' => 0, 'vencidas' => 0]"
                 />
 

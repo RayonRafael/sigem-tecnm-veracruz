@@ -2,7 +2,11 @@
     'panel' => 'admin',
     'isSkeletonPreview' => false,
     'mantenimientosPendientes' => 0,
+    'mantenimientosEnProceso' => 0,
     'solicitudesPendientes' => 0,
+    'solicitudesAutorizadasHoy' => 0,
+    'bitacoraUltimoEvento' => null,
+    'bitacoraEventosMes' => 0,
     'misSolicitudesPendientes' => 0,
     'resumenRentas' => ['total' => 0, 'vigentes' => 0, 'por_vencer' => 0, 'vencidas' => 0],
 ])
@@ -31,6 +35,11 @@
                     <div class="sigem-quick-ico sigem-i-warning">🔧</div>
                     <div class="sigem-quick-title">Autorizar mantenimiento</div>
                 </div>
+                <div class="sigem-quick-body sigem-quick-meta">
+                    <span>{{ $mantenimientosPendientes }} {{ $mantenimientosPendientes === 1 ? 'pendiente' : 'pendientes' }} de autorizar</span>
+                    <span>·</span>
+                    <span>{{ $mantenimientosEnProceso }} en proceso</span>
+                </div>
             </a>
 
             <!-- 2. Revisar solicitudes -->
@@ -39,6 +48,11 @@
                 <div class="sigem-quick-head">
                     <div class="sigem-quick-ico sigem-i-primary">📋</div>
                     <div class="sigem-quick-title">Revisar solicitudes</div>
+                </div>
+                <div class="sigem-quick-body sigem-quick-meta">
+                    <span>{{ $solicitudesPendientes }} {{ $solicitudesPendientes === 1 ? 'pendiente' : 'pendientes' }}</span>
+                    <span>·</span>
+                    <span>{{ $solicitudesAutorizadasHoy }} {{ $solicitudesAutorizadasHoy === 1 ? 'autorizada' : 'autorizadas' }} hoy</span>
                 </div>
             </a>
 
@@ -70,6 +84,11 @@
                 <div class="sigem-quick-head">
                     <div class="sigem-quick-ico sigem-i-info">🕘</div>
                     <div class="sigem-quick-title">Ver bitácora</div>
+                </div>
+                <div class="sigem-quick-body sigem-quick-meta">
+                    <span>Último: {{ $bitacoraUltimoEvento ?: 'sin eventos' }}</span>
+                    <span>·</span>
+                    <span>{{ $bitacoraEventosMes }} {{ $bitacoraEventosMes === 1 ? 'evento' : 'eventos' }} este mes</span>
                 </div>
             </a>
         @else

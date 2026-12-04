@@ -31,7 +31,11 @@
     <div class="sigem-stats-grid">
         @if($panel === 'admin')
             <!-- 1. Equipos registrados -->
-            <div class="sigem-stat">
+            <div class="sigem-stat sigem-kpi--clickable"
+                 role="button"
+                 tabindex="0"
+                 wire:click="filtrarKPI('todos')"
+                 title="Ver todos los equipos">
                 <div class="sigem-stat-ico sigem-i-primary">📦</div>
                 <div class="sigem-stat-val">{{ $totalActivos ?? 0 }}</div>
                 <div class="sigem-stat-label">Equipos registrados</div>
@@ -39,7 +43,11 @@
             </div>
 
             <!-- 2. Disponibles -->
-            <div class="sigem-stat">
+            <div class="sigem-stat sigem-kpi--clickable"
+                 role="button"
+                 tabindex="0"
+                 wire:click="filtrarKPI('Disponible')"
+                 title="Ver equipos disponibles">
                 <div class="sigem-stat-ico sigem-i-success">✓</div>
                 <div class="sigem-stat-val">{{ $inventarioDisponibles ?? 0 }}</div>
                 <div class="sigem-stat-label">Disponibles</div>
@@ -47,7 +55,11 @@
             </div>
 
             <!-- 3. En mantenimiento -->
-            <div class="sigem-stat">
+            <div class="sigem-stat sigem-kpi--clickable"
+                 role="button"
+                 tabindex="0"
+                 wire:click="filtrarKPI('En Mantenimiento')"
+                 title="Ver equipos en mantenimiento">
                 <div class="sigem-stat-ico sigem-i-warning">🔧</div>
                 <div class="sigem-stat-val">{{ $inventarioEnMantenimiento ?? 0 }}</div>
                 <div class="sigem-stat-label">En mantenimiento</div>
