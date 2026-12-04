@@ -149,18 +149,28 @@
 
             {{-- LÍNEA 4: Tabla completa a todo el ancho, paginada de 10 en 10, o estado vacío amigable --}}
             @if (! $esTablaVacia)
+                @php
+                    $mostrarColumnaNum = in_array($repId, ['inventario_categoria', 'movimientos_recientes'], true);
+                @endphp
                 <div class="sigem-rep-table-wrap sigem-rep-principal-table-wrap">
                     <table class="sigem-rep-table sigem-rep-principal-table">
                         <thead>
                             <tr>
+                                @if ($mostrarColumnaNum)
+                                    <th class="sigem-col-id">#</th>
+                                @endif
                                 @foreach ($headers as $header)
                                     <th class="{{ $esColNum($header) ? 'sigem-col-num' : '' }}">{{ $header }}</th>
                                 @endforeach
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($filasPagina as $row)
+                            @foreach ($filasPagina as $rowIdx => $row)
+                                @php $numFila = $offset + $rowIdx + 1; @endphp
                                 <tr>
+                                    @if ($mostrarColumnaNum)
+                                        <td class="sigem-col-id"><span class="sigem-td-folio">#{{ $numFila }}</span></td>
+                                    @endif
                                     @foreach (array_values((array) $row) as $cIdx => $celda)
                                         @php $hdr = $headers[$cIdx] ?? ''; @endphp
                                         <td class="{{ $esColNum($hdr) ? 'sigem-col-num' : '' }}">{!! $celda !!}</td>

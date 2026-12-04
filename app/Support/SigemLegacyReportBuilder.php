@@ -694,13 +694,14 @@ class SigemLegacyReportBuilder
 
         if ($formato === 'csv') {
             foreach ($activities as $a) {
+                $detalleRaw = $a->description ?? 'Sin detalles';
                 $rows[] = [
                     'fecha' => $a->created_at ? $a->created_at->format('d/m/Y') : '—',
                     'hora' => $a->created_at ? $a->created_at->format('H:i') : '—',
                     'usuario' => $a->causer?->name ?? 'Sistema',
-                    'accion' => $a->event ?? $a->description ?? 'evento',
+                    'accion' => self::traducirEvento($a->event ?? $a->description ?? 'evento'),
                     'modulo' => class_basename($a->subject_type ?? 'Sistema'),
-                    'descripcion' => $a->description ?? 'Sin detalles',
+                    'descripcion' => self::traducirDetalleEvento($detalleRaw),
                 ];
             }
 
@@ -718,8 +719,8 @@ class SigemLegacyReportBuilder
             $fFecha = $a->created_at ? $a->created_at->format('d/m/Y') : '—';
             $fHora = $a->created_at ? $a->created_at->format('H:i') : '—';
             $usuario = $a->causer?->name ?? 'Sistema';
-            $accion = ucfirst($a->event ?? $a->description ?? 'Actividad');
-            $detalle = $a->description ?? 'Sin detalle adicional';
+            $accion = self::traducirEvento($a->event ?? $a->description ?? 'Actividad');
+            $detalle = self::traducirDetalleEvento($a->description ?? 'Sin detalle adicional');
 
             if ($formato === 'xlsx') {
                 $rows[] = [
@@ -774,15 +775,49 @@ class SigemLegacyReportBuilder
         return '<span class="sigem-pill ' . $tipo . '">' . $conteo . '</span>';
     }
 
+    public static function traducirEvento(?string $evento): string
+    {
+        $raw = trim((string) $evento);
+        $clave = mb_strtolower($raw, 'UTF-8');
+
+        return match ($clave) {
+            'created' => 'Creado',
+            'updated' => 'Editado',
+            'deleted' => 'Eliminado',
+            'restored' => 'Restaurado',
+            'force_deleted', 'forcedeleted' => 'Eliminado definitivamente',
+            '' => 'Actividad',
+            default => ucfirst($raw),
+        };
+    }
+
+    protected static function traducirDetalleEvento(string $detalle): string
+    {
+        $clave = mb_strtolower(trim($detalle), 'UTF-8');
+
+        return match ($clave) {
+            'created' => 'creado',
+            'updated' => 'editado',
+            'deleted' => 'eliminado',
+            'restored' => 'restaurado',
+            'force_deleted', 'forcedeleted' => 'eliminado definitivamente',
+            default => $detalle,
+        };
+    }
+
     public static function renderBadgeAccion(string $evento): string
     {
-        $tipo = match (strtolower($evento)) {
+        $etiqueta = self::traducirEvento($evento);
+        $clave = mb_strtolower(trim($etiqueta), 'UTF-8');
+
+        $tipo = match ($clave) {
             'created', 'creado', 'alta' => 'ok',
-            'updated', 'actualizado', 'modificado' => 'info',
-            'deleted', 'eliminado', 'baja' => 'danger',
+            'updated', 'editado', 'actualizado', 'modificado' => 'info',
+            'deleted', 'eliminado', 'eliminado definitivamente', 'baja' => 'danger',
+            'restored', 'restaurado' => 'reassign',
             default => 'neutral',
         };
 
-        return '<span class="sigem-pill ' . $tipo . '">' . e(ucfirst($evento)) . '</span>';
+        return '<span class="sigem-pill ' . $tipo . '">' . e($etiqueta) . '</span>';
     }
 }

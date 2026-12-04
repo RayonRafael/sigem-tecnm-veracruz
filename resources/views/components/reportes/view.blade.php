@@ -57,7 +57,6 @@
                 @if ($clave === 'formatos')
                     <span class="sr-only">Formatos Institucionales (PDF) — Entrega de Equipo, Orden de Trabajo, Lista Verificación, Trámite de Baja, Descargar seleccionados</span>
                 @endif
-                <span class="sigem-subtab-count">({{ $tabInfo['count'] }})</span>
             </button>
         @endforeach
     </div>
