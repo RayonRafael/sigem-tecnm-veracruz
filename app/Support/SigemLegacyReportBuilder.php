@@ -639,23 +639,8 @@ class SigemLegacyReportBuilder
         ];
 
         $rows = [];
-        foreach ($tiposMov as $tipoVisual => $matchingKeys) {
-            $pend = 0;
-            $aut = 0;
-            $ent = 0;
-            $rech = 0;
-            $tot = 0;
-
-            foreach ($matchingKeys as $key) {
-                if ($st = $stats->get($key)) {
-                    $pend += (int) $st->pendiente;
-                    $aut += (int) $st->autorizado;
-                    $ent += (int) $st->entregado;
-                    $rech += (int) $st->rechazado;
-                    $tot += (int) $st->total;
-                }
-            }
-
+        $clavesMapeadas = [];
+        $agregarFilaSolicitud = static function (string $tipoVisual, int $pend, int $aut, int $ent, int $rech, int $tot) use (&$rows, $formato): void {
             if ($formato === 'xlsx') {
                 $rows[] = [
                     'tipo' => $tipoVisual,
@@ -665,16 +650,63 @@ class SigemLegacyReportBuilder
                     'rechazado' => $rech,
                     'total' => $tot,
                 ];
-            } else {
-                $rows[] = [
-                    'tipo' => '<strong>' . e($tipoVisual) . '</strong>',
-                    'pendiente' => self::renderBadgeConteo($pend, 'warn'),
-                    'autorizado' => self::renderBadgeConteo($aut, 'ok'),
-                    'entregado' => self::renderBadgeConteo($ent, 'info'),
-                    'rechazado' => self::renderBadgeConteo($rech, 'danger'),
-                    'total' => '<span class="sigem-td-folio">' . $tot . '</span>',
-                ];
+
+                return;
             }
+
+            $rows[] = [
+                'tipo' => '<strong>' . e($tipoVisual) . '</strong>',
+                'pendiente' => self::renderBadgeConteo($pend, 'warn'),
+                'autorizado' => self::renderBadgeConteo($aut, 'ok'),
+                'entregado' => self::renderBadgeConteo($ent, 'info'),
+                'rechazado' => self::renderBadgeConteo($rech, 'danger'),
+                'total' => '<span class="sigem-td-folio">' . $tot . '</span>',
+            ];
+        };
+
+        foreach ($tiposMov as $tipoVisual => $matchingKeys) {
+            $pend = 0;
+            $aut = 0;
+            $ent = 0;
+            $rech = 0;
+            $tot = 0;
+
+            foreach ($matchingKeys as $key) {
+                $clavesMapeadas[] = $key;
+                if ($st = $stats->get($key)) {
+                    $pend += (int) $st->pendiente;
+                    $aut += (int) $st->autorizado;
+                    $ent += (int) $st->entregado;
+                    $rech += (int) $st->rechazado;
+                    $tot += (int) $st->total;
+                }
+            }
+
+            if ($tot === 0) {
+                continue;
+            }
+
+            $agregarFilaSolicitud($tipoVisual, $pend, $aut, $ent, $rech, $tot);
+        }
+
+        // Cubrir cualquier otro tipo_movimiento presente en BD fuera de los 3 grupos estándar
+        foreach ($stats as $key => $st) {
+            if (in_array($key, $clavesMapeadas, true)) {
+                continue;
+            }
+            $tot = (int) $st->total;
+            if ($tot === 0) {
+                continue;
+            }
+            $tipoVisual = trim((string) $key) !== '' ? (string) $key : 'Otro';
+            $agregarFilaSolicitud(
+                $tipoVisual,
+                (int) $st->pendiente,
+                (int) $st->autorizado,
+                (int) $st->entregado,
+                (int) $st->rechazado,
+                $tot
+            );
         }
 
         return [

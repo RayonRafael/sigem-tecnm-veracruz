@@ -10,6 +10,8 @@ use App\Models\Departamento;
 use App\Models\Inventario;
 use App\Models\MarcaMaterial;
 use App\Models\Material;
+use App\Models\Receptor;
+use App\Models\Solicitud;
 use App\Models\TipoMaterial;
 use App\Models\UnidadMedida;
 use App\Models\User;
@@ -188,5 +190,93 @@ class ReportesUiFixesTest extends TestCase
         $htmlConfig = Livewire::test(ConfiguracionPage::class)->html();
         $this->assertStringContainsString('sigem-cat-tab', $htmlConfig);
         $this->assertStringContainsString('<b>1</b>', $htmlConfig);
+    }
+
+    public function test_solicitudes_material_cero_registros_muestra_conteo_cero_y_estado_vacio(): void
+    {
+        DB::table('solicitud')->delete();
+
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $datos = SigemLegacyReportBuilder::generar('solicitudes_tipo_estado');
+        $this->assertIsArray($datos);
+        $this->assertCount(0, $datos['rows']);
+
+        $html = Livewire::test(ReportesPage::class)
+            ->call('cambiarReportePrincipal', 'solicitudes_tipo_estado')
+            ->html();
+
+        $this->assertStringContainsString('title="Solicitudes de material (0)"', $html);
+        $this->assertStringNotContainsString('title="Solicitudes de material (3)"', $html);
+        $this->assertStringContainsString('· 0 solicitudes', $html);
+        $this->assertStringContainsString('No hay solicitudes de material', $html);
+        $this->assertStringContainsString('Mostrando 0 de 0 registros', $html);
+    }
+
+    public function test_solicitudes_material_conteo_pestana_coincide_exactamente_con_filas_del_reporte(): void
+    {
+        DB::table('solicitud')->delete();
+
+        $depto = Departamento::create(['nombre' => 'Depto Solic']);
+        $area = Area::create(['nombre' => 'Area Solic', 'id_departamento' => $depto->id_departamento]);
+        $receptor = Receptor::create([
+            'nombre' => 'Ana',
+            'apellido_paterno' => 'Gómez',
+            'apellido_materno' => 'Ruiz',
+            'id_area' => $area->id_area,
+        ]);
+
+        // 1 registro (1 tipo): pestaña dice (1) y tabla muestra 1 fila
+        Solicitud::create([
+            'id_usuario' => $this->admin->id,
+            'id_receptor' => $receptor->id_receptor,
+            'tipo_movimiento' => 'Asignacion Permanente',
+            'estado' => 'Pendiente',
+            'fecha_solicitud' => now(),
+        ]);
+
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $html1 = Livewire::test(ReportesPage::class)
+            ->call('cambiarReportePrincipal', 'solicitudes_tipo_estado')
+            ->html();
+
+        $this->assertStringContainsString('title="Solicitudes de material (1)"', $html1);
+        $this->assertStringContainsString('· 1 solicitudes', $html1);
+        $this->assertStringContainsString('Mostrando 1 de 1 registro', $html1);
+        $this->assertStringContainsString('<strong>Salida</strong>', $html1);
+        $this->assertStringNotContainsString('<strong>Entrada</strong>', $html1);
+
+        // Agregar otros 2 tipos -> 3 registros en 3 filas: pestaña dice (3) y reporte muestra 3 filas
+        Solicitud::create([
+            'id_usuario' => $this->admin->id,
+            'id_receptor' => $receptor->id_receptor,
+            'tipo_movimiento' => 'Asignacion Temporal',
+            'estado' => 'Autorizado',
+            'fecha_solicitud' => now(),
+        ]);
+        Solicitud::create([
+            'id_usuario' => $this->admin->id,
+            'id_receptor' => $receptor->id_receptor,
+            'tipo_movimiento' => 'Renta Externa',
+            'estado' => 'Rechazado',
+            'fecha_solicitud' => now(),
+        ]);
+
+        $datos3 = SigemLegacyReportBuilder::generar('solicitudes_tipo_estado');
+        $this->assertCount(3, $datos3['rows']);
+
+        $html3 = Livewire::test(ReportesPage::class)
+            ->call('cambiarReportePrincipal', 'solicitudes_tipo_estado')
+            ->html();
+
+        $this->assertStringContainsString('title="Solicitudes de material (3)"', $html3);
+        $this->assertStringContainsString('· 3 solicitudes', $html3);
+        $this->assertStringContainsString('Mostrando 3 de 3 registros', $html3);
+        $this->assertStringContainsString('<strong>Salida</strong>', $html3);
+        $this->assertStringContainsString('<strong>Entrada</strong>', $html3);
+        $this->assertStringContainsString('<strong>Traslado</strong>', $html3);
     }
 }

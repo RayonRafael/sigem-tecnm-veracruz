@@ -91,11 +91,7 @@
             $resumenInline = $datos['resumen_inline'] ?? \App\Support\SigemLegacyReportBuilder::computeResumenInline($repId, $todasFilas);
             $descCorta = $datos['descripcion_corta'] ?? ($repActivo['descripcion_corta'] ?? ($repActivo['descripcion'] ?? ''));
             $emptyState = $datos['empty_state'] ?? \App\Support\SigemLegacyReportBuilder::getEmptyStatePrincipales($repId);
-            $esTablaVacia = $totalFilas === 0
-                || ($repId === 'solicitudes_tipo_estado' && array_sum(array_map(
-                    fn ($r) => (int) preg_replace('/[^0-9]/', '', strip_tags((string) (is_array($r) ? ($r['total'] ?? 0) : 0))),
-                    $todasFilas
-                )) === 0);
+            $esTablaVacia = $totalFilas === 0;
         @endphp
 
         <div class="sigem-rep-card sigem-principal-panel"
