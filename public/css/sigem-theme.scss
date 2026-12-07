@@ -1,18 +1,27 @@
-// SIGEM Theme — Main entry (chronological cascade order = 100% parity with Render + Mi Perfil)
-@use 'scss/tokens';
-@use 'scss/base';
-@use 'scss/auth';
-@use 'scss/dashboard';
-@use 'scss/sidebar';
-@use 'scss/tables';
-@use 'scss/reports';
-@use 'scss/utilities';
-@use 'scss/modals';
-@use 'scss/forms';
-@use 'scss/filament-overrides';
-@use 'scss/badges-btns';
-@use 'scss/tables-overrides';
-@use 'scss/animations';
-@use 'scss/responsive';
-@use 'scss/theme-global';
-@use 'scss/profile';
+// SIGEM Theme — Main entry con Cascade Layers (@layer) para gobernanza de especificidad (CSS-01)
+@use 'sass:meta';
+
+@layer sigem-tokens, sigem-base, sigem-components, sigem-overrides;
+
+@layer sigem-tokens {
+  @include meta.load-css('scss/tokens');
+}
+
+// Parciales de layout, componentes y overrides en orden cronológico de cascada
+// (mantienen precedencia sobre CSS unlayered de Filament al cargarse en HEAD_END)
+@include meta.load-css('scss/base');
+@include meta.load-css('scss/auth');
+@include meta.load-css('scss/dashboard');
+@include meta.load-css('scss/sidebar');
+@include meta.load-css('scss/tables');
+@include meta.load-css('scss/reports');
+@include meta.load-css('scss/utilities');
+@include meta.load-css('scss/modals');
+@include meta.load-css('scss/forms');
+@include meta.load-css('scss/filament-overrides');
+@include meta.load-css('scss/badges-btns');
+@include meta.load-css('scss/tables-overrides');
+@include meta.load-css('scss/animations');
+@include meta.load-css('scss/responsive');
+@include meta.load-css('scss/theme-global');
+@include meta.load-css('scss/profile');
