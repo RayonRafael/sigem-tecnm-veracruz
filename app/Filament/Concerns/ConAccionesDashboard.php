@@ -1,0 +1,258 @@
+<?php
+
+namespace App\Filament\Concerns;
+
+use App\Filament\Resources\InventarioResource;
+use App\Filament\ServicioSocial\Resources\InventarioResource as SSInventarioResource;
+use App\Models\Inventario;
+use App\Support\SigemPdfGenerator;
+use Filament\Actions\Action;
+use Filament\Actions\CreateAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Infolists\Infolist;
+use Filament\Notifications\Notification;
+use Illuminate\Support\HtmlString;
+
+/**
+ * Acciones de slide-over (crear, ver, editar, cambio de área, baja y PDF) del Dashboard (COD-02).
+ */
+trait ConAccionesDashboard
+{
+    public function registrarEquipoAction(): Action
+    {
+        $action = CreateAction::make('registrarEquipo')
+            ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('create', Inventario::class)))
+            ->label("\u{FF0B} Registrar equipo")
+            ->model(Inventario::class)
+            ->slideOver()
+            ->modalHeading('📦 Crear equipo')
+            ->modalDescription('Registra un nuevo equipo en el inventario')
+            ->createAnother(false)
+            ->form(InventarioResource::getMockupFormSchema())
+            ->modalSubmitActionLabel('Registrar')
+            ->modalCancelActionLabel('Cancelar')
+            ->extraAttributes([
+                'class' => 'sigem-btn-primary',
+                'title' => 'Registrar un nuevo equipo en el inventario',
+            ])
+            ->using(fn (array $data): Inventario => InventarioResource::registrarMultiplesEquipos($data))
+            ->successNotificationTitle(fn (?Inventario $record, CreateAction $action): string => InventarioResource::obtenerMensajeExito($record ?? $action->getRecord()));
+
+        if ($this->esDashboardServicioSocial()) {
+            $action->mutateFormDataUsing(function (array $data): array {
+                $data['aprobado'] = false;
+                $data['estado_registro'] = 'Pendiente';
+                $data['aprobado_por'] = null;
+                $data['id_usuario'] = auth()->id();
+
+                return $data;
+            });
+        }
+
+        return $action;
+    }
+
+    public function verEquipoAction(): Action
+    {
+        $esSS = $this->esDashboardServicioSocial();
+
+        return ViewAction::make('verEquipo')
+            ->label('Ver equipo')
+            ->modalHeading(fn (?Inventario $record) => $record?->material?->nombre ?? $record?->subtipo ?? 'Detalle de equipo')
+            ->modalDescription(fn (?Inventario $record) => new HtmlString(
+                'ID: ' . e($record?->codigo ?? $record?->num_serie ?? '—') . ' · ' . e($record?->material?->tipo?->nombre ?? $record?->subtipo ?? 'Sin categoría')
+            ))
+            ->model(Inventario::class)
+            ->record(function (array $arguments) {
+                $id = $arguments['id'] ?? $arguments['record'] ?? null;
+                if ($id instanceof Inventario) {
+                    return $id;
+                }
+
+                return Inventario::with([
+                    'material.marca',
+                    'material.tipo',
+                    'proveedor',
+                    'usuario',
+                    'departamento',
+                    'area.departamento',
+                    'salon',
+                ])->find($id);
+            })
+            ->slideOver()
+            ->infolist(fn (Infolist $infolist): Infolist => $esSS ? SSInventarioResource::infolist($infolist) : InventarioResource::infolist($infolist))
+            ->modalCancelActionLabel('Cerrar')
+            ->extraModalFooterActions([
+                Action::make('desde_detalle_editar')
+                    ->label('Modificar')
+                    ->color('warning')
+                    ->icon('heroicon-m-pencil-square')
+                    ->visible(fn (?Inventario $record) => $esSS
+                        ? ($record && ! in_array($record->estado, ['Dado de baja', 'Cambio de área'], true))
+                        : ($record && auth()->user()?->can('update', $record)))
+                    ->alpineClickHandler(fn (?Inventario $record) => "\$wire.replaceMountedAction('editarEquipo', { id: '{$record?->getKey()}', record: '{$record?->getKey()}' })"),
+                Action::make('desde_detalle_cambio')
+                    ->label('Cambio')
+                    ->color('info')
+                    ->icon('heroicon-m-arrows-right-left')
+                    ->visible(fn (?Inventario $record) => $esSS
+                        ? ($record && ! in_array($record->estado, ['Dado de baja', 'Cambio de área', 'Solicitud de baja'], true))
+                        : ($record && ! in_array($record->estado, ['Dado de baja', 'Cambio de área', 'Solicitud de baja'], true) && auth()->user()?->can('update', $record)))
+                    ->alpineClickHandler(fn (?Inventario $record) => "\$wire.replaceMountedAction('" . ($esSS ? 'solicitarCambioArea' : 'cambiarArea') . "', { id: '{$record?->getKey()}', record: '{$record?->getKey()}' })"),
+                Action::make('desde_detalle_baja')
+                    ->label('Baja')
+                    ->color('danger')
+                    ->icon('heroicon-m-arrow-down-circle')
+                    ->visible(fn (?Inventario $record) => $esSS
+                        ? ($record && ! in_array($record->estado, ['Dado de baja', 'Solicitud de baja', 'Cambio de área'], true))
+                        : ($record && ! in_array($record->estado, ['Dado de baja', 'Solicitud de baja', 'Cambio de área'], true) && auth()->user()?->can('delete', $record)))
+                    ->alpineClickHandler(fn (?Inventario $record) => "\$wire.replaceMountedAction('" . ($esSS ? 'solicitarBaja' : 'darBaja') . "', { id: '{$record?->getKey()}', record: '{$record?->getKey()}' })"),
+            ]);
+    }
+
+    public function verEquipo($id): void
+    {
+        $this->mountAction('verEquipo', ['id' => $id, 'record' => $id]);
+    }
+
+    public function checklistCambioAreaAction(): Action
+    {
+        return Action::make('checklistCambioArea')
+            ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($record ? auth()->user()?->can('view', $record) : auth()->user()?->can('viewAny', Inventario::class))))
+            ->label('Generar Formato PDF')
+            ->slideOver()
+            ->modalHeading('Cambio registrado')
+            ->modalDescription('Selecciona qué datos mostrar en el formato de Cambio de Área.')
+            ->model(Inventario::class)
+            ->record(function (array $arguments) {
+                $id = $arguments['id'] ?? $arguments['record'] ?? null;
+
+                return $id ? Inventario::find($id) : null;
+            })
+            ->form(ConModalesBajaCambio::getChecklistCambioAreaSchema())
+            ->modalSubmitActionLabel('Generar Formato PDF')
+            ->modalCancelActionLabel('Cerrar')
+            ->action(function (Inventario $record, array $data) {
+                $campos = $data['campos_pdf'] ?? [];
+
+                return SigemPdfGenerator::descargarCambioArea(
+                    $record,
+                    $record->especificaciones['cambio_motivo'] ?? null,
+                    $record->especificaciones['jefe_destino'] ?? null,
+                    null,
+                    $campos
+                );
+            });
+    }
+
+    public function editarEquipoAction(): Action
+    {
+        $esSS = $this->esDashboardServicioSocial();
+
+        $action = EditAction::make('editarEquipo')
+            ->label('Editar equipo')
+            ->modalHeading(fn (?Inventario $record) => 'Editar: ' . ($record?->material?->nombre ?? $record?->subtipo ?? 'equipo'))
+            ->modalDescription(fn (?Inventario $record) => new HtmlString(
+                'ID: ' . e($record?->codigo ?? ('#' . $record?->id_inventario)) . ' · ' . e($record?->material?->tipo?->nombre ?? $record?->subtipo ?? 'General')
+            ))
+            ->model(Inventario::class)
+            ->record(function (array $arguments) {
+                $id = $arguments['id'] ?? $arguments['record'] ?? null;
+
+                return $id ? Inventario::with(['material.marca', 'material.tipo', 'area', 'salon'])->find($id) : null;
+            })
+            ->form($esSS ? SSInventarioResource::getEditFormTabs() : InventarioResource::getEditFormTabs())
+            ->slideOver()
+            ->modalSubmitActionLabel('Guardar cambios')
+            ->modalCancelActionLabel('Cancelar')
+            ->mutateRecordDataUsing(fn (array $data, ?Inventario $record = null): array => InventarioResource::hidratarDatosEdicion($data, $record))
+            ->using(function (Inventario $record, array $data) use ($esSS): Inventario {
+                if ($esSS) {
+                    abort_unless(SSInventarioResource::canEdit($record), 403);
+                }
+
+                return InventarioResource::guardarCambiosEquipo($record, $data);
+            })
+            ->successNotificationTitle('Registro actualizado correctamente');
+
+        if ($esSS) {
+            $action->authorize(fn (?Inventario $record = null): bool => $record ? SSInventarioResource::canEdit($record) : true);
+        }
+
+        return $action;
+    }
+
+    public function editarEquipo($id): void
+    {
+        $this->mountAction('editarEquipo', ['id' => $id, 'record' => $id]);
+    }
+
+    protected function construirCambioAreaAction(bool $esDirecto): Action
+    {
+        return Action::make($esDirecto ? 'cambiarArea' : 'solicitarCambioArea')
+            ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($esDirecto ? ($record ? auth()->user()?->can('update', $record) : auth()->user()?->can('viewAny', Inventario::class)) : auth()->user()?->can('viewAny', Inventario::class))))
+            ->label($esDirecto ? 'Cambiar área' : 'Solicitar cambio de área')
+            ->slideOver()
+            ->modalHeading($esDirecto ? 'Cambiar área de equipo' : 'Solicitar cambio de área')
+            ->modalDescription($esDirecto
+                ? 'Se actualizará la ubicación física del equipo de forma inmediata.'
+                : 'La solicitud quedará registrada en espera de revisión y aprobación por el Administrador.')
+            ->model(Inventario::class)
+            ->record(function (array $arguments) {
+                $id = $arguments['id'] ?? $arguments['record'] ?? null;
+
+                return $id ? Inventario::find($id) : null;
+            })
+            ->form(ConModalesBajaCambio::getModalCambioAreaFormSchema($esDirecto))
+            ->modalSubmitActionLabel($esDirecto ? 'Confirmar cambio' : 'Solicitar cambio')
+            ->modalCancelActionLabel('Cancelar')
+            ->action(function (Inventario $record, array $data) use ($esDirecto) {
+                $origenDeptoObj = $record->departamento ?? $record->area?->departamento;
+                $origenAreaObj = $record->area;
+
+                if ($esDirecto) {
+                    $record->cambiarAreaDirecto($data['departamento_id'], $data['area_id'], $data['aula'] ?? null, null, $data['motivo'] ?? null, auth()->id());
+                    ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj, true);
+                    Notification::make()->title('Cambio registrado')->body('Área del equipo actualizada correctamente')->success()->send();
+                } else {
+                    $record->solicitarCambioArea($data['departamento_id'], $data['area_id'], $data['aula'] ?? null, null, $data['motivo'] ?? null, auth()->id());
+                    ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj, false);
+                    Notification::make()->title('Cambio registrado')->body('Solicitud de cambio de área enviada a revisión')->warning()->send();
+                }
+
+                $this->replaceMountedAction('checklistCambioArea', ['id' => $record->getKey(), 'record' => $record->getKey()]);
+            });
+    }
+
+    protected function construirBajaAction(bool $esDirecto): Action
+    {
+        return Action::make($esDirecto ? 'darBaja' : 'solicitarBaja')
+            ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($esDirecto ? ($record ? auth()->user()?->can('delete', $record) : auth()->user()?->can('viewAny', Inventario::class)) : auth()->user()?->can('viewAny', Inventario::class))))
+            ->label($esDirecto ? 'Dar de baja' : 'Solicitar baja')
+            ->slideOver()
+            ->modalHeading($esDirecto ? 'Confirmar baja de equipo' : 'Solicitar baja de equipo')
+            ->modalDescription($esDirecto
+                ? 'El equipo pasará a estado Dado de baja de manera inmediata.'
+                : 'La solicitud quedará registrada en espera de revisión y aprobación por el Administrador.')
+            ->model(Inventario::class)
+            ->record(function (array $arguments) {
+                $id = $arguments['id'] ?? $arguments['record'] ?? null;
+
+                return $id ? Inventario::find($id) : null;
+            })
+            ->form(ConModalesBajaCambio::getModalBajaFormSchema())
+            ->modalSubmitActionLabel($esDirecto ? 'Confirmar baja' : 'Solicitar baja')
+            ->modalCancelActionLabel('Cancelar')
+            ->action(function (Inventario $record, array $data) use ($esDirecto) {
+                $datosAdicionales = ConModalesBajaCambio::extraerDatosAdicionalesBaja($data);
+                if ($esDirecto) {
+                    $record->darBajaDirecta($data['motivo_baja'], $data['observaciones_baja'], auth()->id(), $datosAdicionales);
+                    Notification::make()->title('Equipo dado de baja correctamente')->success()->send();
+                } else {
+                    $record->solicitarBaja($data['motivo_baja'], $data['observaciones_baja'], auth()->id(), $datosAdicionales);
+                    Notification::make()->title('Solicitud de baja enviada a revisión')->warning()->send();
+                }
+            });
+    }
+}
