@@ -89,7 +89,8 @@ class MantenimientoTableSchema
 
                 return '<span class="sigem-badge sigem-badge-pill ' . $cls . '">' . e($state) . '</span>';
             })
-            ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('tipo_mantenimiento', $search), isIndividual: true);
+            ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('tipo_mantenimiento', $search), isIndividual: true)
+            ->sortable();
 
         $columns[] = Tables\Columns\TextColumn::make('estado')
             ->label('Estado')
@@ -113,7 +114,8 @@ class MantenimientoTableSchema
 
                 return '<span class="sigem-badge sigem-badge-pill ' . $cls . '">' . e($label) . '</span>';
             })
-            ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('estado', $search), isIndividual: true);
+            ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('estado', $search), isIndividual: true)
+            ->sortable();
 
         $columns[] = Tables\Columns\TextColumn::make('fecha_solicitud')
             ->label('Fecha')
@@ -133,15 +135,9 @@ class MantenimientoTableSchema
             ->columns($columns)
             ->defaultSort('created_at', 'desc')
             ->striped()
-            ->searchPlaceholder($esAdmin ? 'Buscar por folio, equipo, técnico o falla...' : 'Buscar por folio, equipo o falla...');
-
-        if ($esAdmin) {
-            $table
-                ->defaultPaginationPageOption(fn () => SigemPagination::getPageOption())
-                ->paginationPageOptions(fn () => SigemPagination::getPageOptions());
-        } else {
-            $table->defaultPaginationPageOption(10);
-        }
+            ->searchPlaceholder($esAdmin ? 'Buscar por folio, equipo, técnico o falla...' : 'Buscar por folio, equipo o falla...')
+            ->defaultPaginationPageOption(fn () => SigemPagination::getPageOption())
+            ->paginationPageOptions(fn () => SigemPagination::getPageOptions());
 
         return $table
             ->filters([])

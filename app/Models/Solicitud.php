@@ -7,6 +7,19 @@ use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
+/**
+ * @property int $id_solicitud
+ * @property \Illuminate\Support\Carbon|null $fecha_solicitud
+ * @property string|null $observaciones
+ * @property \Illuminate\Support\Carbon|null $fecha_autorizacion
+ * @property int|null $autorizado_por
+ * @property string|null $estado
+ * @property \Illuminate\Support\Carbon|null $fecha_devolucion_estimada
+ * @property \Illuminate\Support\Carbon|null $fecha_devolucion_real
+ * @property int|null $id_usuario
+ * @property int|null $id_receptor
+ * @property string|null $tipo_movimiento
+ */
 class Solicitud extends Model
 {
     use HasFactory, LogsActivity;

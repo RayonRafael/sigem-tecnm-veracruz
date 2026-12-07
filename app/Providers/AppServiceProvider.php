@@ -20,7 +20,6 @@ use App\Models\UnidadMedida;
 use App\Models\User;
 use App\Observers\InventarioObserver;
 use App\Observers\MantenimientoObserver;
-use App\Observers\SolicitudObserver;
 use App\Support\SigemReportExporter;
 use App\Support\UbicacionHelper;
 use App\Policies\AreaPolicy;
@@ -110,7 +109,6 @@ class AppServiceProvider extends ServiceProvider
 
         Inventario::observe(InventarioObserver::class);
         Mantenimiento::observe(MantenimientoObserver::class);
-        Solicitud::observe(SolicitudObserver::class);
 
         // Invalidación automática O(1) del caché de reportes y catálogos ante cambios en modelos fuente (PER-09)
         $invalidateReportsCache = static function (): void {

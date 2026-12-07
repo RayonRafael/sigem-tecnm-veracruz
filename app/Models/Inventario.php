@@ -13,6 +13,31 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
+/**
+ * @property int $id_inventario
+ * @property string|null $codigo
+ * @property string|null $num_serie
+ * @property string|null $subtipo
+ * @property string|null $modelo
+ * @property string|null $estado
+ * @property string|null $tipo_propiedad
+ * @property int|null $id_producto
+ * @property int|null $departamento_id
+ * @property int|null $area_id
+ * @property int|null $salon_id
+ * @property string|null $aula
+ * @property int|null $id_receptor
+ * @property int|null $id_proveedor
+ * @property int|null $id_usuario
+ * @property int|null $id_usuario_baja
+ * @property array<string, mixed>|null $especificaciones
+ * @property string|null $ubicacion_fisica
+ * @property \Illuminate\Support\Carbon|null $fecha_registro
+ * @property \Illuminate\Support\Carbon|null $fecha_baja
+ * @property \Illuminate\Support\Carbon|null $fecha_inicio_renta
+ * @property \Illuminate\Support\Carbon|null $fecha_fin_renta
+ * @property float|string|null $costo_renta_mensual
+ */
 class Inventario extends Model
 {
     use HasFactory, LogsActivity, SoftDeletes;

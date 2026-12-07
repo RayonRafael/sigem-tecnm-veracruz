@@ -71,11 +71,16 @@ trait ConCatalogoResource
         $base = preg_replace('/Resource$/', '', class_basename(static::class));
         $ns = static::class . '\\Pages\\';
 
-        return [
+        $pages = [
             'index' => ($ns . "List{$base}s")::route('/'),
-            'create' => ($ns . "Create{$base}")::route('/create'),
-            'edit' => ($ns . "Edit{$base}")::route('/{record}/edit'),
         ];
+
+        if (! static::esSoloLectura()) {
+            $pages['create'] = ($ns . "Create{$base}")::route('/create');
+            $pages['edit'] = ($ns . "Edit{$base}")::route('/{record}/edit');
+        }
+
+        return $pages;
     }
 
     /**

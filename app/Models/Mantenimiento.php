@@ -7,6 +7,22 @@ use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
+/**
+ * @property int $id_mantenimiento
+ * @property int|null $id_inventario
+ * @property int|null $id_usuario_solicita
+ * @property string|null $nombre_tecnico
+ * @property string|null $num_control_tecnico
+ * @property string|null $tipo_servicio
+ * @property string|null $tipo_mantenimiento
+ * @property string|null $descripcion_falla
+ * @property string|null $descripcion_trabajo
+ * @property \Illuminate\Support\Carbon|null $fecha_solicitud
+ * @property \Illuminate\Support\Carbon|null $fecha_inicio
+ * @property \Illuminate\Support\Carbon|null $fecha_fin
+ * @property string|null $estado
+ * @property string|null $observaciones
+ */
 class Mantenimiento extends Model
 {
     use HasFactory, LogsActivity;

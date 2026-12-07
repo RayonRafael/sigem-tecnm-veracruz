@@ -10,6 +10,17 @@ use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
+/**
+ * @property int $id_producto
+ * @property string $nombre
+ * @property string|null $descripcion
+ * @property string|null $modelo
+ * @property int|null $id_unidad
+ * @property int|null $id_marca
+ * @property int|null $id_tipodematerial
+ * @property bool $requiere_control_individual
+ * @property int|null $stock_minimo
+ */
 class Material extends Model
 {
     use HasFactory, LogsActivity, SoftDeletes;

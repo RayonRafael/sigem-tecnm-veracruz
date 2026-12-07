@@ -97,14 +97,15 @@ class ProveedorSchema
     {
         return [
             CatalogoBaseTableSchema::columnaTexto('nombre_empresa', 'Empresa', individualSearch: true, sortable: true),
-            CatalogoBaseTableSchema::columnaTexto('rfc', 'RFC')->toggleable()->fontFamily('mono')->placeholder('—'),
-            CatalogoBaseTableSchema::columnaTexto('contacto_nombre', 'Contacto')->toggleable()->placeholder('—'),
+            CatalogoBaseTableSchema::columnaTexto('rfc', 'RFC', sortable: true)->toggleable()->fontFamily('mono')->placeholder('—'),
+            CatalogoBaseTableSchema::columnaTexto('contacto_nombre', 'Contacto', sortable: true)->toggleable()->placeholder('—'),
             CatalogoBaseTableSchema::columnaTexto('contacto_telefono', 'Teléfono')->toggleable()->placeholder('—'),
             CatalogoBaseTableSchema::columnaTexto('contacto_email', 'Correo')->toggleable()->placeholder('—'),
             CatalogoBaseTableSchema::columnaTexto('direccion', 'Dirección', limit: 35, hiddenByDefault: true)->placeholder('—'),
             Tables\Columns\TextColumn::make('activo')
                 ->wrap(false)->limit(30)->grow(false)
                 ->label('Estado')
+                ->sortable()
                 ->formatStateUsing(fn ($state) => $state ? 'Activo' : 'Inactivo')
                 ->badge()
                 ->color(fn ($state) => $state ? 'success' : 'danger')

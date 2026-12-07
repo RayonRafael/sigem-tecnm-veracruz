@@ -3,8 +3,6 @@
 namespace App\Observers;
 
 use App\Enums\EstadoInventario;
-use App\Models\Area;
-use App\Models\Departamento;
 use App\Models\HistorialEstado;
 use App\Models\Inventario;
 use App\Models\MarcaMaterial;

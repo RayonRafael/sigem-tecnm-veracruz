@@ -83,7 +83,8 @@ class SolicitudTableSchema
                 };
 
                 return $query->where('tipo_movimiento', $mapped);
-            }, isIndividual: true);
+            }, isIndividual: true)
+            ->sortable();
 
         $columns[] = Tables\Columns\TextColumn::make('estado')
             ->label('Estado')
@@ -100,7 +101,8 @@ class SolicitudTableSchema
 
                 return '<span class="sigem-badge sigem-badge-pill ' . $cls . '">' . e($label) . '</span>';
             })
-            ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('estado', $search), isIndividual: true);
+            ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('estado', $search), isIndividual: true)
+            ->sortable();
 
         $columns[] = Tables\Columns\TextColumn::make('fecha_solicitud')
             ->label('Fecha')
@@ -120,15 +122,9 @@ class SolicitudTableSchema
             ->columns($columns)
             ->defaultSort('created_at', 'desc')
             ->striped()
-            ->searchPlaceholder($esAdmin ? 'Buscar por folio, solicitante o detalle...' : 'Buscar por folio o detalle...');
-
-        if ($esAdmin) {
-            $table
-                ->defaultPaginationPageOption(fn () => SigemPagination::getPageOption())
-                ->paginationPageOptions(fn () => SigemPagination::getPageOptions());
-        } else {
-            $table->defaultPaginationPageOption(10);
-        }
+            ->searchPlaceholder($esAdmin ? 'Buscar por folio, solicitante o detalle...' : 'Buscar por folio o detalle...')
+            ->defaultPaginationPageOption(fn () => SigemPagination::getPageOption())
+            ->paginationPageOptions(fn () => SigemPagination::getPageOptions());
 
         return $table
             ->filters([])

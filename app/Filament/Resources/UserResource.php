@@ -158,10 +158,12 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('num_control')->wrap(false)->grow(false)
                     ->label('No. control')
                     ->extraCellAttributes(['class' => 'sigem-cell-id'])
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('tipo_usuario')->wrap(false)->grow(false)
                     ->label('Tipo')
                     ->html()
+                    ->sortable()
                     ->formatStateUsing(function (?string $state): string {
                         $label = $state ?? 'Pendiente';
                         $cls = match ($label) {
@@ -175,6 +177,7 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('activo')->wrap(false)->grow(false)
                     ->label('Estado')
                     ->html()
+                    ->sortable()
                     ->formatStateUsing(function ($state): string {
                         $label = $state ? 'Activo' : 'Inactivo';
                         $cls = $state ? 'sigem-badge-pill--green sigem-badge-rol--activo' : 'sigem-badge-pill--gray sigem-badge-rol--inactivo';
@@ -189,9 +192,9 @@ class UserResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->striped()
             ->searchPlaceholder('Buscar por nombre, correo o número de control...')
-            ->defaultPaginationPageOption(10)
             ->filters([
                 Tables\Filters\SelectFilter::make('tipo_usuario')
+                    ->label('Tipo de usuario')
                     ->options([
                         RoleEnum::ADMIN->value => RoleEnum::ADMIN->value,
                         RoleEnum::SERVICIO_TIPO->value => RoleEnum::SERVICIO_SOCIAL->value,

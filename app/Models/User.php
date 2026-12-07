@@ -10,6 +10,19 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property string $password
+ * @property string|null $apellido_paterno
+ * @property string|null $apellido_materno
+ * @property string|null $num_control
+ * @property string|null $carrera
+ * @property string|null $RFC
+ * @property string|null $tipo_usuario
+ * @property bool $activo
+ */
 class User extends Authenticatable implements FilamentUser
 {
     use HasFactory, HasRoles, Notifiable;
