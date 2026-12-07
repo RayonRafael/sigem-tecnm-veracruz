@@ -84,10 +84,10 @@ h1,
 .fi-header-heading,
 .fi-panel-servicio-social .fi-header-heading,
 .fi-panel-servicio-social h1 {
-  color: var(--sig-text, #0f172a) !important;
-  font-weight: 700 !important;
-  font-size: 1.875rem !important;
-  letter-spacing: -0.025em !important;
+  color: var(--sig-text, #0f172a);
+  font-weight: 700;
+  font-size: 1.875rem;
+  letter-spacing: -0.025em;
 }
 
 /* Ocultar header nativo duplicado de Filament en páginas que tienen su propio encabezado InvGate */
@@ -111,38 +111,36 @@ h1,
 
 .fi-ta-header-cell,
 th {
-  background-color: #fafbfc !important;
+  background-color: #fafbfc;
   border-bottom: 1px solid var(--sig-border) !important;
 }
 
 .fi-ta-header-cell *,
 th * {
-  color: #475569 !important;
-  font-weight: 600 !important;
+  color: #475569;
+  font-weight: 600;
 }
 
 .fi-ta-row,
 tr {
-  background-color: #ffffff !important;
+  background-color: #ffffff;
   border-bottom: 1px solid #f1f5f9 !important;
   transition: background-color 0.2s;
 }
 
 .fi-ta-row:hover,
 tr:hover {
-  background-color: #f8fafc !important;
+  background-color: #f8fafc;
 }
 
 .fi-ta-row:nth-child(even),
 tr:nth-child(even) {
-  background-color: #ffffff !important;
+  background-color: #ffffff;
 }
 
 /* ===== 5. INPUTS, SELECTS, TEXTAREAS ===== */
 .fi-input,
-.fi-select-input,
-textarea,
-select {
+.fi-select-input {
   background-color: #ffffff !important;
   border: 1px solid #cbd5e1 !important;
   border-radius: 8px !important;
@@ -150,12 +148,25 @@ select {
   transition: all 0.2s;
 }
 
+textarea,
+select {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  color: #0f172a;
+  transition: all 0.2s;
+}
+
 .fi-input:focus,
-.fi-select-input:focus,
-textarea:focus,
-select:focus {
+.fi-select-input:focus {
   border-color: #2563eb !important;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2) !important;
+}
+
+textarea:focus,
+select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
 }
 
 /* ===== 5.1 RADIO, CHECKBOX, TOGGLES (CORREGIDO) ===== */

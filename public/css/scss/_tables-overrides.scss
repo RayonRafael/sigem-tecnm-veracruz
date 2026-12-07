@@ -367,48 +367,48 @@
 
 /* Tablas de Catálogos (Configuración — tabla moderna con paleta dinámica --sigem-cat-*) */
 .sigem-cat-table {
-  table-layout: auto !important;
-  width: 100% !important;
+  table-layout: auto;
+  width: 100%;
 
   thead th {
-    background: transparent !important;
-    color: #475569 !important;
-    font-weight: 600 !important;
-    font-size: 11px !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.06em !important;
-    padding: 12px 14px !important;
-    border-bottom: 1px solid #f1f5f9 !important;
-    white-space: nowrap !important;
+    background: transparent;
+    color: #475569;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 12px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
   }
 
   tbody td {
-    padding: 12px 14px !important;
-    font-size: 13px !important;
+    padding: 12px 14px;
+    font-size: 13px;
     color: #374151;
-    border-bottom: 1px solid #f8fafc !important;
-    vertical-align: middle !important;
+    border-bottom: 1px solid #f8fafc;
+    vertical-align: middle;
   }
 
   tbody tr {
-    background: var(--sc-bg-row, #fafbfc) !important;
-    border-left: 2px solid var(--sc-border-row, var(--sigem-cat-header, #e5e7eb)) !important;
+    background: var(--sc-bg-row, #fafbfc);
+    border-left: 2px solid var(--sc-border-row, var(--sigem-cat-header, #e5e7eb));
 
     > td:first-child {
       box-shadow: inset 2px 0 0 0 var(--sc-border-row, var(--sigem-cat-header, #e5e7eb));
     }
 
     &:nth-child(even) {
-      background: var(--sc-bg-row, #fafbfc) !important;
+      background: var(--sc-bg-row, #fafbfc);
     }
 
     &:hover {
-      background: var(--sc-bg-row, #fafbfc) !important;
-      border-left-color: var(--sc-border-row, var(--sigem-cat-header, #e5e7eb)) !important;
+      background: var(--sc-bg-row, #fafbfc);
+      border-left-color: var(--sc-border-row, var(--sigem-cat-header, #e5e7eb));
     }
 
     &:last-child td {
-      border-bottom: none !important;
+      border-bottom: none;
     }
   }
 
@@ -416,18 +416,18 @@
   thead th.sigem-col-id,
   tbody td.sigem-col-id {
     width: 64px !important;
-    min-width: 56px !important;
-    max-width: 72px !important;
-    text-align: center !important;
-    white-space: nowrap !important;
-    color: #64748b !important;
+    min-width: 56px;
+    max-width: 72px;
+    text-align: center;
+    white-space: nowrap;
+    color: #64748b;
     font-size: 12px !important;
-    font-weight: 500 !important;
+    font-weight: 500;
 
     .sigem-td-folio {
-      color: #64748b !important;
-      font-weight: 500 !important;
-      font-size: 12px !important;
+      color: #64748b;
+      font-weight: 500;
+      font-size: 12px;
     }
   }
 
@@ -594,14 +594,14 @@
 
   /* Helpers de celda y estrategia anti-overflow (FIX 4: anchos mínimos/máximos) */
   .sigem-cell-primary {
-    font-weight: 600 !important;
-    color: #111827 !important;
+    font-weight: 600;
+    color: #111827;
   }
 
   .sigem-cell-id {
-    color: #64748b !important;
+    color: #64748b;
     font-size: 12px !important;
-    font-weight: 500 !important;
+    font-weight: 500;
     white-space: nowrap !important;
     min-width: 50px;
   }
@@ -613,40 +613,40 @@
 
   .sigem-cell-truncate {
     max-width: 220px;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .sigem-cell-wrap-2 {
     max-width: 240px;
     white-space: normal !important;
-    line-height: 1.4 !important;
+    line-height: 1.4;
     word-break: break-word;
-    overflow: visible !important;
+    overflow: visible;
   }
 
   .sigem-cell-equipo {
     max-width: 280px;
     white-space: normal !important;
-    line-height: 1.3 !important;
+    line-height: 1.3;
     word-break: break-word;
-    overflow: visible !important;
+    overflow: visible;
   }
 
   .sigem-cell-equipo-id {
     font-size: 11px !important;
-    color: #64748b !important;
-    margin-top: 2px !important;
-    white-space: nowrap !important;
+    color: #64748b;
+    margin-top: 2px;
+    white-space: nowrap;
   }
 
   .sigem-cell-date {
     white-space: nowrap !important;
     min-width: 100px;
-    color: #6b7280 !important;
+    color: #6b7280;
     font-size: 12.5px !important;
-    font-weight: 500 !important;
+    font-weight: 500;
   }
 
   .sigem-cell-actions,
@@ -762,22 +762,22 @@
   height: 26px !important;
   min-width: 26px !important;
   min-height: 26px !important;
-  flex-shrink: 0 !important;
-  margin: 0 !important;
+  flex-shrink: 0;
+  margin: 0;
   padding: 0 !important;
-  border-radius: 6px !important;
-  border: 1px solid var(--sig-border, #e5e7eb) !important;
-  background: #ffffff !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
-  line-height: 1 !important;
+  border-radius: 6px;
+  border: 1px solid var(--sig-border, #e5e7eb);
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  line-height: 1;
 
   &:hover {
-    background: #f8fafc !important;
-    border-color: #cbd5e1 !important;
+    background: #f8fafc;
+    border-color: #cbd5e1;
   }
 
   svg {
@@ -785,24 +785,24 @@
   }
 
   &::before {
-    font-size: 13px !important;
-    line-height: 1 !important;
+    font-size: 13px;
+    line-height: 1;
   }
 
   &[title*="Ver"]::before,
   &[title*="Ver detalle"]::before,
   &.sigem-action-view::before {
-    content: "👁" !important;
+    content: "👁";
   }
 
   &[title*="Editar"]::before,
   &[title*="Modificar"]::before,
   &.sigem-action-edit::before {
-    content: "✏️" !important;
+    content: "✏️";
   }
 
   &[title*="Eliminar"]::before,
   &.sigem-action-delete::before {
-    content: "🗑️" !important;
+    content: "🗑️";
   }
 }

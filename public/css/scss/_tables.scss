@@ -135,28 +135,28 @@
 
 /* Panel Lateral Slide-Over de Selección de Equipos (Empuja contenido, ancho 420px) */
 .sigem-selection-side-panel {
-  position: sticky !important;
-  top: 16px !important;
-  right: auto !important;
-  bottom: auto !important;
-  width: 420px !important;
-  min-width: 420px !important;
-  max-width: 420px !important;
-  flex: 0 0 420px !important;
-  height: calc(100vh - 32px) !important;
-  max-height: calc(100vh - 32px) !important;
-  background: #ffffff !important;
-  border: 1px solid var(--sig-border, #e5e7eb) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08) !important;
-  z-index: 20 !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  padding: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  transition: all 0.3s ease !important;
-  animation: sigemSlideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  position: sticky;
+  top: 16px;
+  right: auto;
+  bottom: auto;
+  width: 420px;
+  min-width: 420px;
+  max-width: 420px;
+  flex: 0 0 420px;
+  height: calc(100vh - 32px);
+  max-height: calc(100vh - 32px);
+  background: #ffffff;
+  border: 1px solid var(--sig-border, #e5e7eb);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+  z-index: 20;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s ease;
+  animation: sigemSlideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .sigem-selection-side-panel[style*="display: none"] {
@@ -170,16 +170,16 @@
 @media (max-width: 1024px) {
   .sigem-dashboard-layout {
     flex-direction: column;
-    gap: 16px !important;
+    gap: 16px;
   }
   .sigem-selection-side-panel {
-    width: 100% !important;
-    min-width: 100% !important;
-    max-width: 100% !important;
-    flex: 1 1 auto !important;
-    position: static !important;
-    height: auto !important;
-    max-height: 80vh !important;
+    width: 100%;
+    min-width: 100%;
+    max-width: 100%;
+    flex: 1 1 auto;
+    position: static;
+    height: auto;
+    max-height: 80vh;
   }
 }
 

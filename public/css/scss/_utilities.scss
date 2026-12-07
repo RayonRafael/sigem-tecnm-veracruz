@@ -130,7 +130,7 @@
   min-width: 220px;
   transition: border-color .15s ease, color .15s ease, background-color .15s ease;
   user-select: none;
-  margin-left: auto !important;
+  margin-left: auto;
   margin-right: 8px
 }
 
@@ -178,7 +178,7 @@
   left: 12px;
   z-index: var(--z-toast, 1200);
   background: var(--sig-primary);
-  color: #ffffff !important;
+  color: #ffffff;
   padding: 10px 16px;
   border-radius: 8px;
   font-weight: 700;
@@ -194,11 +194,7 @@
   }
 }
 
-/* Focus visible universal y accesible (UX-08) */
-:is(a[href], button, input, select, textarea, [role="button"], .sigem-tab, .sigem-cat-tab, .sigem-pref-chips button, .sigem-topbar-search, .sigem-lg, .sigem-cb, .sigem-rep-card, .fi-btn, .fi-icon-btn):focus-visible {
-  outline: 2px solid var(--sig-primary) !important;
-  outline-offset: 2px !important;
-}
+/* Focus visible consolidado al final de la cascada en _theme-global.scss (UX-08) */
 
 /* Adaptación responsive para pantallas grandes (1280px, 1440px, 1920px) */
 @media (min-width: 1600px) {
@@ -343,8 +339,8 @@ table {
 .sigem-hero,
 .sigem-quick-grid,
 .sigem-stats-grid {
-  width: 100% !important;
-  max-width: none !important;
+  width: 100%;
+  max-width: none;
 }
 
 /* Responsive: en pantallas medianas */
@@ -436,9 +432,9 @@ table {
 
 /* Estado sin gráfica para layout de inventario (Dashboard y ListInventarios) */
 .sigem-inv-no-chart {
-  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .sigem-inv-no-chart .sigem-inv-side {
-  display: none !important;
+  display: none;
 }

@@ -328,14 +328,14 @@ th.fi-ta-header-cell span,
     font-size: 24px;
     font-weight: 700;
     margin-bottom: 5px;
-    color: #fff !important;
+    color: #fff;
   }
 
   p {
     font-size: 16.5px;
     opacity: .9;
     max-width: 520px;
-    color: #fff !important;
+    color: #fff;
   }
 }
 
@@ -551,46 +551,43 @@ th.fi-ta-header-cell span,
 /* ==================================================== */
 .sigem-mod-dashboard .sigem-hero,
 .sigem-dash-hero {
-  background: linear-gradient(135deg, #1e3a8a, #2563eb) !important;
-  border: none !important;
-  border-bottom: none !important;
+  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  border: none;
   border-radius: 10px !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.22) !important;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.22);
 
   h1 {
-    color: #ffffff !important;
+    color: #ffffff;
   }
 
   p {
-    color: rgba(255, 255, 255, 0.92) !important;
-    opacity: 1 !important;
+    color: rgba(255, 255, 255, 0.92);
+    opacity: 1;
   }
 }
 
 /* KPI cards originales: blancas limpias */
 .sigem-mod-dashboard .sigem-stat,
 .sigem-kpi-card {
-  background-color: #ffffff !important;
   background: #ffffff !important;
   border: 1px solid #e5e7eb !important;
-  border-bottom: 1px solid #e5e7eb !important;
   border-radius: 10px !important;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04) !important;
 
   .sigem-stat-ico {
-    background: transparent !important;
-    border-radius: 8px !important;
+    background: transparent;
+    border-radius: 8px;
   }
 
   .sigem-stat-label {
-    font-weight: 600 !important;
-    color: #374151 !important;
+    font-weight: 600;
+    color: #374151;
   }
 
   .sigem-stat-val {
-    color: #111827 !important;
-    font-weight: 700 !important;
+    color: #111827;
+    font-weight: 700;
   }
 }
 
@@ -613,23 +610,23 @@ th.fi-ta-header-cell span,
     align-items: center;
     gap: 10px;
     padding: 0 22px 0 0;
-    background: #ffffff !important;
-    border-bottom: none !important;
-    color: #111827 !important;
+    background: #ffffff;
+    border-bottom: none;
+    color: #111827;
   }
 
   .sigem-quick-ico {
     margin-bottom: 0 !important;
-    background: transparent !important;
-    color: #374151 !important;
-    border: none !important;
-    border-radius: 8px !important;
+    background: transparent;
+    color: #374151;
+    border: none;
+    border-radius: 8px;
     flex-shrink: 0;
   }
 
   .sigem-quick-title {
-    color: #111827 !important;
-    font-weight: 700 !important;
+    color: #111827;
+    font-weight: 700;
   }
 
   .sigem-quick-body {

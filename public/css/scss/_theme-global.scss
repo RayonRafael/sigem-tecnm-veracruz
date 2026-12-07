@@ -7,7 +7,6 @@ html,
 .fi-main,
 .fi-main-ctn,
 main.fi-main {
-  background-color: #f3f4f6 !important;
   background: #f3f4f6 !important;
 }
 
@@ -16,7 +15,6 @@ main.fi-main {
 .fi-topbar nav,
 header.fi-topbar {
   background: #ffffff !important;
-  background-color: #ffffff !important;
   border-bottom: 1px solid var(--sig-border, #e5e7eb) !important;
 }
 
@@ -32,7 +30,6 @@ header.fi-topbar {
 .sigem-cfg-card,
 .fi-section:not(.fi-modal-slide-over-window .fi-section):not(.fi-modal-window .fi-section) {
   background: #ffffff !important;
-  background-color: #ffffff !important;
   border: 1px solid var(--sig-border, #e5e7eb) !important;
   border-radius: 12px !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
@@ -48,7 +45,6 @@ header.fi-topbar {
 .fi-modal-window .fi-modal-header,
 .fi-modal-window .fi-modal-footer {
   background: #ffffff !important;
-  background-color: #ffffff !important;
 }
 
 /* Individual search cell inputs */
@@ -122,16 +118,15 @@ button.fi-btn.sigem-pdf-btn {
   gap: 6px !important;
   padding: 7px 14px !important;
   border-radius: 8px !important;
-  background-color: #2563eb !important;
   background: #2563eb !important;
   border: 1px solid #2563eb !important;
   color: #ffffff !important;
   font-size: 13px !important;
-  font-weight: 600 !important;
-  line-height: 1.3 !important;
-  cursor: pointer !important;
-  text-decoration: none !important;
-  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease !important;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 
   svg,
   .fi-btn-icon {
@@ -143,16 +138,15 @@ button.fi-btn.sigem-pdf-btn {
   }
 
   &:hover {
-    background-color: #1d4ed8 !important;
     background: #1d4ed8 !important;
     border-color: #1d4ed8 !important;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28) !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
   }
 
   &:disabled,
   &.is-loading {
-    opacity: 0.78 !important;
-    cursor: wait !important;
+    opacity: 0.78;
+    cursor: wait;
   }
 }
 
@@ -194,16 +188,16 @@ button.fi-btn.sigem-pdf-btn {
 }
 
 .sigem-fmt-section select {
-  background-color: #ffffff !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E") !important;
-  background-repeat: no-repeat !important;
-  background-position: right 10px center !important;
-  background-size: 16px 16px !important;
-  padding-right: 34px !important;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px 16px;
+  padding-right: 34px;
   text-overflow: ellipsis;
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  appearance: none !important;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
   cursor: pointer;
 }
 
@@ -222,7 +216,6 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 #{$sigem-mod-scopes} .fi-ta-ctn,
 #{$sigem-mod-scopes} .sigem-table-container {
   background: #ffffff !important;
-  background-color: #ffffff !important;
   border: 1px solid #e5e7eb !important;
   border-bottom: 2px solid var(--sm-border-row, var(--sc-border-row, #e5e7eb)) !important;
   border-radius: 12px !important;
@@ -233,7 +226,6 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 #{$sigem-mod-scopes} .fi-ta-content,
 #{$sigem-mod-scopes} .fi-ta-header-ctn {
   background: #ffffff !important;
-  background-color: #ffffff !important;
 }
 
 #{$sigem-mod-scopes} .fi-ta-content {
@@ -250,7 +242,6 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 #{$sigem-mod-scopes} .fi-ta-table thead th.fi-ta-selection-cell > div,
 #{$sigem-mod-scopes} .fi-ta-table thead th.fi-ta-actions-header-cell {
   background: #f9fafb !important;
-  background-color: #f9fafb !important;
 }
 
 #{$sigem-mod-scopes} .fi-ta-table thead th {
@@ -302,33 +293,33 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 .sigem-table-modern .sigem-cell-wrap-2,
 #{$sigem-mod-scopes} .sigem-cell-wrap-2 {
   white-space: normal !important;
-  line-height: 1.4 !important;
+  line-height: 1.4;
   max-width: 240px;
-  word-break: break-word !important;
-  overflow: visible !important;
-  display: block !important;
-  -webkit-line-clamp: unset !important;
+  word-break: break-word;
+  overflow: visible;
+  display: block;
+  -webkit-line-clamp: unset;
 }
 
 .sigem-table-modern .sigem-cell-equipo,
 #{$sigem-mod-scopes} .sigem-cell-equipo {
   white-space: normal !important;
-  word-break: break-word !important;
+  word-break: break-word;
   max-width: 280px;
-  line-height: 1.3 !important;
-  font-weight: 600 !important;
-  color: #111827 !important;
-  overflow: visible !important;
-  display: block !important;
+  line-height: 1.3;
+  font-weight: 600;
+  color: #111827;
+  overflow: visible;
+  display: block;
 }
 
 .sigem-table-modern .sigem-cell-equipo-id,
 #{$sigem-mod-scopes} .sigem-cell-equipo-id {
   font-size: 11px !important;
   color: #64748b !important;
-  margin-top: 2px !important;
-  white-space: nowrap !important;
-  display: block !important;
+  margin-top: 2px;
+  white-space: nowrap;
+  display: block;
 }
 
 #{$sigem-mod-scopes} .sigem-cell-folio,
@@ -343,7 +334,6 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 #{$sigem-mod-scopes} .fi-ta-header-toolbar,
 #{$sigem-mod-scopes} .sigem-dash-toolbar {
   background: #ffffff !important;
-  background-color: #ffffff !important;
   border-bottom: 1px solid #f1f5f9 !important;
 }
 
@@ -355,7 +345,6 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 #{$sigem-mod-scopes} .sigem-dash-filter-row th,
 #{$sigem-mod-scopes} .fi-table-individual-search-cell {
   background: #ffffff !important;
-  background-color: #ffffff !important;
   border-left: none !important;
   box-shadow: none !important;
   border-bottom: 1px solid #f1f5f9 !important;
@@ -375,11 +364,10 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 .sigem-mod-bitacora .sigem-bitacora-filters select {
   border: 1px solid var(--sm-border-light, #e5e7eb) !important;
   background: var(--sm-bg, #fafbfc) !important;
-  background-color: var(--sm-bg, #fafbfc) !important;
   border-radius: 8px !important;
   color: var(--sm-text, #374151) !important;
   box-shadow: none !important;
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 
   &::placeholder {
     color: var(--sm-text-light, #c0c4cc) !important;
@@ -390,7 +378,6 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
   &:focus-within {
     border-color: var(--sm-border, #8b5cf6) !important;
     background: #ffffff !important;
-    background-color: #ffffff !important;
     outline: 2px solid transparent !important;
     box-shadow: 0 0 0 2px var(--sm-ring, rgba(139, 92, 246, 0.15)) !important;
   }
@@ -398,7 +385,6 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 
 #{$sigem-mod-scopes} .fi-ta-table tbody tr.fi-ta-row:has(.fi-ta-search-field) .fi-input-wrp input {
   background: transparent !important;
-  background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
   color: var(--sm-text, #374151) !important;
@@ -415,14 +401,12 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 #{$sigem-mod-scopes} .fi-ta-header-toolbar .fi-ta-search-field .fi-input-wrp {
   border: 1px solid var(--sm-border-light, #e5e7eb) !important;
   background: var(--sm-bg, #fafbfc) !important;
-  background-color: var(--sm-bg, #fafbfc) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 
   input {
     background: transparent !important;
-    background-color: transparent !important;
     border: none !important;
     color: var(--sm-text, #374151) !important;
 
@@ -436,7 +420,6 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
   &:focus-within {
     border-color: var(--sm-border, #8b5cf6) !important;
     background: #ffffff !important;
-    background-color: #ffffff !important;
     box-shadow: 0 0 0 2px var(--sm-ring, rgba(139, 92, 246, 0.15)) !important;
   }
 }
@@ -451,7 +434,6 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 .sigem-table-modern tbody tr:not(:has(.fi-ta-search-field)):nth-child(even),
 .sigem-table-modern tbody tr:not(:has(.fi-ta-search-field)):hover {
   background: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
-  background-color: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
   border-left: 2px solid var(--sm-border-row, var(--sc-border-row, #e5e7eb)) !important;
   box-shadow: none !important;
   outline: none !important;
@@ -466,7 +448,6 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 .sigem-table-modern tbody tr:not(:has(.fi-ta-search-field)):hover > td,
 .sigem-table-modern tbody td:hover {
   background: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
-  background-color: var(--sm-bg-row, var(--sc-bg-row, #fafbfc)) !important;
   box-shadow: none !important;
   outline: none !important;
 }
@@ -483,16 +464,14 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 .sigem-cat-table tbody tr:nth-child(even),
 .sigem-cat-table tbody tr:hover {
   background: var(--sc-bg-row, #fafbfc) !important;
-  background-color: var(--sc-bg-row, #fafbfc) !important;
   border-left: 2px solid var(--sc-border-row, var(--sigem-cat-header, #e5e7eb)) !important;
-  box-shadow: none !important;
-  outline: none !important;
-  transition: none !important;
+  box-shadow: none;
+  outline: none;
+  transition: none;
 
   > td {
     background: var(--sc-bg-row, #fafbfc) !important;
-    background-color: var(--sc-bg-row, #fafbfc) !important;
-    box-shadow: none !important;
+    box-shadow: none;
   }
 
   > td:first-child {
@@ -557,28 +536,28 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
 }
 
 .sigem-config-page .sigem-config-nav-panel {
-  border-top: 1px solid var(--sigem-cat-header) !important;
-  border-radius: 12px !important;
+  border-top: 1px solid var(--sigem-cat-header);
+  border-radius: 12px;
 }
 
 /* AJUSTE 4: Fix lupa sin tapar texto en TODOS los buscadores */
 .sigem-config-search {
-  position: relative !important;
-  display: flex !important;
-  align-items: center !important;
+  position: relative;
+  display: flex;
+  align-items: center;
 
   .sigem-config-search-icon {
-    position: absolute !important;
-    left: 12px !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    pointer-events: none !important;
-    z-index: 2 !important;
-    line-height: 1 !important;
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 2;
+    line-height: 1;
   }
 
   input {
-    height: 36px !important;
+    height: 36px;
     padding: 8px 12px 8px 36px !important;
   }
 }
@@ -647,15 +626,15 @@ $sigem-mod-scopes: ':is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resourc
   flex-wrap: wrap;
 
   select {
-    border: 1px solid var(--sc-border-row, var(--sm-border-row, #e5e7eb)) !important;
-    border-radius: 6px !important;
-    padding: 4px 8px !important;
+    border: 1px solid var(--sc-border-row, var(--sm-border-row, #e5e7eb));
+    border-radius: 6px;
+    padding: 4px 8px;
     font-size: 12px !important;
-    background: #ffffff !important;
-    color: #374151 !important;
-    font-weight: 600 !important;
-    width: auto !important;
-    height: auto !important;
+    background: #ffffff;
+    color: #374151;
+    font-weight: 600;
+    width: auto;
+    height: auto;
   }
 
   button {
@@ -850,8 +829,8 @@ button:not(.sigem-logout),
   line-height: 1.3;
 }
 
-/* Focus visible en cascada final para teclado y alto contraste (UX-08) */
-:is(a[href], button, input, select, textarea, [role="button"], [role="tab"], .sigem-tab, .sigem-cat-tab, .sigem-topbar-search, .fi-btn, .fi-icon-btn):focus-visible {
+/* Focus visible consolidado en cascada final para teclado y alto contraste (UX-08) */
+:is(a[href], button, input, select, textarea, [role="button"], [role="tab"], .sigem-tab, .sigem-cat-tab, .sigem-pref-chips button, .sigem-topbar-search, .sigem-lg, .sigem-cb, .sigem-rep-card, .fi-btn, .fi-icon-btn):focus-visible {
   outline: 2px solid var(--sig-primary, #1b65d4) !important;
   outline-offset: 2px !important;
 }

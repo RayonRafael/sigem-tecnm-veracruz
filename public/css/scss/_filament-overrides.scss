@@ -241,27 +241,27 @@ aside.fi-sidebar {
 }
 
 .sigem-user-card {
-  flex: 0 0 auto !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: max-content !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-  overflow-x: hidden !important;
-  padding: 6px 2px !important;
-  gap: 3px !important;
-  margin-top: auto !important;
-  justify-content: center !important;
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  max-height: max-content;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  padding: 6px 2px;
+  gap: 3px;
+  margin-top: auto;
+  justify-content: center;
 
   form {
-    margin: 0 !important;
-    padding: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    height: auto !important;
-    flex: 0 0 auto !important;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    flex: 0 0 auto;
   }
 }
 
@@ -272,44 +272,42 @@ aside.fi-sidebar {
 }
 
 .sigem-avatar {
-  width: 30px !important;
-  height: 30px !important;
-  font-size: 14px !important;
-  flex: 0 0 auto !important;
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  flex: 0 0 auto;
 }
 
 .sigem-role-pill {
-  font-size: 10px !important;
-  padding: 1px 4px !important;
-  line-height: 1.2 !important;
-  flex: 0 0 auto !important;
+  font-size: 10px;
+  padding: 1px 4px;
+  line-height: 1.2;
+  flex: 0 0 auto;
 }
 
 .sigem-logout {
-  width: 20px !important;
-  height: 20px !important;
-  font-size: 12px !important;
-  padding: 0 !important;
-  line-height: 1 !important;
-  flex: 0 0 auto !important;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  padding: 0;
+  line-height: 1;
+  flex: 0 0 auto;
 }
-
-
 
 /* FIX 3: Dashboard SS y Admin — 4 acciones + 4 KPIs en 2 filas de 4 */
 .sigem-quick-grid,
 .sigem-stats-grid {
-  display: grid !important;
-  grid-template-columns: repeat(4, 1fr) !important;
-  gap: 10px !important;
-  margin-bottom: 10px !important;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 @media (max-width: 1024px) {
 
   .sigem-quick-grid,
   .sigem-stats-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
@@ -474,17 +472,17 @@ header.fi-topbar {
 /* 1. Hero más compacto */
 .sigem-hero,
 .hero {
-  padding: 14px 20px !important;
-  margin-bottom: 12px !important;
+  padding: 14px 20px;
+  margin-bottom: 12px;
 }
 
 .sigem-hero {
   h1 {
-    line-height: 1.25 !important;
+    line-height: 1.25;
   }
 
   p {
-    margin-bottom: 0 !important;
+    margin-bottom: 0;
   }
 }
 
@@ -551,15 +549,15 @@ body:has(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, 
 }
 
 .sigem-quick-desc {
-  font-size: 13px !important;
-  line-height: 1.3 !important;
+  font-size: 13px;
+  line-height: 1.3;
 }
 
 .sigem-stat-ico {
-  width: 34px !important;
-  height: 34px !important;
-  min-width: 34px !important;
-  min-height: 34px !important;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
 }
 
 /* 5. Texto secundario en filas */
@@ -576,16 +574,16 @@ body:has(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, 
 /* Emojis en quick cards y KPIs */
 .sigem-quick-ico,
 .sigem-stat-ico {
-  font-size: 18px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Ocultar SVGs dentro de iconos si quedaron */
 .sigem-quick-ico svg,
 .sigem-stat-ico svg {
-  display: none !important;
+  display: none;
 }
 
 /* Reemplazar iconos SVG de acciones por emojis (solo en celdas y filas de tabla) */
@@ -716,15 +714,15 @@ header.fi-topbar nav>div.ms-auto,
 }
 
 .sigem-crumb {
-  font-size: 15px !important;
-  color: var(--sig-muted) !important;
-  margin-right: auto !important;
-  white-space: nowrap !important;
+  font-size: 15px;
+  color: var(--sig-muted);
+  margin-right: auto;
+  white-space: nowrap;
 }
 
 .sigem-crumb b {
-  color: var(--sig-text) !important;
-  font-weight: 700 !important;
+  color: var(--sig-text);
+  font-weight: 700;
 }
 
 /* ============================================
@@ -792,11 +790,11 @@ header.fi-topbar nav>div.ms-auto,
   flex-shrink: 0 !important;
 
   &-label {
-    font-size: 11.5px !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
-    letter-spacing: .05em !important;
-    color: var(--sig-muted, #64748b) !important;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--sig-muted, #64748b);
   }
 
   &-input {
@@ -804,16 +802,16 @@ header.fi-topbar nav>div.ms-auto,
     width: 135px !important;
     font-size: 12px !important;
     padding: 4px 8px !important;
-    border-radius: 8px !important;
-    border: 1px solid var(--sig-border, #e2e8f0) !important;
-    background: var(--sig-surface, #ffffff) !important;
-    color: var(--sig-text, #0f172a) !important;
-    outline: none !important;
-    transition: all 0.15s ease !important;
+    border-radius: 8px;
+    border: 1px solid var(--sig-border, #e2e8f0);
+    background: var(--sig-surface, #ffffff);
+    color: var(--sig-text, #0f172a);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:focus {
-      border-color: var(--sig-primary, #1b65d4) !important;
-      box-shadow: 0 0 0 2px rgba(27, 101, 212, 0.15) !important;
+      border-color: var(--sig-primary, #1b65d4);
+      box-shadow: 0 0 0 2px rgba(27, 101, 212, 0.15);
     }
   }
 }
@@ -824,21 +822,21 @@ header.fi-topbar nav>div.ms-auto,
   gap: 4px !important;
   height: 36px !important;
   padding: 0 12px !important;
-  border-radius: 8px !important;
-  border: 1px solid var(--sig-border, #e2e8f0) !important;
-  background: transparent !important;
-  color: var(--sig-muted, #64748b) !important;
+  border-radius: 8px;
+  border: 1px solid var(--sig-border, #e2e8f0);
+  background: transparent;
+  color: var(--sig-muted, #64748b);
   font-size: 12px !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
+  font-weight: 600;
+  cursor: pointer;
   flex-shrink: 0 !important;
   white-space: nowrap !important;
-  transition: all 0.15s ease !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
   &:hover {
-    background: #f1f5f9 !important;
-    border-color: #cbd5e1 !important;
-    color: var(--sig-text, #0f172a) !important;
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: var(--sig-text, #0f172a);
   }
 }
 
