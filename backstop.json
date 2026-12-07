@@ -1,0 +1,163 @@
+{
+  "id": "sigem_fase4",
+  "viewports": [
+    {
+      "label": "desktop",
+      "width": 1366,
+      "height": 900
+    },
+    {
+      "label": "mobile",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "onReadyScript": "puppet/onReady.cjs",
+  "scenarios": [
+    {
+      "label": "landing",
+      "url": "http://127.0.0.1:8010/",
+      "delay": 600,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "login-admin",
+      "url": "http://127.0.0.1:8010/admin/login",
+      "delay": 500,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "login-ss",
+      "url": "http://127.0.0.1:8010/servicio-social/login",
+      "delay": 500,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "error-404",
+      "url": "http://127.0.0.1:8010/ruta-inexistente-backstop-404",
+      "delay": 400,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "dashboard-admin",
+      "url": "http://127.0.0.1:8010/admin",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 900,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "dashboard-ss",
+      "url": "http://127.0.0.1:8010/servicio-social",
+      "onBeforeScript": "puppet/loginSS.cjs",
+      "delay": 900,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "inventario-lista",
+      "url": "http://127.0.0.1:8010/admin/inventarios",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "inventario-crear",
+      "url": "http://127.0.0.1:8010/admin/inventarios/create",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "solicitudes-lista",
+      "url": "http://127.0.0.1:8010/admin/solicituds",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "mantenimientos-lista",
+      "url": "http://127.0.0.1:8010/admin/mantenimientos",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "reportes-principales",
+      "url": "http://127.0.0.1:8010/admin/reportes?pestana=principales",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "reportes-formatos",
+      "url": "http://127.0.0.1:8010/admin/reportes?pestana=formatos",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "reportes-inventario",
+      "url": "http://127.0.0.1:8010/admin/reportes?pestana=inventario",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "configuracion-catalogos",
+      "url": "http://127.0.0.1:8010/admin/configuracion?tab=catalogos",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "configuracion-bitacora",
+      "url": "http://127.0.0.1:8010/admin/configuracion?tab=bitacora",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "configuracion-preferencias",
+      "url": "http://127.0.0.1:8010/admin/configuracion?tab=preferencias",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 700,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "usuarios-lista",
+      "url": "http://127.0.0.1:8010/admin/users",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "catalogos-ss",
+      "url": "http://127.0.0.1:8010/servicio-social/catalogos",
+      "onBeforeScript": "puppet/loginSS.cjs",
+      "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "error-403",
+      "url": "http://127.0.0.1:8010/admin/configuracion",
+      "onBeforeScript": "puppet/loginSS.cjs",
+      "delay": 500,
+      "misMatchThreshold": 0.3
+    }
+  ],
+  "paths": {
+    "bitmaps_reference": "backstop_data/bitmaps_reference",
+    "bitmaps_test": "backstop_data/bitmaps_test",
+    "engine_scripts": "backstop_data/engine_scripts",
+    "html_report": "backstop_data/html_report",
+    "ci_report": "backstop_data/ci_report"
+  },
+  "report": ["CI"],
+  "engine": "puppeteer",
+  "engineOptions": {
+    "args": ["--no-sandbox", "--disable-setuid-sandbox"]
+  },
+  "asyncCaptureLimit": 2,
+  "asyncCompareLimit": 20,
+  "debug": false,
+  "debugWindow": false
+}
