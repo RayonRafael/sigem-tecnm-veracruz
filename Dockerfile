@@ -4,7 +4,13 @@ RUN apt-get update && apt-get install -y \
     git unzip libzip-dev libsqlite3-dev libicu-dev libpng-dev \
     && docker-php-ext-install pdo_sqlite pdo_mysql zip intl gd opcache \
     && a2enmod rewrite headers expires deflate \
+    && (a2enmod brotli || true) \
     && rm -rf /var/lib/apt/lists/*
+
+# PER-11: Habilitar compresión Brotli en Apache cuando mod_brotli está disponible
+RUN printf '<IfModule mod_brotli.c>\n    AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/xml text/css text/javascript application/javascript application/json image/svg+xml\n</IfModule>\n' \
+    > /etc/apache2/conf-available/sigem-brotli.conf \
+    && a2enconf sigem-brotli
 
 # BATCH 3A: Habilitar compresión zlib para respuestas PHP/HTTP en Render
 RUN echo "zlib.output_compression = On" > /usr/local/etc/php/conf.d/compression.ini \

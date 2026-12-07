@@ -233,16 +233,12 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') clos
             document.body.classList.toggle('slide-over-open', !!open);
         } finally { Promise.resolve().then(function () { isSlideUpdating = false; }); }
     }
-    ['modal-opened', 'modal-closed', 'close-modal', 'open-modal'].forEach(function (ev) { window.addEventListener(ev, function () { setTimeout(updateSlideOverState, 30); }); });
+    // PER-11: Eventos específicos de Filament/Livewire en lugar de MutationObserver global sobre document.body
+    ['modal-opened', 'modal-closed', 'close-modal', 'open-modal', 'x-modal-opened', 'x-modal-closed'].forEach(function (ev) {
+        window.addEventListener(ev, function () { setTimeout(updateSlideOverState, 30); });
+    });
     document.addEventListener('livewire:navigated', function () { setTimeout(updateSlideOverState, 30); });
-    new MutationObserver(function (mutations) {
-        for (var i = 0; i < mutations.length; i++) {
-            var t = mutations[i].target;
-            if (t !== document.body && t && t.classList && (t.classList.contains('fi-modal') || t.classList.contains('fi-modal-window') || (t.closest && t.closest('.fi-modal')))) {
-                updateSlideOverState(); break;
-            }
-        }
-    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setTimeout(updateSlideOverState, 50); });
 })();
 </script>
 BLADE);
