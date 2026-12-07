@@ -165,9 +165,9 @@ class ContadoresDelSistemaTest extends TestCase
         $this->assertSame($pendReal, (int) $mPend[1]);
     }
 
-    public function test_kpi_requieren_atencion_coincide_con_popover(): void
+    public function test_kpi_requieren_atencion_coincide_con_filtro_directo(): void
     {
-        // Crear materiales con stock_minimo alto (stock bajo) para confirmar que NO inflan el KPI ni desalinean el popover
+        // Crear materiales con stock_minimo alto (stock bajo) para confirmar que NO inflan el KPI
         Material::create([
             'nombre' => 'Cable HDMI Stock Bajo',
             'id_tipodematerial' => $this->material->id_tipodematerial,
@@ -185,21 +185,18 @@ class ContadoresDelSistemaTest extends TestCase
 
         $this->actingAs($this->admin);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
-        $html = Livewire::test(AdminDashboard::class)->html();
+        $component = Livewire::test(AdminDashboard::class);
+        $html = $component->html();
 
         $contadorKpi = $this->extraerValorKpi($html, 'Requieren atención');
         $realBd = Inventario::whereIn('estado', ['Cambio de área', 'Solicitud de baja', 'Dañado'])->count();
 
-        preg_match('/<span class="sigem-atencion-badge">(\d+)<\/span>/', $html, $mBadge);
-        $this->assertNotEmpty($mBadge);
-        $contadorPopoverBadge = (int) $mBadge[1];
+        $component->call('filtrarRequierenAtencionDirecto');
+        $totalFiltrado = $component->instance()->getFilteredTableQuery()->count();
 
-        $itemsPopover = substr_count($html, 'class="sigem-atencion-item"');
-
-        // Coincidencia exacta: KPI === BD === Badge popover === ítems listados en popover
+        // Coincidencia exacta: KPI === BD === filas filtradas en la tabla al hacer clic
         $this->assertSame($realBd, $contadorKpi);
-        $this->assertSame($realBd, $contadorPopoverBadge);
-        $this->assertSame($realBd, $itemsPopover);
+        $this->assertSame($realBd, $totalFiltrado);
     }
 
     public function test_quick_card_mantenimiento_coincide_con_bd(): void

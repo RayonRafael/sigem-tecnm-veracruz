@@ -173,19 +173,19 @@ class FormulariosUxYDuplicadosTest extends TestCase
         $css = file_get_contents(public_path('css/sigem-theme.css'));
         $this->assertNotFalse($css);
 
-        // Inputs, textareas, selects -> 14px
+        // Inputs, textareas, selects -> 15px
         $this->assertStringContainsString('input[type=text],input[type=email],input[type=password]', $css);
-        $this->assertStringContainsString('font-size:14px !important', $css);
+        $this->assertStringContainsString('font-size:15px !important', $css);
 
-        // Placeholders -> 13.5px
-        $this->assertStringContainsString('input::placeholder,textarea::placeholder{font-size:13.5px !important}', $css);
+        // Placeholders -> 14.5px
+        $this->assertStringContainsString('input::placeholder,textarea::placeholder{font-size:14.5px !important}', $css);
 
-        // Labels -> 13px
-        $this->assertStringContainsString('.fi-fo-field-label,.fi-fo-field-wrp-label,.fi-fo-field-wrp-label span,label:not(.fi-btn),.sigem-label{font-size:13px !important}', $css);
+        // Labels -> 14px
+        $this->assertStringContainsString('.fi-fo-field-label,.fi-fo-field-wrp-label,.fi-fo-field-wrp-label span,label:not(.fi-btn),.sigem-label{font-size:14px !important}', $css);
 
-        // Select options -> 14px y combobox items -> 13.5px
-        $this->assertStringContainsString('select option{font-size:14px !important}', $css);
+        // Select options -> 15px y combobox items -> 14.5px
+        $this->assertStringContainsString('select option{font-size:15px !important}', $css);
         $this->assertStringContainsString('.fi-select-listbox li,.sigem-combobox-list li', $css);
-        $this->assertStringContainsString('font-size:13.5px !important', $css);
+        $this->assertStringContainsString('font-size:14.5px !important', $css);
     }
 }

@@ -976,7 +976,9 @@ select[aria-invalid="true"],
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
 }
 
-/* ERROR 4: Tamaño de fuente legible en TODOS los campos de captura del sistema */
+/* FIX VISUAL 6: Escala tipográfica más grande en TODO el sistema (sin tocar badges pill, KPIs, títulos ni hero) */
+
+/* Inputs, textareas, selects -> 15px */
 input[type="text"],
 input[type="email"],
 input[type="password"],
@@ -991,30 +993,33 @@ select,
 .fi-input-wrp select,
 .fi-select-input,
 .fi-select-input input,
-.choices__inner,
-.choices__input,
 .sigem-config-search input,
 .sigem-table-filtros input,
 .sigem-table-filtros select,
-.sigem-table-search input {
-  font-size: 14px !important;
+.sigem-table-search input,
+.choices__inner,
+.choices__input {
+  font-size: 15px !important;
 }
 
+/* Placeholders -> 14.5px */
 input::placeholder,
 textarea::placeholder {
-  font-size: 13.5px !important;
+  font-size: 14.5px !important;
 }
 
+/* Labels -> 14px */
 .fi-fo-field-label,
 .fi-fo-field-wrp-label,
 .fi-fo-field-wrp-label span,
 label:not(.fi-btn),
 .sigem-label {
-  font-size: 13px !important;
+  font-size: 14px !important;
 }
 
+/* Opciones de select y combobox -> 15px / 14.5px */
 select option {
-  font-size: 14px !important;
+  font-size: 15px !important;
 }
 
 .fi-select-listbox li,
@@ -1023,5 +1028,34 @@ select option {
 .sigem-select-option,
 .choices__list--dropdown .choices__item,
 .choices__item--choice {
+  font-size: 14.5px !important;
+}
+
+/* Texto en tablas (filas) -> 13.5px */
+.sigem-table-modern tbody td,
+.fi-ta-table td,
+.sigem-cat-table td {
   font-size: 13.5px !important;
+}
+
+/* Texto en tablas (headers) -> 12px */
+.sigem-table-modern thead th,
+.fi-ta-table th,
+.fi-ta-table thead th span,
+.sigem-cat-table th {
+  font-size: 12px !important;
+}
+
+/* Botones -> 14px (sin afectar el botón compacto .sigem-logout del rail lateral) */
+button:not(.sigem-logout),
+.fi-btn,
+.sigem-btn {
+  font-size: 14px !important;
+}
+
+/* Descripciones y textos secundarios -> 12.5px */
+.sigem-quick-meta,
+.sigem-stat-sub,
+.sigem-stat-hint {
+  font-size: 12.5px !important;
 }

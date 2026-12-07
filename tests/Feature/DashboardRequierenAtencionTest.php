@@ -33,7 +33,7 @@ class DashboardRequierenAtencionTest extends TestCase
         $this->admin = User::where('email', 'admin@tecnm.edu.mx')->firstOrFail();
     }
 
-    public function test_kpi_requieren_atencion_muestra_popover_con_equipos_estado_departamento_y_acciones(): void
+    public function test_kpi_requieren_atencion_filtra_directo_sin_popover_ni_flecha(): void
     {
         $depto = Departamento::create(['nombre' => 'Depto. de Sistemas']);
         $area = Area::create(['nombre' => 'Lab Cómputo', 'id_departamento' => $depto->id_departamento]);
@@ -98,20 +98,15 @@ class DashboardRequierenAtencionTest extends TestCase
         $component = Livewire::test(AdminDashboard::class);
         $html = $component->html();
 
-        // Popover presente con los 2 equipos, tipo de atención, departamento y acceso al detalle
-        $this->assertStringContainsString('sigem-stat--atencion', $html);
-        $this->assertStringContainsString('sigem-atencion-popover', $html);
-        $this->assertStringContainsString('HP CPU DX2400', $html);
-        $this->assertStringContainsString('LANIX Teclado KU-0512', $html);
-        $this->assertStringContainsString('Cambio de área', $html);
-        $this->assertStringContainsString('Solicitud de baja', $html);
-        $this->assertStringContainsString('Depto. de Sistemas', $html);
-        $this->assertStringContainsString("wire:click=\"verEquipo({$eqCambio->id_inventario})\"", $html);
-        $this->assertStringContainsString("wire:click=\"verEquipo({$eqBaja->id_inventario})\"", $html);
-        $this->assertStringNotContainsString("wire:click=\"verEquipo({$eqDisp->id_inventario})\"", substr($html, strpos($html, 'sigem-atencion-popover'), 2500));
+        // Los 4 KPIs son clickeables con cursor pointer y SIN popover ni flecha ▾
+        $this->assertSame(4, substr_count($html, 'sigem-kpi--clickable'));
+        $this->assertStringContainsString('wire:click="filtrarRequierenAtencionDirecto()"', $html);
+        $this->assertStringNotContainsString('sigem-atencion-popover', $html);
+        $this->assertStringNotContainsString('openAtencion', $html);
+        $this->assertStringNotContainsString('sigem-stat-caret', $html);
 
-        // Acción "Filtrar estos equipos en la tabla" filtra únicamente los que requieren atención
-        $component->call('filtrarRequierenAtencion')
+        // Clic directo filtra únicamente los equipos que requieren atención
+        $component->call('filtrarRequierenAtencionDirecto')
             ->assertSet('tableColumnSearches.estado', '__requieren_atencion__');
 
         $idsFiltrados = $component->instance()->getFilteredTableQuery()->pluck('id_inventario')->all();
@@ -120,20 +115,25 @@ class DashboardRequierenAtencionTest extends TestCase
         $this->assertNotContains($eqDisp->id_inventario, $idsFiltrados);
     }
 
-    public function test_kpi_requieren_atencion_sin_pendientes_muestra_estado_vacio_y_css_compilado(): void
+    public function test_css_compilado_sin_popover_y_con_escala_tipografica_global(): void
     {
-        $this->actingAs($this->admin);
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
-
-        $html = Livewire::test(AdminDashboard::class)->html();
-
-        $this->assertStringContainsString('sigem-atencion-empty', $html);
-        $this->assertStringContainsString('No hay equipos pendientes de cambio de área ni baja.', $html);
-
         $css = file_get_contents(public_path('css/sigem-theme.css'));
         $this->assertNotFalse($css);
-        $this->assertStringContainsString('.sigem-atencion-popover{', $css);
-        $this->assertStringContainsString('.sigem-atencion-item{', $css);
-        $this->assertStringContainsString('.sigem-stat--atencion{', $css);
+
+        // Popover eliminado del CSS y cursor pointer preservado en los KPIs
+        $this->assertStringNotContainsString('.sigem-atencion-popover', $css);
+        $this->assertStringNotContainsString('.sigem-atencion-item', $css);
+        $this->assertStringNotContainsString('.sigem-stat--atencion', $css);
+        $this->assertStringContainsString('.sigem-kpi--clickable{cursor:pointer', $css);
+
+        // Escala tipográfica ampliada (Fix Visual 6)
+        $this->assertStringContainsString('font-size:15px !important', $css);
+        $this->assertStringContainsString('input::placeholder,textarea::placeholder{font-size:14.5px !important}', $css);
+        $this->assertStringContainsString('.fi-fo-field-label,.fi-fo-field-wrp-label,.fi-fo-field-wrp-label span,label:not(.fi-btn),.sigem-label{font-size:14px !important}', $css);
+        $this->assertStringContainsString('select option{font-size:15px !important}', $css);
+        $this->assertStringContainsString('.sigem-table-modern tbody td,.fi-ta-table td,.sigem-cat-table td{font-size:13.5px !important}', $css);
+        $this->assertStringContainsString('.sigem-table-modern thead th,.fi-ta-table th,.fi-ta-table thead th span,.sigem-cat-table th{font-size:12px !important}', $css);
+        $this->assertStringContainsString('button:not(.sigem-logout),.fi-btn,.sigem-btn{font-size:14px !important}', $css);
+        $this->assertStringContainsString('.sigem-quick-meta,.sigem-stat-sub,.sigem-stat-hint{font-size:12.5px !important}', $css);
     }
 }

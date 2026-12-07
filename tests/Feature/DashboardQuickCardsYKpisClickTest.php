@@ -194,12 +194,13 @@ class DashboardQuickCardsYKpisClickTest extends TestCase
         $component = Livewire::test(AdminDashboard::class);
         $html = $component->html();
 
-        // 3 KPIs con wire:click y clase sigem-kpi--clickable + popover de Requieren atención intacto
+        // Los 4 KPIs con wire:click y clase sigem-kpi--clickable (sin popover)
         $this->assertStringContainsString('wire:click="filtrarKPI(\'todos\')"', $html);
         $this->assertStringContainsString('wire:click="filtrarKPI(\'Disponible\')"', $html);
         $this->assertStringContainsString('wire:click="filtrarKPI(\'En Mantenimiento\')"', $html);
-        $this->assertStringContainsString('sigem-kpi--clickable', $html);
-        $this->assertStringContainsString('sigem-atencion-popover', $html);
+        $this->assertStringContainsString('wire:click="filtrarRequierenAtencionDirecto()"', $html);
+        $this->assertSame(4, substr_count($html, 'sigem-kpi--clickable'));
+        $this->assertStringNotContainsString('sigem-atencion-popover', $html);
 
         // Clic en Disponibles -> filtra solo Disponible
         $component->call('filtrarKPI', 'Disponible')

@@ -66,7 +66,12 @@ trait ConDashboardComun
 
     public function filtrarRequierenAtencion(): void
     {
-        $this->tableColumnSearches = ['estado' => '__requieren_atencion__'];
+        $this->filtrarRequierenAtencionDirecto();
+    }
+
+    public function filtrarRequierenAtencionDirecto(): void
+    {
+        $this->tableColumnSearches['estado'] = '__requieren_atencion__';
         $this->limpiarSeleccionActiva();
         $this->resetPage();
     }
@@ -429,37 +434,9 @@ trait ConDashboardComun
             : null;
         $bitacoraEventosMes = Activity::whereBetween('created_at', [$startOfMonth, $endOfMonth])->count();
 
-        $equiposAtencion = Inventario::query()
-            ->with(['material.marca', 'departamento', 'area.departamento'])
-            ->whereIn('estado', ['Cambio de área', 'Solicitud de baja', 'Dañado'])
-            ->latest('updated_at')
-            ->get()
-            ->map(function (Inventario $inv): array {
-                $marca = trim((string) ($inv->material?->marca?->nombre ?? ''));
-                $nombre = trim((string) ($inv->material?->nombre ?? $inv->subtipo ?? 'Equipo'));
-                $titulo = ($marca !== '' && ! str_contains(mb_strtolower($nombre, 'UTF-8'), mb_strtolower($marca, 'UTF-8')))
-                    ? "{$marca} {$nombre}"
-                    : $nombre;
-                $depto = $inv->departamento?->nombre
-                    ?? $inv->area?->departamento?->nombre
-                    ?? ($inv->ubicacion_fisica ?: 'Sin departamento');
-                $icono = match ($inv->estado) {
-                    'Cambio de área' => '🔄',
-                    'Solicitud de baja' => '📉',
-                    default => '⚠️',
-                };
-
-                return [
-                    'id' => $inv->id_inventario,
-                    'codigo' => $inv->codigo ?: ('#' . $inv->id_inventario),
-                    'titulo' => $titulo,
-                    'estado' => $inv->estado,
-                    'icono' => $icono,
-                    'departamento' => $depto,
-                ];
-            })
-            ->values()
-            ->all();
+        $requierenAtencion = (int) ($inventarioStats->danados ?? 0)
+            + (int) ($inventarioStats->solicitudes_baja ?? 0)
+            + (int) ($inventarioStats->solicitudes_cambio_area ?? 0);
 
         return [
             'totalActivos' => (int) ($inventarioStats->total ?? 0),
@@ -478,8 +455,7 @@ trait ConDashboardComun
             'inventarioSolicitudesBaja' => (int) ($inventarioStats->solicitudes_baja ?? 0),
             'inventarioSolicitudesCambioArea' => (int) ($inventarioStats->solicitudes_cambio_area ?? 0),
             'inventarioDadosDeBaja' => (int) ($inventarioStats->dados_de_baja ?? 0),
-            'requierenAtencion' => count($equiposAtencion),
-            'equiposAtencion' => $equiposAtencion,
+            'requierenAtencion' => $requierenAtencion,
         ];
     }
 
