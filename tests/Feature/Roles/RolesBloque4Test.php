@@ -52,7 +52,7 @@ class RolesBloque4Test extends TestCase
         $response = $this->actingAs($this->getServicioSocialUser())
             ->get(ConfiguracionPage::getUrl());
 
-        $this->assertTrue(in_array($response->status(), [403, 302]));
+        $response->assertForbidden();
     }
 
     public function test_servicio_social_no_accede_a_preferencias_admin(): void
@@ -62,7 +62,7 @@ class RolesBloque4Test extends TestCase
         $response = $this->actingAs($this->getServicioSocialUser())
             ->get('/admin/configuracion');
 
-        $this->assertTrue(in_array($response->status(), [403, 302]));
+        $response->assertForbidden();
     }
 
     public function test_admin_accede_a_todo_sin_restricciones(): void

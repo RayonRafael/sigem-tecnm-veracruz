@@ -308,9 +308,9 @@ class NuevosReportes28Test extends TestCase
 
     public function test_ruta_web_exportacion_funciona_con_autenticacion(): void
     {
-        // 1. Sin autenticación -> 302 a login o 403
+        // 1. Sin autenticación -> redirección 302 a login
         $responseGuest = $this->get('/reportes/export/inventario_general');
-        $this->assertTrue(in_array($responseGuest->getStatusCode(), [302, 403], true));
+        $responseGuest->assertRedirect();
 
         // 2. Con usuario autenticado -> 200 stream
         $this->actingAs($this->adminUser);
