@@ -10,6 +10,11 @@
    ========================================================================== */
 
 /* ===== 1. VARIABLES & DESIGN TOKENS ===== */
+$bp-sm: 640px;
+$bp-md: 768px;
+$bp-lg: 1024px;
+$bp-xl: 1280px;
+
 :root {
   --sig-bg: #f4f6f9;
   --sig-surface: #ffffff;
@@ -43,6 +48,16 @@
   --sig-info: #0369a1;
   --sig-info-light: #e0f2fe;
   --sig-border-strong: #cbd5e1;
+
+  /* Z-index centralizado (CSS-07) */
+  --z-sticky: 20;
+  --z-topbar: 40;
+  --z-dropdown: 60;
+  --z-overlay: 900;
+  --z-drawer: 1000;
+  --z-modal: 1050;
+  --z-palette: 1100;
+  --z-toast: 1200;
 }
 
 /* ===== Paletas por pestaña de catálogo (Configuración + Catálogos) ===== */

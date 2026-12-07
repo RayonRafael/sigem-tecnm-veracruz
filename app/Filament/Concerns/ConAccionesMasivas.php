@@ -289,11 +289,13 @@ trait ConAccionesMasivas
     {
         return Action::make('bajaMasiva')
             ->label('Dar de baja (masivo)')
+            ->color('danger')
+            ->icon('heroicon-m-arrow-down-circle')
             ->modalHeading('Dar de baja equipos seleccionados')
-            ->modalDescription(fn () => ($this instanceof \App\Filament\ServicioSocial\Pages\Dashboard)
-                ? 'Se enviará la solicitud de baja para los ' . count($this->selectedRows) . ' equipos seleccionados.'
-                : 'Los ' . count($this->selectedRows) . ' equipos seleccionados pasarán a estado Dado de baja de forma inmediata.')
-            ->modalSubmitActionLabel('Solicitar baja')
+            ->modalDescription(fn () => $this->esUsuarioAdminMasivo()
+                ? 'Los ' . count($this->selectedRows) . ' equipos seleccionados pasarán a estado Dado de baja de forma inmediata.'
+                : 'Se enviará la solicitud de baja para los ' . count($this->selectedRows) . ' equipos seleccionados.')
+            ->modalSubmitActionLabel(fn () => $this->esUsuarioAdminMasivo() ? 'Confirmar baja' : 'Solicitar baja')
             ->modalCancelActionLabel('Cancelar')
             ->form(fn () => ConModalesBajaCambio::getModalBajaFormSchema(false))
             ->action(function (array $data) {

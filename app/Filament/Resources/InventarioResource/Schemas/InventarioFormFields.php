@@ -11,6 +11,7 @@ use App\Support\SubformSlideOverHelper;
 use Filament\Forms;
 use Filament\Forms\Components\Actions\Action;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 
 trait InventarioFormFields
 {
@@ -230,6 +231,7 @@ trait InventarioFormFields
                 ->pluck('especificacion_texto')
                 ->toArray();
         } catch (\Throwable $e) {
+            Log::warning('InventarioFormFields::obtenerEspecificacionesSugeridas error: ' . $e->getMessage());
             $db = [];
         }
 

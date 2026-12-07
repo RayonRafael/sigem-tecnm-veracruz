@@ -790,15 +790,19 @@
   }
 
   &[title*="Ver"]::before,
-  &[title*="Ver detalle"]::before {
+  &[title*="Ver detalle"]::before,
+  &.sigem-action-view::before {
     content: "👁" !important;
   }
 
-  &[title*="Editar"]::before {
+  &[title*="Editar"]::before,
+  &[title*="Modificar"]::before,
+  &.sigem-action-edit::before {
     content: "✏️" !important;
   }
 
-  &[title*="Eliminar"]::before {
+  &[title*="Eliminar"]::before,
+  &.sigem-action-delete::before {
     content: "🗑️" !important;
   }
 }

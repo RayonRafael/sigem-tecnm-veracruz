@@ -59,7 +59,7 @@
     <div class="sigem-principal-panel-head">
         <div class="sigem-principal-title-row">
             <span class="sigem-rep-ico sigem-principal-ico">{{ $rep['emoji'] }}</span>
-            <h3 class="sigem-principal-title">{{ $tituloUi }}</h3>
+            <h2 class="sigem-principal-title">{{ $tituloUi }}</h2>
             @if ($tituloLegacy !== $tituloUi)
                 <span class="sr-only">{{ $tituloLegacy }}</span>
             @endif
@@ -81,7 +81,7 @@
         @if ($numPuntos > 0)
             <div class="sigem-chart-canvas-wrap {{ $isPieOrDonut ? 'sigem-chart-radial-wrap' : 'sigem-chart-wide-wrap' }}"
                  style="min-height: {{ $canvasHeight }}px; height: {{ $canvasHeight }}px; position: relative; overflow: visible;">
-                <canvas x-ref="canvas"></canvas>
+                <canvas x-ref="canvas" role="img" aria-label="Gráfica: {{ $tituloUi }}"></canvas>
             </div>
         @else
             <div class="sin-grafica" style="padding: 24px; text-align: center; color: #94a3b8; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1; font-size: 13.5px;">

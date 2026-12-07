@@ -155,18 +155,20 @@ class CatalogosPage extends Page
 
     public function getCatalogosList(): array
     {
+        $counts = \App\Services\ConfigCatalogosService::getConteosCatalogos();
+
         $lista = [
-            ['id' => 'departamentos', 'nombre' => 'Departamentos', 'emoji' => '🏢', 'total' => Departamento::count()],
-            ['id' => 'areas', 'nombre' => 'Áreas', 'emoji' => '📍', 'total' => Area::count()],
-            ['id' => 'materiales', 'nombre' => 'Materiales', 'emoji' => '🏷️', 'total' => Material::count()],
-            ['id' => 'marcas', 'nombre' => 'Marcas', 'emoji' => '🔖', 'total' => MarcaMaterial::count()],
-            ['id' => 'tipos', 'nombre' => 'Tipos de material', 'emoji' => '📑', 'total' => TipoMaterial::count()],
-            ['id' => 'unidades', 'nombre' => 'Unidades de medida', 'emoji' => '⚖️', 'total' => UnidadMedida::count()],
-            ['id' => 'receptores', 'nombre' => 'Receptores', 'emoji' => '👤', 'total' => Receptor::count()],
+            ['id' => 'departamentos', 'nombre' => 'Departamentos', 'emoji' => '🏢', 'total' => $counts['departamentos']],
+            ['id' => 'areas', 'nombre' => 'Áreas', 'emoji' => '📍', 'total' => $counts['areas']],
+            ['id' => 'materiales', 'nombre' => 'Materiales', 'emoji' => '🏷️', 'total' => $counts['materiales']],
+            ['id' => 'marcas', 'nombre' => 'Marcas', 'emoji' => '🔖', 'total' => $counts['marcas']],
+            ['id' => 'tipos', 'nombre' => 'Tipos de material', 'emoji' => '📑', 'total' => $counts['tipos']],
+            ['id' => 'unidades', 'nombre' => 'Unidades de medida', 'emoji' => '⚖️', 'total' => $counts['unidades']],
+            ['id' => 'receptores', 'nombre' => 'Receptores', 'emoji' => '👤', 'total' => $counts['receptores']],
         ];
 
         if ($this->esUsuarioAdmin()) {
-            $lista[] = ['id' => 'proveedores', 'nombre' => 'Proveedores', 'emoji' => '🚚', 'total' => Proveedor::count()];
+            $lista[] = ['id' => 'proveedores', 'nombre' => 'Proveedores', 'emoji' => '🚚', 'total' => $counts['proveedores']];
         }
 
         return $lista;
@@ -185,7 +187,8 @@ class CatalogosPage extends Page
         $porPagina = max(1, (int) ($this->perPage ?: 10));
         $requestedPage = max(1, (int) ($this->catalogoPage ?: 1));
         $filteredTotal = 0;
-        $totalCatalogo = 0;
+        $counts = \App\Services\ConfigCatalogosService::getConteosCatalogos();
+        $totalCatalogo = (int) ($counts[$this->catalogoActivo] ?? 0);
         $currentPage = 1;
         $lastPage = 1;
 
@@ -200,7 +203,6 @@ class CatalogosPage extends Page
         switch ($this->catalogoActivo) {
             case 'departamentos':
                 $headers = ['ID', 'Departamento', 'Encargado', 'Detalle'];
-                $totalCatalogo = Departamento::count();
                 $query = Departamento::orderBy('nombre');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -220,7 +222,6 @@ class CatalogosPage extends Page
 
             case 'areas':
                 $headers = ['ID', 'Área', 'Departamento', 'Detalle'];
-                $totalCatalogo = Area::count();
                 $query = Area::with('departamento')->orderBy('nombre');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -240,7 +241,6 @@ class CatalogosPage extends Page
 
             case 'materiales':
                 $headers = ['Modelo / ID', 'Material / Equipo', 'Marca', 'Tipo', 'Stock', 'Detalle'];
-                $totalCatalogo = Material::count();
                 $query = Material::withStockDerivado()->with(['marca', 'tipo'])->orderBy('nombre');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -265,7 +265,6 @@ class CatalogosPage extends Page
 
             case 'marcas':
                 $headers = ['ID', 'Marca de material', 'Detalle'];
-                $totalCatalogo = MarcaMaterial::count();
                 $query = MarcaMaterial::orderBy('nombre');
                 if ($term !== '') {
                     $query->where('nombre', 'like', "%{$term}%");
@@ -281,7 +280,6 @@ class CatalogosPage extends Page
 
             case 'tipos':
                 $headers = ['ID', 'Tipo de material', 'Familia', 'Detalle'];
-                $totalCatalogo = TipoMaterial::count();
                 $query = TipoMaterial::orderBy('nombre');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -304,7 +302,6 @@ class CatalogosPage extends Page
 
             case 'unidades':
                 $headers = ['ID', 'Unidad de medida', 'Detalle'];
-                $totalCatalogo = UnidadMedida::count();
                 $query = UnidadMedida::orderBy('nombre');
                 if ($term !== '') {
                     $query->where('nombre', 'like', "%{$term}%");
@@ -320,7 +317,6 @@ class CatalogosPage extends Page
 
             case 'proveedores':
                 $headers = ['ID', 'Proveedor', 'RFC', 'Contacto / Teléfono', 'Dirección', 'Detalle'];
-                $totalCatalogo = Proveedor::count();
                 $query = Proveedor::orderBy('nombre_empresa');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -346,7 +342,6 @@ class CatalogosPage extends Page
 
             case 'receptores':
                 $headers = ['ID', 'Nombre', 'Tipo', 'No. Control', 'Departamento', 'Área', 'Detalle'];
-                $totalCatalogo = Receptor::count();
                 $query = Receptor::with('area.departamento')->orderBy('nombre');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {

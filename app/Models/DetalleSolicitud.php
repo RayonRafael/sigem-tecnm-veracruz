@@ -15,6 +15,10 @@ class DetalleSolicitud extends Model
 
     protected $fillable = ['cantidad', 'id_solicitud', 'id_producto', 'id_inventario'];
 
+    protected $casts = [
+        'cantidad' => 'integer',
+    ];
+
     public function solicitud()
     {
         return $this->belongsTo(Solicitud::class, 'id_solicitud', 'id_solicitud');
@@ -22,11 +26,11 @@ class DetalleSolicitud extends Model
 
     public function material()
     {
-        return $this->belongsTo(Material::class, 'id_producto', 'id_producto');
+        return $this->belongsTo(Material::class, 'id_producto', 'id_producto')->withTrashed();
     }
 
     public function inventario()
     {
-        return $this->belongsTo(Inventario::class, 'id_inventario', 'id_inventario');
+        return $this->belongsTo(Inventario::class, 'id_inventario', 'id_inventario')->withTrashed();
     }
 }

@@ -23,52 +23,61 @@ class MantenimientoReportsBuilder
 
     protected function mantenimientoDeptoPideMas(array $filtros): array
     {
-        $mantQ = Mantenimiento::with(['inventario.departamento', 'inventario.area.departamento']);
+        $mantQ = Mantenimiento::query()
+            ->leftJoin('inventario', 'mantenimiento.id_inventario', '=', 'inventario.id_inventario')
+            ->leftJoin('departamento as d_direct', 'inventario.departamento_id', '=', 'd_direct.id_departamento')
+            ->leftJoin('area', 'inventario.area_id', '=', 'area.id_area')
+            ->leftJoin('departamento as d_area', 'area.id_departamento', '=', 'd_area.id_departamento');
+
         if (! empty($filtros['fecha_desde'])) {
-            $mantQ->where('fecha_solicitud', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
+            $mantQ->where('mantenimiento.fecha_solicitud', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
         }
         if (! empty($filtros['fecha_hasta'])) {
-            $mantQ->where('fecha_solicitud', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
+            $mantQ->where('mantenimiento.fecha_solicitud', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
         }
-        $mants = $mantQ->get();
 
-        $agrupados = $mants->groupBy(function ($m) {
-            return $m->inventario?->departamento?->nombre
-                ?? $m->inventario?->area?->departamento?->nombre
-                ?? 'Sin depto';
-        });
+        $rows = $mantQ
+            ->selectRaw("
+                COALESCE(d_direct.nombre, d_area.nombre, 'Sin depto') as depto_nombre,
+                COUNT(*) as total,
+                SUM(CASE WHEN mantenimiento.estado = 'Completado' THEN 1 ELSE 0 END) as completadas
+            ")
+            ->groupByRaw("COALESCE(d_direct.nombre, d_area.nombre, 'Sin depto')")
+            ->orderByDesc('total')
+            ->get();
 
         $datos = [];
-        foreach ($agrupados as $deptoNom => $grupo) {
-            $completadas = $grupo->where('estado', 'Completado')->count();
-            $pendientes = $grupo->count() - $completadas;
-            $datos[] = [$deptoNom, $grupo->count(), $completadas, $pendientes];
+        foreach ($rows as $row) {
+            $total = (int) $row->total;
+            $completadas = (int) ($row->completadas ?? 0);
+            $datos[] = [$row->depto_nombre, $total, $completadas, $total - $completadas];
         }
-
-        usort($datos, fn ($a, $b) => $b[1] <=> $a[1]);
 
         return $datos;
     }
 
     protected function mantenimientoTipoMasFrecuente(): array
     {
-        $mants = Mantenimiento::with(['inventario.material.tipo'])->get();
-        $totalMants = $mants->count();
+        $rows = Mantenimiento::query()
+            ->leftJoin('inventario', 'mantenimiento.id_inventario', '=', 'inventario.id_inventario')
+            ->leftJoin('material', 'inventario.id_producto', '=', 'material.id_producto')
+            ->leftJoin('tipo_material', 'material.id_tipodematerial', '=', 'tipo_material.id_tipodematerial')
+            ->selectRaw("
+                COALESCE(tipo_material.nombre, inventario.subtipo, 'General') as tipo_nombre,
+                COUNT(*) as total
+            ")
+            ->groupByRaw("COALESCE(tipo_material.nombre, inventario.subtipo, 'General')")
+            ->orderByDesc('total')
+            ->get();
 
-        $agrupados = $mants->groupBy(function ($m) {
-            return $m->inventario?->material?->tipo?->nombre
-                ?? $m->inventario?->subtipo
-                ?? 'General';
-        });
+        $totalMants = (int) $rows->sum('total');
 
         $datos = [];
-        foreach ($agrupados as $tipoNom => $grupo) {
-            $cant = $grupo->count();
+        foreach ($rows as $row) {
+            $cant = (int) $row->total;
             $frecuencia = $totalMants > 0 ? round(($cant / $totalMants) * 100, 1) . '%' : '0%';
-            $datos[] = [$tipoNom, $cant, $frecuencia];
+            $datos[] = [$row->tipo_nombre, $cant, $frecuencia];
         }
-
-        usort($datos, fn ($a, $b) => $b[1] <=> $a[1]);
 
         return $datos;
     }
@@ -107,7 +116,7 @@ class MantenimientoReportsBuilder
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
         $mants = Mantenimiento::with(['inventario.material', 'inventario.departamento', 'inventario.area.departamento'])
-            ->whereIn('estado', ['Pendiente Revision Admin', 'Solicitado', 'En proceso', 'En Proceso', 'Pendiente', 'En Mantenimiento'])
+            ->whereIn('estado', ['Pendiente Revision Admin', 'Solicitado', 'En proceso'])
             ->get();
 
         foreach ($mants as $m) {

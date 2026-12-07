@@ -299,7 +299,7 @@ trait ConAccionesCatalogoConfig
                     return true;
                 }
                 if ($record instanceof User) {
-                    if ($record->email === 'admin@tecnm.edu.mx' || (int) $record->getKey() === (int) $user->getKey()) {
+                    if ($record->esSuperAdmin() || (int) $record->getKey() === (int) $user->getKey()) {
                         return false;
                     }
                 }
@@ -310,7 +310,7 @@ trait ConAccionesCatalogoConfig
                 if (! $record) {
                     return false;
                 }
-                if ($record instanceof User && ($record->email === 'admin@tecnm.edu.mx' || (int) $record->getKey() === (int) auth()->id())) {
+                if ($record instanceof User && ($record->esSuperAdmin() || (int) $record->getKey() === (int) auth()->id())) {
                     return true;
                 }
 
@@ -322,7 +322,7 @@ trait ConAccionesCatalogoConfig
                     return false;
                 }
 
-                if ($record instanceof User && ($record->email === 'admin@tecnm.edu.mx' || (int) $record->getKey() === (int) auth()->id())) {
+                if ($record instanceof User && ($record->esSuperAdmin() || (int) $record->getKey() === (int) auth()->id())) {
                     abort(403);
                 }
 
@@ -330,10 +330,38 @@ trait ConAccionesCatalogoConfig
 
                 try {
                     return $record->delete();
-                } catch (\Throwable $e) {
+                } catch (\Illuminate\Database\QueryException $e) {
+                    $esIntegridad = (string) $e->getCode() === '23000';
+                    if (! $esIntegridad) {
+                        \Illuminate\Support\Facades\Log::error('Error SQL al eliminar registro de catálogo', [
+                            'model' => $model,
+                            'id' => $record->getKey(),
+                            'code' => $e->getCode(),
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
+
                     Notification::make()
                         ->title('No se puede eliminar el registro')
-                        ->body('El registro está en uso por otros elementos del sistema.')
+                        ->body($esIntegridad
+                            ? 'El registro está en uso por otros elementos del sistema.'
+                            : 'Ocurrió un error al intentar eliminar el registro. Intenta de nuevo.')
+                        ->danger()
+                        ->send();
+
+                    $action->halt();
+
+                    return false;
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Error inesperado al eliminar registro de catálogo', [
+                        'model' => $model,
+                        'id' => $record->getKey(),
+                        'error' => $e->getMessage(),
+                    ]);
+
+                    Notification::make()
+                        ->title('Error al eliminar')
+                        ->body('Ocurrió un error inesperado al eliminar el registro.')
                         ->danger()
                         ->send();
 

@@ -41,13 +41,10 @@ RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/fra
 RUN composer install --no-dev --optimize-autoloader \
     && php artisan filament:assets
 
+COPY docker/entrypoint.sh /usr/local/bin/sigem-entrypoint.sh
+RUN chmod +x /usr/local/bin/sigem-entrypoint.sh
+
 EXPOSE 10000
 
-# Ajustar puerto dinámico de Render ($PORT), generar cachés de producción en runtime y arrancar Apache
-CMD sh -c "sed -i 's/80/'\"\${PORT:-10000}\"'/g' /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf \
-    && php artisan migrate --force \
-    && php artisan config:cache \
-    && php artisan route:cache \
-    && php artisan view:cache \
-    && php artisan icons:cache \
-    && exec apache2-foreground"
+# Entrypoint idempotente para puerto dinámico de Render ($PORT) y cachés de runtime (migraciones en preDeployCommand)
+CMD ["/usr/local/bin/sigem-entrypoint.sh"]

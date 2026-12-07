@@ -46,6 +46,7 @@
             <button type="button"
                     class="sigem-rep-btn-sec"
                     x-on:click="showGrafica = !showGrafica"
+                    :aria-expanded="showGrafica ? 'true' : 'false'"
                     :style="showGrafica ? 'background: var(--sig-border);' : ''"
                     title="Alternar vista de gráfica de dona del inventario">
                 📊 Gráfica

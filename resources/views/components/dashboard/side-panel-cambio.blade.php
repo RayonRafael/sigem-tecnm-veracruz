@@ -258,7 +258,14 @@
     <button type="button" wire:click="volverAPanelPrincipal" class="sigem-sel-footer-btn">
         Cancelar
     </button>
-    <button type="button" wire:click="ejecutarCambioSlideOver" class="sigem-btn-primary" style="padding: 8px 18px; font-size: 13.5px;">
-        Aplicar cambio
+    <button type="button"
+            wire:click="ejecutarCambioSlideOver"
+            wire:confirm="¿Confirmas aplicar este cambio a los equipos seleccionados?"
+            wire:loading.attr="disabled"
+            wire:target="ejecutarCambioSlideOver"
+            class="sigem-btn-primary"
+            style="padding: 8px 18px; font-size: 13.5px;">
+        <span wire:loading.remove wire:target="ejecutarCambioSlideOver">Aplicar cambio</span>
+        <span wire:loading wire:target="ejecutarCambioSlideOver">Aplicando...</span>
     </button>
 </div>

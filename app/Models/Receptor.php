@@ -27,7 +27,7 @@ class Receptor extends Model
 
     public function area()
     {
-        return $this->belongsTo(Area::class, 'id_area', 'id_area');
+        return $this->belongsTo(Area::class, 'id_area', 'id_area')->withTrashed();
     }
 
     public function solicitudes()

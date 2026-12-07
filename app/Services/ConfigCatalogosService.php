@@ -21,6 +21,9 @@ use App\Models\Receptor;
 use App\Models\TipoMaterial;
 use App\Models\UnidadMedida;
 use App\Models\User;
+use App\Support\SigemReportExporter;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
 class ConfigCatalogosService
@@ -53,15 +56,54 @@ class ConfigCatalogosService
         };
     }
 
+    /**
+     * Consolidación en 1 consulta SQL (cacheada por versión) de los conteos de los 9 catálogos (PER-04).
+     *
+     * @return array<string, int>
+     */
+    public static function getConteosCatalogos(): array
+    {
+        $ver = SigemReportExporter::cacheVersion();
+
+        return Cache::remember("sigem_catalogos_counts_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function (): array {
+            $row = DB::selectOne('
+                SELECT
+                    (SELECT COUNT(*) FROM departamento WHERE deleted_at IS NULL) AS departamentos,
+                    (SELECT COUNT(*) FROM area WHERE deleted_at IS NULL) AS areas,
+                    (SELECT COUNT(*) FROM material WHERE deleted_at IS NULL) AS materiales,
+                    (SELECT COUNT(*) FROM marca_material WHERE deleted_at IS NULL) AS marcas,
+                    (SELECT COUNT(*) FROM tipo_material WHERE deleted_at IS NULL) AS tipos,
+                    (SELECT COUNT(*) FROM unidad_medida WHERE deleted_at IS NULL) AS unidades,
+                    (SELECT COUNT(*) FROM proveedores WHERE deleted_at IS NULL) AS proveedores,
+                    (SELECT COUNT(*) FROM receptor WHERE deleted_at IS NULL) AS receptores,
+                    (SELECT COUNT(*) FROM users) AS usuarios
+            ');
+
+            return [
+                'departamentos' => (int) ($row->departamentos ?? 0),
+                'areas' => (int) ($row->areas ?? 0),
+                'materiales' => (int) ($row->materiales ?? 0),
+                'marcas' => (int) ($row->marcas ?? 0),
+                'tipos' => (int) ($row->tipos ?? 0),
+                'unidades' => (int) ($row->unidades ?? 0),
+                'proveedores' => (int) ($row->proveedores ?? 0),
+                'receptores' => (int) ($row->receptores ?? 0),
+                'usuarios' => (int) ($row->usuarios ?? 0),
+            ];
+        });
+    }
+
     public static function getCatalogosList(): array
     {
+        $counts = self::getConteosCatalogos();
+
         return [
             [
                 'id' => 'departamentos',
                 'emoji' => '🏢',
                 'nombre' => 'Departamentos',
                 'singular' => 'departamento',
-                'total' => Departamento::count(),
+                'total' => $counts['departamentos'],
                 'resource' => DepartamentoResource::class,
             ],
             [
@@ -69,7 +111,7 @@ class ConfigCatalogosService
                 'emoji' => '📍',
                 'nombre' => 'Áreas',
                 'singular' => 'área',
-                'total' => Area::count(),
+                'total' => $counts['areas'],
                 'resource' => AreaResource::class,
             ],
             [
@@ -77,7 +119,7 @@ class ConfigCatalogosService
                 'emoji' => '📦',
                 'nombre' => 'Materiales',
                 'singular' => 'material',
-                'total' => Material::count(),
+                'total' => $counts['materiales'],
                 'resource' => MaterialResource::class,
             ],
             [
@@ -85,7 +127,7 @@ class ConfigCatalogosService
                 'emoji' => '🏷️',
                 'nombre' => 'Marcas',
                 'singular' => 'marca',
-                'total' => MarcaMaterial::count(),
+                'total' => $counts['marcas'],
                 'resource' => MarcaMaterialResource::class,
             ],
             [
@@ -93,7 +135,7 @@ class ConfigCatalogosService
                 'emoji' => '🗂️',
                 'nombre' => 'Tipos de material',
                 'singular' => 'tipo de material',
-                'total' => TipoMaterial::count(),
+                'total' => $counts['tipos'],
                 'resource' => TipoMaterialResource::class,
             ],
             [
@@ -101,7 +143,7 @@ class ConfigCatalogosService
                 'emoji' => '📐',
                 'nombre' => 'Unidades de medida',
                 'singular' => 'unidad de medida',
-                'total' => UnidadMedida::count(),
+                'total' => $counts['unidades'],
                 'resource' => UnidadMedidaResource::class,
             ],
             [
@@ -109,7 +151,7 @@ class ConfigCatalogosService
                 'emoji' => '🚚',
                 'nombre' => 'Proveedores',
                 'singular' => 'proveedor',
-                'total' => Proveedor::count(),
+                'total' => $counts['proveedores'],
                 'resource' => ProveedorResource::class,
             ],
             [
@@ -117,7 +159,7 @@ class ConfigCatalogosService
                 'emoji' => '👤',
                 'nombre' => 'Receptores',
                 'singular' => 'receptor',
-                'total' => Receptor::count(),
+                'total' => $counts['receptores'],
                 'resource' => ReceptorResource::class,
             ],
             [
@@ -125,7 +167,7 @@ class ConfigCatalogosService
                 'emoji' => '👥',
                 'nombre' => 'Usuarios',
                 'singular' => 'usuario',
-                'total' => User::count(),
+                'total' => $counts['usuarios'],
                 'resource' => UserResource::class,
             ],
         ];
@@ -148,9 +190,9 @@ class ConfigCatalogosService
         };
     }
 
-    public static function getDatosCatalogoActivo(string $catalogoActivo, array $filtros = []): array
+    public static function getDatosCatalogoActivo(string $catalogoActivo, array $filtros = [], ?array $catalogosPrecalculados = null): array
     {
-        $catalogos = self::getCatalogosList();
+        $catalogos = $catalogosPrecalculados ?? self::getCatalogosList();
         $cat = collect($catalogos)->firstWhere('id', $catalogoActivo) ?? $catalogos[0];
 
         $headers = [];
@@ -399,7 +441,7 @@ class ConfigCatalogosService
                         ? '<span class="sigem-badge-estado sigem-badge-estado--activo">🟢 Activo</span>'
                         : '<span class="sigem-badge-estado sigem-badge-estado--inactivo">🔴 Inactivo</span>';
 
-                    $puedeEliminar = $u->email !== 'admin@tecnm.edu.mx' && (int) $u->id !== (int) auth()->id();
+                    $puedeEliminar = ! $u->esSuperAdmin() && (int) $u->id !== (int) auth()->id();
 
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $u->id . '</span>',

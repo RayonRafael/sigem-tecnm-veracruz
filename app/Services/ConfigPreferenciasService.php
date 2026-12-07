@@ -129,14 +129,14 @@ class ConfigPreferenciasService
         self::setSetting(self::KEY_VISIBILIDAD_REPORTES_SS, $visibilidad);
     }
 
-    public static function esReporteVisibleParaSS(string $reportId): bool
+    public static function esReporteVisibleParaSS(string $reportId, ?array $visibilidadPrecalculada = null): bool
     {
         $canonical = SigemReportExporter::$aliasMap[$reportId] ?? $reportId;
         if (in_array($canonical, self::REPORTES_SOLO_ADMIN, true)) {
             return false;
         }
 
-        $visibilidad = self::obtenerVisibilidadReportesSS();
+        $visibilidad = $visibilidadPrecalculada ?? self::obtenerVisibilidadReportesSS();
         $visibleCanonical = $visibilidad[$canonical] ?? false;
         $visibleOriginal = array_key_exists($reportId, $visibilidad) ? (bool) $visibilidad[$reportId] : $visibleCanonical;
 

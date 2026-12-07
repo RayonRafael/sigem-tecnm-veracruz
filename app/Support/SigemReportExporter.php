@@ -20,6 +20,11 @@ class SigemReportExporter
     public const CACHE_TTL_SECONDS = 300; // 5 minutos
 
     /**
+     * Permite diferir invalidaciones repetidas dentro de operaciones masivas y emitir una sola al commit (PER-08).
+     */
+    public static bool $deferCacheInvalidation = false;
+
+    /**
      * Versión actual del caché de reportes para invalidación O(1).
      */
     public static function cacheVersion(): int
@@ -28,12 +33,16 @@ class SigemReportExporter
     }
 
     /**
-     * Invalida inmediatamente el caché de reportes incrementando la versión.
+     * Invalida inmediatamente el caché de reportes incrementando la versión de forma atómica (PER-09).
      */
     public static function clearCache(): void
     {
-        $next = self::cacheVersion() + 1;
-        Cache::forever(self::CACHE_VERSION_KEY, $next);
+        if (self::$deferCacheInvalidation) {
+            return;
+        }
+
+        Cache::add(self::CACHE_VERSION_KEY, 1);
+        Cache::increment(self::CACHE_VERSION_KEY);
     }
 
     /**

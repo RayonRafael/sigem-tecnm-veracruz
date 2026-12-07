@@ -2,13 +2,11 @@
 
 namespace App\Support;
 
-use App\Models\Area;
-use App\Models\Departamento;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
 use App\Models\Solicitud;
-use App\Models\TipoMaterial;
-use Illuminate\Support\Facades\Schema;
+use App\Services\InventarioDashboardQuery;
+use Illuminate\Support\Facades\Log;
 
 class IndividualSearchHelper
 {
@@ -153,16 +151,15 @@ class IndividualSearchHelper
 
     private static function getTiposMaterial(): array
     {
-        $tipos = [];
         try {
-            if (Schema::hasTable('tipo_material')) {
-                $tipos = TipoMaterial::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
-            }
-        } catch (\Throwable $e) {
-            $tipos = [];
-        }
+            [$categorias] = InventarioDashboardQuery::obtenerOpcionesFiltros();
 
-        return ['' => 'Todas'] + $tipos;
+            return $categorias;
+        } catch (\Throwable $e) {
+            Log::warning('IndividualSearchHelper::getTiposMaterial error: ' . $e->getMessage());
+
+            return ['' => 'Todas'];
+        }
     }
 
     private static function getEstadosInventario(): array
@@ -192,16 +189,15 @@ class IndividualSearchHelper
 
     private static function getAreas(): array
     {
-        $areas = [];
         try {
-            if (Schema::hasTable('area')) {
-                $areas = Area::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
-            }
-        } catch (\Throwable $e) {
-            $areas = [];
-        }
+            [, $areas] = InventarioDashboardQuery::obtenerOpcionesFiltros();
 
-        return ['' => 'Todas'] + $areas;
+            return $areas;
+        } catch (\Throwable $e) {
+            Log::warning('IndividualSearchHelper::getAreas error: ' . $e->getMessage());
+
+            return ['' => 'Todas'];
+        }
     }
 
     private static function getTiposMovimiento(): array
@@ -229,16 +225,15 @@ class IndividualSearchHelper
 
     private static function getDepartamentos(): array
     {
-        $deptos = [];
         try {
-            if (Schema::hasTable('departamento')) {
-                $deptos = Departamento::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
-            }
-        } catch (\Throwable $e) {
-            $deptos = [];
-        }
+            [, , $deptos] = InventarioDashboardQuery::obtenerOpcionesFiltros();
 
-        return ['' => 'Todos'] + $deptos;
+            return $deptos;
+        } catch (\Throwable $e) {
+            Log::warning('IndividualSearchHelper::getDepartamentos error: ' . $e->getMessage());
+
+            return ['' => 'Todos'];
+        }
     }
 
     private static function getTiposMantenimiento(): array

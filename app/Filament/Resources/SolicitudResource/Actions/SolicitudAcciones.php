@@ -46,11 +46,13 @@ class SolicitudAcciones
                 Tables\Actions\Action::make('autorizar_slideover')
                     ->label('✓ Autorizar')
                     ->color('success')
+                    ->icon('heroicon-m-check')
                     ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Pendiente')
                     ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('autorizar', '{$record?->getKey()}')"),
                 Tables\Actions\Action::make('rechazar_slideover')
                     ->label('✕ Rechazar')
                     ->color('danger')
+                    ->icon('heroicon-m-x-mark')
                     ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Pendiente')
                     ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('rechazar', '{$record?->getKey()}')"),
                 ...static::getAccionesPdfSolicitud(true),

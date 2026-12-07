@@ -4,10 +4,13 @@ namespace App\Support;
 
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SigemPdfGenerator
 {
+    /** @var array<string, ?string> */
+    private static array $logoCache = [];
     /**
      * Instancia y configura DomPDF con los defaults institucionales de SIGEM.
      */
@@ -92,20 +95,25 @@ class SigemPdfGenerator
                 $config['centro_computo']['jefe'] = $departamento->encargado;
             }
         } catch (\Throwable $e) {
-            // En caso de ejecutarse sin BD inicializada
+            Log::warning('SigemPdfGenerator::datosInstitucionales error al consultar departamento: ' . $e->getMessage());
         }
 
         return $config;
     }
 
     /**
-     * Convierte un recurso de imagen local (en public/) en Data URI Base64 para DomPDF.
+     * Convierte un recurso de imagen local (en public/) en Data URI Base64 para DomPDF,
+     * usando caché estático por proceso para evitar lecturas repetidas a disco (PER-09).
      */
     public static function logoDataUri(string $rutaRelativa): ?string
     {
+        if (array_key_exists($rutaRelativa, self::$logoCache)) {
+            return self::$logoCache[$rutaRelativa];
+        }
+
         $ruta = public_path($rutaRelativa);
         if (! File::exists($ruta)) {
-            return null;
+            return self::$logoCache[$rutaRelativa] = null;
         }
 
         $extension = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
@@ -116,7 +124,7 @@ class SigemPdfGenerator
             default => 'image/png',
         };
 
-        return 'data:' . $mime . ';base64,' . base64_encode(File::get($ruta));
+        return self::$logoCache[$rutaRelativa] = 'data:' . $mime . ';base64,' . base64_encode(File::get($ruta));
     }
 
     /**

@@ -174,7 +174,7 @@
     <div class="bg-overlay"></div>
     <div class="bg-gradient"></div>
 
-    <div class="error-container">
+    <main class="error-container" id="main-content">
         <img src="{{ asset('images/sigem-logo.svg') }}" alt="SIGEM Logo" class="logo">
         
         <div class="error-code">@yield('code')</div>
@@ -182,6 +182,6 @@
         <p class="error-message">@yield('submessage')</p>
         
         @yield('action')
-    </div>
+    </main>
 </body>
 </html>

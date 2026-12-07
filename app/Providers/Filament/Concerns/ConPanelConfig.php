@@ -47,6 +47,7 @@ trait ConPanelConfig
                 'reassign' => Color::hex('#8b5cf6'),
             ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => $this->renderHeadEnd())
+            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => $this->renderBodyStart())
             ->renderHook(PanelsRenderHook::TOPBAR_START, fn (): string => $this->renderTopbarStart($config['brandName']))
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE, fn (): string => $this->renderLoginBefore($config['loginBadgeClasses'], $config['loginBadgeLabel']))
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): string => $this->renderLoginAfter($config['switchPanelUrl'], $config['switchPanelLabel']))
@@ -87,6 +88,11 @@ trait ConPanelConfig
 <script src="{{ asset('js/sigem-network.js') }}" defer></script>
 <script src="{{ asset('js/sigem-titles.js') }}" defer></script>
 BLADE);
+    }
+
+    protected function renderBodyStart(): string
+    {
+        return '<a href="#main-content" class="sigem-skip-link">Saltar al contenido principal</a>';
     }
 
     protected function renderTopbarStart(string $brandName): string
@@ -210,8 +216,12 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') clos
             });
         } finally { isTooltipsUpdating = false; }
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSidebarTooltips); else initSidebarTooltips();
-    document.addEventListener('livewire:navigated', initSidebarTooltips);
+    function ensureMainLandmarkId() {
+        var main = document.querySelector('main.fi-main, .fi-main');
+        if (main && !main.id) { main.id = 'main-content'; main.setAttribute('tabindex', '-1'); }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { initSidebarTooltips(); ensureMainLandmarkId(); }); else { initSidebarTooltips(); ensureMainLandmarkId(); }
+    document.addEventListener('livewire:navigated', function () { initSidebarTooltips(); ensureMainLandmarkId(); });
     var sidebar = document.querySelector('.fi-sidebar');
     if (sidebar) new MutationObserver(initSidebarTooltips).observe(sidebar, { childList: true, subtree: true });
 

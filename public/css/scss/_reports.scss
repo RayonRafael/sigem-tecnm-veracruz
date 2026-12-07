@@ -204,7 +204,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    transition: all .15s;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 
     &:hover {
       background: var(--sig-primary-dark);
@@ -224,7 +224,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    transition: all .15s;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 
     &:hover {
       background: var(--sig-bg);
@@ -326,7 +326,7 @@
   margin-bottom: -1px;
   background: transparent;
   font-family: inherit;
-  transition: all .15s;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 
 .sigem-tab:hover {
@@ -613,7 +613,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     border: none;
     background: transparent;
     cursor: pointer;
@@ -698,7 +698,7 @@ tr:hover .sigem-actions-modern {
     border: 1px solid var(--sigem-cat-header);
     background: #ffffff;
     cursor: pointer;
-    transition: all .15s ease;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
     color: var(--sigem-cat-text);
     font-family: inherit;
     white-space: nowrap;
@@ -803,7 +803,7 @@ tr:hover .sigem-actions-modern {
   background: var(--sig-surface);
   color: var(--sig-text);
   cursor: pointer;
-  transition: all .15s;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 
 .sigem-pref-chips button.on {

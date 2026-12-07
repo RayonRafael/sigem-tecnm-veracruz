@@ -67,9 +67,32 @@ class ConfigBitacoraService
         return (int) self::construirQueryBitacora($filtros)->count();
     }
 
+    /**
+     * Devuelve filas y total en una sola construcción de query (evita duplicar subconsultas de búsqueda).
+     *
+     * @return array{rows: array<int, array<string, mixed>>, total: int}
+     */
+    public static function getBitacoraResumen(array $filtros = []): array
+    {
+        $query = self::construirQueryBitacora($filtros);
+        $total = (int) (clone $query)->count();
+        $activities = $query->limit(60)->get();
+
+        return [
+            'rows' => self::formatearActivities($activities),
+            'total' => $total,
+        ];
+    }
+
     public static function getBitacoraData(array $filtros = []): array
     {
         $activities = self::construirQueryBitacora($filtros)->limit(60)->get();
+
+        return self::formatearActivities($activities);
+    }
+
+    protected static function formatearActivities($activities): array
+    {
 
         // Precarga en lote de Inventario (incluyendo soft-deleted) y Mantenimiento sin N+1
         $invIds = $activities

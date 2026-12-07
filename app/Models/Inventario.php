@@ -89,22 +89,22 @@ class Inventario extends Model
 
     public function material()
     {
-        return $this->belongsTo(Material::class, 'id_producto', 'id_producto');
+        return $this->belongsTo(Material::class, 'id_producto', 'id_producto')->withTrashed();
     }
 
     public function departamento()
     {
-        return $this->belongsTo(Departamento::class, 'departamento_id', 'id_departamento');
+        return $this->belongsTo(Departamento::class, 'departamento_id', 'id_departamento')->withTrashed();
     }
 
     public function area()
     {
-        return $this->belongsTo(Area::class, 'area_id', 'id_area');
+        return $this->belongsTo(Area::class, 'area_id', 'id_area')->withTrashed();
     }
 
     public function salon()
     {
-        return $this->belongsTo(Salon::class, 'salon_id', 'id');
+        return $this->belongsTo(Salon::class, 'salon_id', 'id')->withTrashed();
     }
 
     public function usuario()
@@ -119,7 +119,7 @@ class Inventario extends Model
 
     public function proveedor()
     {
-        return $this->belongsTo(Proveedor::class, 'id_proveedor', 'id_proveedor');
+        return $this->belongsTo(Proveedor::class, 'id_proveedor', 'id_proveedor')->withTrashed();
     }
 
     public function aprobadoPor()
@@ -130,6 +130,11 @@ class Inventario extends Model
     public function mantenimientos()
     {
         return $this->hasMany(Mantenimiento::class, 'id_inventario', 'id_inventario');
+    }
+
+    public function detallesSolicitud()
+    {
+        return $this->hasMany(DetalleSolicitud::class, 'id_inventario', 'id_inventario');
     }
 
     public function historial()

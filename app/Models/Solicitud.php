@@ -52,7 +52,7 @@ class Solicitud extends Model
 
     public function receptor()
     {
-        return $this->belongsTo(Receptor::class, 'id_receptor', 'id_receptor');
+        return $this->belongsTo(Receptor::class, 'id_receptor', 'id_receptor')->withTrashed();
     }
 
     public function autorizadoPor()

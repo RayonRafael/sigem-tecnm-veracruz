@@ -22,6 +22,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
+            $table->dropUnique(['num_control']);
+            $table->dropUnique(['RFC']);
             $table->dropColumn(['apellido_paterno', 'apellido_materno', 'num_control', 'carrera', 'RFC', 'tipo_usuario', 'activo']);
         });
     }

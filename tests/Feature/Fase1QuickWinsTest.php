@@ -375,7 +375,7 @@ class Fase1QuickWinsTest extends TestCase
     {
         $renderYaml = file_get_contents(base_path('render.yaml'));
         $this->assertNotFalse($renderYaml);
-        $this->assertStringContainsString('healthCheckPath: /up', $renderYaml);
+        $this->assertStringContainsString('healthCheckPath: /health', $renderYaml);
         $this->assertStringContainsString('value: mysql', $renderYaml);
         $this->assertStringContainsString('value: database', $renderYaml);
         $this->assertStringContainsString('MYSQL_ATTR_SSL_CA', $renderYaml);

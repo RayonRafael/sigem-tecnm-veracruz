@@ -526,7 +526,11 @@ class ReportesPage extends Page
             return true;
         }
 
-        return \App\Services\ConfigPreferenciasService::esReporteVisibleParaSS($reportId);
+        if (empty($this->visibilidadServicioSocial)) {
+            $this->visibilidadServicioSocial = \App\Services\ConfigPreferenciasService::obtenerVisibilidadReportesSS();
+        }
+
+        return \App\Services\ConfigPreferenciasService::esReporteVisibleParaSS($reportId, $this->visibilidadServicioSocial);
     }
 
     protected function esUsuarioAdminReportes(): bool

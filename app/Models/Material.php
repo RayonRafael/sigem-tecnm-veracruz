@@ -46,26 +46,31 @@ class Material extends Model
         'stock_minimo' => 'integer',
     ];
 
-    // RELACIONES: Pertenece a una unidad, marca y tipo
+    // RELACIONES: Pertenece a una unidad, marca y tipo (con withTrashed para preservar historial BD-04)
     public function unidad()
     {
-        return $this->belongsTo(UnidadMedida::class, 'id_unidad', 'id_unidad');
+        return $this->belongsTo(UnidadMedida::class, 'id_unidad', 'id_unidad')->withTrashed();
     }
 
     public function marca()
     {
-        return $this->belongsTo(MarcaMaterial::class, 'id_marca', 'id_marca');
+        return $this->belongsTo(MarcaMaterial::class, 'id_marca', 'id_marca')->withTrashed();
     }
 
     public function tipo()
     {
-        return $this->belongsTo(TipoMaterial::class, 'id_tipodematerial', 'id_tipodematerial');
+        return $this->belongsTo(TipoMaterial::class, 'id_tipodematerial', 'id_tipodematerial')->withTrashed();
     }
 
-    // RELACIONES: Un material tiene muchos inventarios
+    // RELACIONES: Un material tiene muchos inventarios y detalles de solicitud
     public function inventarios()
     {
         return $this->hasMany(Inventario::class, 'id_producto', 'id_producto');
+    }
+
+    public function detallesSolicitud()
+    {
+        return $this->hasMany(DetalleSolicitud::class, 'id_producto', 'id_producto');
     }
 
     /**

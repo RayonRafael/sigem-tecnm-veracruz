@@ -10,6 +10,7 @@ use App\Filament\Resources\SolicitudResource;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
 use App\Models\Solicitud;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -70,10 +71,15 @@ class CommandPalette extends Component
             return [];
         }
 
+        // En MySQL/TiDB la colación utf8mb4_unicode_ci ya es insensible a acentos y mayúsculas (PER-07)
+        if (DB::getDriverName() !== 'sqlite') {
+            return [$term];
+        }
+
         $clean = $this->normalize($term);
         $terms = [$term, $clean, mb_strtolower($term, 'UTF-8')];
 
-        // Generar variantes de acentos comunes para SQLite/MySQL
+        // Generar variantes de acentos comunes solo para SQLite
         foreach (['a' => 'á', 'e' => 'é', 'i' => 'í', 'o' => 'ó', 'u' => 'ú', 'n' => 'ñ'] as $sin => $con) {
             if (str_contains($clean, $sin)) {
                 $terms[] = str_replace($sin, $con, $clean);
@@ -258,14 +264,16 @@ class CommandPalette extends Component
 
         // 3. Grupo SOLICITUDES
         $folioNumero = preg_match('/^(?:folio[-\s]*)?0*(\d+)$/i', $query, $m) ? (int) $m[1] : null;
+        $esNumericoExacto = ctype_digit($query);
         $solicitudesQuery = Solicitud::with(['usuario', 'receptor'])
-            ->where(function ($sub) use ($terms, $folioNumero) {
+            ->where(function ($sub) use ($terms, $folioNumero, $esNumericoExacto, $query) {
                 if ($folioNumero !== null && $folioNumero > 0) {
                     $sub->orWhere('id_solicitud', $folioNumero);
+                } elseif ($esNumericoExacto) {
+                    $sub->orWhere('id_solicitud', (int) $query);
                 }
                 foreach ($terms as $t) {
-                    $sub->orWhere('id_solicitud', 'like', "%{$t}%")
-                        ->orWhere('tipo_movimiento', 'like', "%{$t}%")
+                    $sub->orWhere('tipo_movimiento', 'like', "%{$t}%")
                         ->orWhere('estado', 'like', "%{$t}%")
                         ->orWhereHas('usuario', function ($uq) use ($t) {
                             $uq->where('name', 'like', "%{$t}%");
@@ -305,11 +313,14 @@ class CommandPalette extends Component
         }
 
         // 4. Grupo MANTENIMIENTOS
+        $mantNumero = preg_match('/^#?0*(\d+)$/', $query, $mm) ? (int) $mm[1] : null;
         $mantenimientosQuery = Mantenimiento::with(['inventario.material'])
-            ->where(function ($sub) use ($terms) {
+            ->where(function ($sub) use ($terms, $mantNumero) {
+                if ($mantNumero !== null && $mantNumero > 0) {
+                    $sub->orWhere('id_mantenimiento', $mantNumero);
+                }
                 foreach ($terms as $t) {
-                    $sub->orWhere('id_mantenimiento', 'like', "%{$t}%")
-                        ->orWhere('tipo_servicio', 'like', "%{$t}%")
+                    $sub->orWhere('tipo_servicio', 'like', "%{$t}%")
                         ->orWhere('tipo_mantenimiento', 'like', "%{$t}%")
                         ->orWhere('estado', 'like', "%{$t}%")
                         ->orWhere('nombre_tecnico', 'like', "%{$t}%")

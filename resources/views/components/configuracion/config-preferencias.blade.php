@@ -28,8 +28,9 @@
 
             {{-- Input personalizado y botón guardar --}}
             <div class="sigem-pref-in">
-                <span>Otro valor:</span>
-                <input type="number"
+                <label for="sigem-pref-otro-valor">Otro valor:</label>
+                <input id="sigem-pref-otro-valor"
+                       type="number"
                        wire:model.live="otroValor"
                        min="5"
                        max="500"
@@ -49,7 +50,7 @@
 
             {{-- Mensaje de estado --}}
             @if (! empty($mensajePreferencia))
-                <div class="sigem-pref-msg ok">
+                <div class="sigem-pref-msg ok" role="status" aria-live="polite">
                     {{ $mensajePreferencia }}
                 </div>
             @endif

@@ -8,6 +8,7 @@ use App\Models\Mantenimiento;
 use App\Models\Solicitud;
 use App\Models\TipoMaterial;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -138,29 +139,38 @@ class SigemLegacyReportBuilder
 
     public static function generar(string $reportId, string $formato = 'pantalla'): ?array
     {
-        $fecha = Carbon::now()->format('d/m/Y H:i');
-
-        $reporte = match ($reportId) {
-            'inventario_categoria' => self::inventarioCategoria($fecha, $formato),
-            'equipos_area' => self::equiposArea($fecha, $formato),
-            'equipos_mantenimiento' => self::equiposMantenimiento($fecha, $formato),
-            'equipos_baja_danados' => self::equiposBajaDanados($fecha, $formato),
-            'solicitudes_tipo_estado' => self::solicitudes($fecha, $formato),
-            'movimientos_recientes' => self::movimientos($fecha, $formato),
-            default => null,
-        };
-
-        if ($reporte === null) {
+        if (! in_array($reportId, array_keys(self::getMetadataPrincipales()), true)) {
             return null;
         }
 
-        $meta = self::getMetadataPrincipales()[$reportId] ?? [];
-        $reporte['titulo_ui'] = $meta['titulo_ui'] ?? ($reporte['titulo'] ?? 'Reporte');
-        $reporte['descripcion_corta'] = $meta['descripcion_corta'] ?? '';
-        $reporte['resumen_inline'] = self::computeResumenInline($reportId, $reporte['rows'] ?? []);
-        $reporte['empty_state'] = self::getEmptyStatePrincipales($reportId);
+        $ver = SigemReportExporter::cacheVersion();
+        $cacheKey = "sigem_legacy_rep_v{$ver}_{$reportId}_{$formato}";
 
-        return $reporte;
+        return Cache::remember($cacheKey, SigemReportExporter::CACHE_TTL_SECONDS, function () use ($reportId, $formato): ?array {
+            $fecha = Carbon::now()->format('d/m/Y H:i');
+
+            $reporte = match ($reportId) {
+                'inventario_categoria' => self::inventarioCategoria($fecha, $formato),
+                'equipos_area' => self::equiposArea($fecha, $formato),
+                'equipos_mantenimiento' => self::equiposMantenimiento($fecha, $formato),
+                'equipos_baja_danados' => self::equiposBajaDanados($fecha, $formato),
+                'solicitudes_tipo_estado' => self::solicitudes($fecha, $formato),
+                'movimientos_recientes' => self::movimientos($fecha, $formato),
+                default => null,
+            };
+
+            if ($reporte === null) {
+                return null;
+            }
+
+            $meta = self::getMetadataPrincipales()[$reportId] ?? [];
+            $reporte['titulo_ui'] = $meta['titulo_ui'] ?? ($reporte['titulo'] ?? 'Reporte');
+            $reporte['descripcion_corta'] = $meta['descripcion_corta'] ?? '';
+            $reporte['resumen_inline'] = self::computeResumenInline($reportId, $reporte['rows'] ?? []);
+            $reporte['empty_state'] = self::getEmptyStatePrincipales($reportId);
+
+            return $reporte;
+        });
     }
 
     protected static function inventarioCategoria(string $fecha, string $formato): array
@@ -625,7 +635,7 @@ class SigemLegacyReportBuilder
                 COUNT(*) as total,
                 SUM(CASE WHEN estado = 'Pendiente' THEN 1 ELSE 0 END) as pendiente,
                 SUM(CASE WHEN estado = 'Autorizado' THEN 1 ELSE 0 END) as autorizado,
-                SUM(CASE WHEN estado = 'Entregado' THEN 1 ELSE 0 END) as entregado,
+                SUM(CASE WHEN estado = 'Completado' THEN 1 ELSE 0 END) as entregado,
                 SUM(CASE WHEN estado IN ('Rechazado', 'Cancelado') THEN 1 ELSE 0 END) as rechazado
             ")
             ->groupBy('tipo_movimiento')
@@ -633,9 +643,9 @@ class SigemLegacyReportBuilder
             ->keyBy('tipo_movimiento');
 
         $tiposMov = [
-            'Salida' => ['Salida', 'Asignacion Permanente'],
-            'Entrada' => ['Entrada', 'Asignacion Temporal'],
-            'Traslado' => ['Traslado', 'Renta Externa'],
+            'Salida' => ['Asignacion Permanente'],
+            'Entrada' => ['Asignacion Temporal'],
+            'Traslado' => ['Renta Externa'],
         ];
 
         $rows = [];

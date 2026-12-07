@@ -80,6 +80,7 @@ class VerDetalleAction
                 Tables\Actions\Action::make('aprobar_cambio')
                     ->label('✓ Aprobar cambio')
                     ->color('success')
+                    ->icon('heroicon-m-check')
                     ->visible(fn (?Inventario $record) => $record && $record->estado === 'Cambio de área' && InventarioResource::esAdmin())
                     ->requiresConfirmation()
                     ->modalHeading('Aprobar cambio de área')
@@ -94,11 +95,13 @@ class VerDetalleAction
                 Tables\Actions\Action::make('rechazar_cambio')
                     ->label('✕ Rechazar cambio')
                     ->color('danger')
+                    ->icon('heroicon-m-x-mark')
                     ->visible(fn (?Inventario $record) => $record && $record->estado === 'Cambio de área' && InventarioResource::esAdmin())
                     ->form([
                         Forms\Components\Textarea::make('motivo_rechazo')
                             ->label('Motivo del rechazo')
                             ->placeholder('Explica por qué se rechaza el cambio de área...')
+                            ->maxLength(500)
                             ->required(),
                     ])
                     ->modalHeading('Rechazar cambio de área')
@@ -143,6 +146,7 @@ class VerDetalleAction
                 Tables\Actions\Action::make('aprobar_baja')
                     ->label('✓ Aprobar baja')
                     ->color('success')
+                    ->icon('heroicon-m-check')
                     ->visible(fn (?Inventario $record) => $record && $record->estado === 'Solicitud de baja' && InventarioResource::esAdmin())
                     ->requiresConfirmation()
                     ->modalHeading('Aprobar baja del equipo')
@@ -157,11 +161,13 @@ class VerDetalleAction
                 Tables\Actions\Action::make('rechazar_baja')
                     ->label('✕ Rechazar baja')
                     ->color('danger')
+                    ->icon('heroicon-m-x-mark')
                     ->visible(fn (?Inventario $record) => $record && $record->estado === 'Solicitud de baja' && InventarioResource::esAdmin())
                     ->form([
                         Forms\Components\Textarea::make('motivo_rechazo')
                             ->label('Motivo del rechazo')
                             ->placeholder('Explica por qué se rechaza la solicitud de baja...')
+                            ->maxLength(500)
                             ->required(),
                     ])
                     ->modalHeading('Rechazar solicitud de baja')

@@ -64,9 +64,11 @@
 </div>
 
 <div class="sigem-config-nav-panel">
-    <div class="sigem-cat-tabs">
+    <div class="sigem-cat-tabs" role="tablist" aria-label="Catálogos del sistema">
         @foreach ($catalogos as $cat)
             <button type="button"
+                    role="tab"
+                    aria-selected="{{ $catalogoActivo === $cat['id'] ? 'true' : 'false' }}"
                     wire:click="setCatalogo('{{ $cat['id'] }}')"
                     class="sigem-cat-tab {{ $catalogoActivo === $cat['id'] ? 'active is-active' : '' }}"
                     title="Ver catálogo de {{ $cat['nombre'] }}">
@@ -81,7 +83,7 @@
 <div class="sigem-rep-view sigem-table-container">
     <div class="sigem-rep-vh">
         <div>
-            <h3>{{ $catActivo['emoji'] }} Catálogo de {{ $catActivo['nombre'] }}</h3>
+            <h2>{{ $catActivo['emoji'] }} Catálogo de {{ $catActivo['nombre'] }}</h2>
             <div class="sigem-rep-meta" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
                 <span class="sigem-config-counter-badge">Mostrando {{ $mostrando }} de {{ $totalCatalogo }} registros</span>
                 <span>{{ $totalCatalogo }} registros registrados en la base de datos</span>

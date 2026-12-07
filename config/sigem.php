@@ -2,6 +2,9 @@
 // config/sigem.php
 
 return [
+    // Cuenta protegida de superadministrador (COD-04)
+    'superadmin_email' => env('SIGEM_SUPERADMIN_EMAIL', 'admin@tecnm.edu.mx'),
+
     // Datos institucionales
     'institucion' => [
         'nombre' => 'Instituto Tecnológico de Veracruz',

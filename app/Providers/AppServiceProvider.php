@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Listeners\VerifyPanelAccessOnLogin;
 use App\Models\Area;
 use App\Models\Departamento;
+use App\Models\DetalleSolicitud;
 use App\Models\HistorialEstado;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
@@ -11,6 +13,7 @@ use App\Models\MarcaMaterial;
 use App\Models\Material;
 use App\Models\Proveedor;
 use App\Models\Receptor;
+use App\Models\Salon;
 use App\Models\Solicitud;
 use App\Models\TipoMaterial;
 use App\Models\UnidadMedida;
@@ -19,6 +22,7 @@ use App\Observers\InventarioObserver;
 use App\Observers\MantenimientoObserver;
 use App\Observers\SolicitudObserver;
 use App\Support\SigemReportExporter;
+use App\Support\UbicacionHelper;
 use App\Policies\AreaPolicy;
 use App\Policies\DepartamentoPolicy;
 use App\Policies\InventarioPolicy;
@@ -35,6 +39,8 @@ use App\Support\SigemPagination;
 use Filament\Facades\Filament;
 use Filament\Tables\Table;
 use Illuminate\Auth\Events\Attempting;
+use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -73,7 +79,7 @@ class AppServiceProvider extends ServiceProvider
                 $targetUser = $arguments[0];
                 $esEliminacion = in_array($ability, ['delete', 'forceDelete'], true);
 
-                if ($esEliminacion && $targetUser->email === 'admin@tecnm.edu.mx') {
+                if ($esEliminacion && $targetUser->esSuperAdmin()) {
                     return false;
                 }
 
@@ -102,7 +108,7 @@ class AppServiceProvider extends ServiceProvider
         Mantenimiento::observe(MantenimientoObserver::class);
         Solicitud::observe(SolicitudObserver::class);
 
-        // Invalidación automática O(1) del caché de reportes ante cambios en modelos fuente
+        // Invalidación automática O(1) del caché de reportes y catálogos ante cambios en modelos fuente (PER-09)
         $invalidateReportsCache = static function (): void {
             SigemReportExporter::clearCache();
         };
@@ -110,34 +116,37 @@ class AppServiceProvider extends ServiceProvider
             Inventario::class,
             Mantenimiento::class,
             Solicitud::class,
+            DetalleSolicitud::class,
             HistorialEstado::class,
             Departamento::class,
             Area::class,
+            Salon::class,
             TipoMaterial::class,
+            MarcaMaterial::class,
+            UnidadMedida::class,
             Proveedor::class,
+            Receptor::class,
             Material::class,
+            User::class,
         ] as $modelClass) {
             $modelClass::saved($invalidateReportsCache);
             $modelClass::deleted($invalidateReportsCache);
         }
 
-        Event::listen(function (Attempting $event) {
-            $panel = Filament::getCurrentPanel();
-            if (! $panel) {
-                return;
-            }
+        // Limpiar caché en memoria de ubicaciones cuando cambian Departamento/Area/Salon
+        $clearUbicacionCache = static function (): void {
+            UbicacionHelper::clearMemoryCache();
+        };
+        foreach ([Departamento::class, Area::class, Salon::class] as $ubicModel) {
+            $ubicModel::saved($clearUbicacionCache);
+            $ubicModel::deleted($clearUbicacionCache);
+        }
 
-            $user = User::where('email', $event->credentials['email'] ?? '')->first();
-
-            if ($user && ! $user->canAccessPanel($panel)) {
-                // Mitigación V-09 (Timing attack): ejecutar hash con bcrypt (~250ms)
-                // para equiparar el tiempo de respuesta con una verificación de credenciales regular.
-                Hash::check($event->credentials['password'] ?? '', $user->password);
-
-                throw ValidationException::withMessages([
-                    'data.email' => __('filament-panels::pages/auth/login.messages.failed'),
-                ]);
-            }
+        // Validar conectividad de BD también en el endpoint /up de Laravel (DEV-04)
+        Event::listen(DiagnosingHealth::class, static function (): void {
+            DB::select('SELECT 1');
         });
+
+        Event::listen(Attempting::class, VerifyPanelAccessOnLogin::class);
     }
 }

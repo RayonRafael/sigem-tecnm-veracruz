@@ -136,10 +136,10 @@ class SolicitudTableSchema
                 $desde = $livewire->tableColumnSearches['fecha_desde'] ?? null;
                 $hasta = $livewire->tableColumnSearches['fecha_hasta'] ?? null;
                 if (filled($desde)) {
-                    $query->whereDate('fecha_solicitud', '>=', $desde);
+                    $query->where('fecha_solicitud', '>=', $desde);
                 }
                 if (filled($hasta)) {
-                    $query->whereDate('fecha_solicitud', '<=', $hasta);
+                    $query->where('fecha_solicitud', '<=', $hasta);
                 }
 
                 return $query;

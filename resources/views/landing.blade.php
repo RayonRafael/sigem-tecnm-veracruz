@@ -119,6 +119,26 @@
             overflow-x: hidden;
         }
 
+        .sigem-skip-link {
+            position: absolute;
+            top: -100px;
+            left: 12px;
+            z-index: 9999;
+            background: var(--accent);
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        }
+
+        .sigem-skip-link:focus {
+            top: 12px;
+            outline: 2px solid #ffffff;
+            outline-offset: 2px;
+        }
+
         .bg-overlay {
             position: fixed;
             top: 0;
@@ -518,6 +538,7 @@
     </style>
 </head>
 <body>
+    <a href="#main-content" class="sigem-skip-link">Saltar al contenido principal</a>
     <div class="bg-overlay"></div>
 
     <!-- Header -->
@@ -541,8 +562,9 @@
         </div>
     </header>
 
-    <!-- Hero Section -->
-    <main class="hero">
+    <!-- Hero Section & Modules -->
+    <main id="main-content" tabindex="-1">
+    <section class="hero">
         <div class="hero-badge">Tecnológico Nacional de México</div>
         <h1 class="hero-title">Gestión de equipos y materiales</h1>
         <p class="hero-sub">Sistema integral para el control de inventario, gestión de préstamos, rentas y seguimiento de mantenimiento para el equipamiento del TecNM Campus Veracruz.</p>
@@ -552,7 +574,7 @@
                 Iniciar sesión
             </a>
         </div>
-    </main>
+    </section>
 
     <!-- Modules / Info Cards -->
     <section class="modules-section">
@@ -594,6 +616,7 @@
             </div>
         </div>
     </section>
+    </main>
 
     <!-- Footer -->
     <footer class="footer">

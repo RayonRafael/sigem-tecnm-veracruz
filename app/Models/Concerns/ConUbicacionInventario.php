@@ -53,12 +53,12 @@ trait ConUbicacionInventario
         if ($value !== null && $value !== '') {
             $receptorId = (int) $value;
             $specs['id_receptor'] = $receptorId;
-            if ($receptor = Receptor::find($receptorId)) {
-                $specs['receptor_nombre'] = $receptor->nombre_completo;
-            }
+            unset($specs['receptor_nombre']);
         } else {
             unset($specs['id_receptor'], $specs['receptor_nombre']);
         }
+        $this->receptorResuelto = null;
+        $this->receptorResueltoId = null;
         $this->especificaciones = $specs;
     }
 

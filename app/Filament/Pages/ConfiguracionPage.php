@@ -213,7 +213,7 @@ class ConfiguracionPage extends Page
         return ConfigCatalogosService::getOpcionesFiltros($this->catalogoActivo);
     }
 
-    public function getDatosCatalogoActivo(): array
+    public function getDatosCatalogoActivo(?array $catalogosPrecalculados = null): array
     {
         return ConfigCatalogosService::getDatosCatalogoActivo($this->catalogoActivo, [
             'search' => $this->catalogoSearch,
@@ -224,6 +224,19 @@ class ConfiguracionPage extends Page
             'estado_usuario' => $this->filtroEstadoUsuario,
             'per_page' => $this->perPage,
             'page' => $this->catalogoPage,
+        ], $catalogosPrecalculados);
+    }
+
+    /**
+     * @return array{rows: array<int, array<string, mixed>>, total: int}
+     */
+    public function getBitacoraResumen(): array
+    {
+        return ConfigBitacoraService::getBitacoraResumen([
+            'search' => $this->bitacoraSearch,
+            'usuario' => $this->bitacoraUsuario,
+            'rol' => $this->bitacoraRol,
+            'accion' => $this->bitacoraAccion,
         ]);
     }
 

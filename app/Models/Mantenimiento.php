@@ -46,7 +46,7 @@ class Mantenimiento extends Model
 
     public function inventario()
     {
-        return $this->belongsTo(Inventario::class, 'id_inventario', 'id_inventario');
+        return $this->belongsTo(Inventario::class, 'id_inventario', 'id_inventario')->withTrashed();
     }
 
     /**

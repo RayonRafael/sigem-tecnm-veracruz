@@ -19,7 +19,7 @@ class Area extends Model
     // RELACIONES: Un área pertenece a un departamento
     public function departamento()
     {
-        return $this->belongsTo(Departamento::class, 'id_departamento', 'id_departamento');
+        return $this->belongsTo(Departamento::class, 'id_departamento', 'id_departamento')->withTrashed();
     }
 
     // RELACIONES: Un área tiene muchos receptores
@@ -32,5 +32,11 @@ class Area extends Model
     public function salones()
     {
         return $this->hasMany(Salon::class, 'area_id', 'id_area');
+    }
+
+    // RELACIONES: Un área tiene muchos equipos en inventario
+    public function inventarios()
+    {
+        return $this->hasMany(Inventario::class, 'area_id', 'id_area');
     }
 }

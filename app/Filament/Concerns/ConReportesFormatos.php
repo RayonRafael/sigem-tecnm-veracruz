@@ -131,18 +131,20 @@ trait ConReportesFormatos
     protected function aplicarFiltroFechaFormato($query, string $columnaFecha): void
     {
         if (filled($this->formatoFechaDesde)) {
-            $desde = $this->formatoFechaDesde;
-            $query->where(function ($q) use ($columnaFecha, $desde): void {
-                $q->whereDate($columnaFecha, '>=', $desde)
-                    ->orWhere(fn ($sub) => $sub->whereNull($columnaFecha)->whereDate('created_at', '>=', $desde));
+            $desde = (string) $this->formatoFechaDesde;
+            $desdeInicio = strlen($desde) === 10 ? $desde . ' 00:00:00' : $desde;
+            $query->where(function ($q) use ($columnaFecha, $desde, $desdeInicio): void {
+                $q->where($columnaFecha, '>=', $desde)
+                    ->orWhere(fn ($sub) => $sub->whereNull($columnaFecha)->where('created_at', '>=', $desdeInicio));
             });
         }
 
         if (filled($this->formatoFechaHasta)) {
-            $hasta = $this->formatoFechaHasta;
-            $query->where(function ($q) use ($columnaFecha, $hasta): void {
-                $q->whereDate($columnaFecha, '<=', $hasta)
-                    ->orWhere(fn ($sub) => $sub->whereNull($columnaFecha)->whereDate('created_at', '<=', $hasta));
+            $hasta = (string) $this->formatoFechaHasta;
+            $hastaFin = strlen($hasta) === 10 ? $hasta . ' 23:59:59' : $hasta;
+            $query->where(function ($q) use ($columnaFecha, $hasta, $hastaFin): void {
+                $q->where($columnaFecha, '<=', $hastaFin)
+                    ->orWhere(fn ($sub) => $sub->whereNull($columnaFecha)->where('created_at', '<=', $hastaFin));
             });
         }
     }
@@ -167,10 +169,6 @@ trait ConReportesFormatos
                 'Asignacion Permanente',
                 'Asignacion Temporal',
                 'Renta Externa',
-                'Salida',
-                'Traslado',
-                'Préstamo',
-                'Adaptación',
             ]);
 
         if (! $this->esUsuarioAdminReportes()) {

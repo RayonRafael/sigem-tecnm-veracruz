@@ -7,18 +7,24 @@
         </div>
 
         {{-- Barra de pestañas --}}
-        <div class="sigem-tabs">
+        <div class="sigem-tabs" role="tablist" aria-label="Secciones de configuración">
             <button type="button"
+                    role="tab"
+                    aria-selected="{{ $tabActiva === 'catalogos' ? 'true' : 'false' }}"
                     wire:click="setTab('catalogos')"
                     class="sigem-tab {{ $tabActiva === 'catalogos' ? 'active' : '' }}">
                 📁 Catálogos
             </button>
             <button type="button"
+                    role="tab"
+                    aria-selected="{{ $tabActiva === 'bitacora' ? 'true' : 'false' }}"
                     wire:click="setTab('bitacora')"
                     class="sigem-tab {{ $tabActiva === 'bitacora' ? 'active' : '' }}">
                 🕘 Bitácora
             </button>
             <button type="button"
+                    role="tab"
+                    aria-selected="{{ $tabActiva === 'preferencias' ? 'true' : 'false' }}"
                     wire:click="setTab('preferencias')"
                     class="sigem-tab {{ $tabActiva === 'preferencias' ? 'active' : '' }}">
                 ⚙️ Preferencias
@@ -27,10 +33,11 @@
 
         {{-- CONTENIDO POR PESTAÑA --}}
         @if ($tabActiva === 'catalogos')
+            @php $catalogosList = $this->getCatalogosList(); @endphp
             <x-configuracion.config-catalogos
-                :catalogos="$this->getCatalogosList()"
+                :catalogos="$catalogosList"
                 :catalogo-activo="$catalogoActivo"
-                :cat-activo="$this->getDatosCatalogoActivo()"
+                :cat-activo="$this->getDatosCatalogoActivo($catalogosList)"
                 :placeholder="$this->getPlaceholderCatalogo()"
                 :tiene-filtros-activos="$this->tieneFiltrosCatalogoActivos()"
                 :opciones-filtros="$this->getOpcionesFiltrosCatalogoActivo()"
@@ -38,9 +45,10 @@
                 :catalogo-page="$catalogoPage"
             />
         @elseif ($tabActiva === 'bitacora')
+            @php $bitacoraResumen = $this->getBitacoraResumen(); @endphp
             <x-configuracion.config-bitacora
-                :bitacora-rows="$this->getBitacoraData()"
-                :bitacora-total="$this->getBitacoraTotal()"
+                :bitacora-rows="$bitacoraResumen['rows']"
+                :bitacora-total="$bitacoraResumen['total']"
                 :usuarios="$this->getBitacoraUsuarios()"
             />
         @elseif ($tabActiva === 'preferencias')

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CambioAreaPdfRequest;
 use App\Models\Inventario;
 use App\Support\SigemBajaFormatHelper;
 use App\Support\SigemPdfGenerator;
@@ -25,24 +26,14 @@ class SigemPdfController
     /**
      * Descarga el Formato de Cambio de Área para un equipo de inventario.
      */
-    public function cambioArea(Request $request, Inventario $inventario): StreamedResponse
+    public function cambioArea(CambioAreaPdfRequest $request, Inventario $inventario): StreamedResponse
     {
-        $user = $request->user();
-        if (! $user || ! $user->activo) {
-            abort(403);
-        }
-
-        if (! $user->can('view', $inventario)) {
-            abort(403);
-        }
-
-        $campos = $request->has('campos_pdf')
-            ? (array) $request->input('campos_pdf', [])
-            : ($request->has('campos') ? (array) $request->input('campos', []) : null);
-
-        $motivo = $request->input('motivo');
-        $jefeDestino = $request->input('jefe_destino');
-
-        return SigemPdfGenerator::descargarCambioArea($inventario, $motivo, $jefeDestino, null, $campos);
+        return SigemPdfGenerator::descargarCambioArea(
+            $inventario,
+            $request->input('motivo'),
+            $request->input('jefe_destino'),
+            null,
+            $request->camposSeleccionados()
+        );
     }
 }

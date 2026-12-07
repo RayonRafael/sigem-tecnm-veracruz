@@ -168,24 +168,28 @@ class RentasReportsBuilder
     protected function rentasPorProveedor(): array
     {
         $rows = [];
-        $proveedores = Proveedor::with([
-            'inventarios' => fn ($iq) => $iq->where('tipo_propiedad', 'Rentado')
-                ->whereNotIn('estado', self::ESTADOS_EXCLUIDOS),
-        ])->get();
-        foreach ($proveedores as $prov) {
-            $cant = $prov->inventarios->count();
-            if ($cant > 0) {
-                $fechas = $prov->inventarios->map(fn ($i) => $i->fecha_inicio_renta ?? $i->fecha_registro)->filter();
-                $minFecha = $fechas->min();
-                $maxFecha = $fechas->max();
+        $agrupados = Inventario::query()
+            ->join('proveedores', 'inventario.id_proveedor', '=', 'proveedores.id_proveedor')
+            ->whereNull('proveedores.deleted_at')
+            ->where('inventario.tipo_propiedad', 'Rentado')
+            ->whereNotIn('inventario.estado', self::ESTADOS_EXCLUIDOS)
+            ->selectRaw('
+                proveedores.nombre_empresa as proveedor,
+                COUNT(*) as cant,
+                MIN(COALESCE(inventario.fecha_inicio_renta, inventario.fecha_registro)) as min_fecha,
+                MAX(COALESCE(inventario.fecha_inicio_renta, inventario.fecha_registro)) as max_fecha
+            ')
+            ->groupBy('proveedores.id_proveedor', 'proveedores.nombre_empresa')
+            ->orderByDesc('cant')
+            ->get();
 
-                $rows[] = [
-                    $prov->nombre_empresa,
-                    $cant,
-                    $minFecha ? Carbon::parse($minFecha)->format('d/m/Y') : '—',
-                    $maxFecha ? Carbon::parse($maxFecha)->format('d/m/Y') : '—',
-                ];
-            }
+        foreach ($agrupados as $item) {
+            $rows[] = [
+                $item->proveedor,
+                (int) $item->cant,
+                $item->min_fecha ? Carbon::parse($item->min_fecha)->format('d/m/Y') : '—',
+                $item->max_fecha ? Carbon::parse($item->max_fecha)->format('d/m/Y') : '—',
+            ];
         }
 
         return $rows;

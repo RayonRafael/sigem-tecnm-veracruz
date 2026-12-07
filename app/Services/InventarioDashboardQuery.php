@@ -10,34 +10,54 @@ use App\Support\SigemReportExporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class InventarioDashboardQuery
 {
     public static function obtenerOpcionesFiltros(): array
     {
         $ver = SigemReportExporter::cacheVersion();
+        $cacheKey = "sigem_dash_filtros_v{$ver}";
 
-        return Cache::remember("sigem_dash_filtros_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function () {
-            $categoriasFiltro = ['' => 'Todas'];
-            try {
-                $categoriasFiltro += TipoMaterial::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
-            } catch (\Throwable $e) {
-            }
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && count($cached) === 3) {
+            return $cached;
+        }
 
-            $areasFiltro = ['' => 'Todas'];
-            try {
-                $areasFiltro += Area::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
-            } catch (\Throwable $e) {
-            }
+        $huboError = false;
 
-            $departamentosFiltro = ['' => 'Todos'];
-            try {
-                $departamentosFiltro += Departamento::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
-            } catch (\Throwable $e) {
-            }
+        $categoriasFiltro = ['' => 'Todas'];
+        try {
+            $categoriasFiltro += TipoMaterial::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
+        } catch (\Throwable $e) {
+            $huboError = true;
+            Log::warning('InventarioDashboardQuery::obtenerOpcionesFiltros tipos error: ' . $e->getMessage());
+        }
 
-            return [$categoriasFiltro, $areasFiltro, $departamentosFiltro];
-        });
+        $areasFiltro = ['' => 'Todas'];
+        try {
+            $areasFiltro += Area::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
+        } catch (\Throwable $e) {
+            $huboError = true;
+            Log::warning('InventarioDashboardQuery::obtenerOpcionesFiltros areas error: ' . $e->getMessage());
+        }
+
+        $departamentosFiltro = ['' => 'Todos'];
+        try {
+            $departamentosFiltro += Departamento::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
+        } catch (\Throwable $e) {
+            $huboError = true;
+            Log::warning('InventarioDashboardQuery::obtenerOpcionesFiltros deptos error: ' . $e->getMessage());
+        }
+
+        $resultado = [$categoriasFiltro, $areasFiltro, $departamentosFiltro];
+
+        // No cachear fallos transitorios de BD (COD-05)
+        if (! $huboError) {
+            Cache::put($cacheKey, $resultado, SigemReportExporter::CACHE_TTL_SECONDS);
+        }
+
+        return $resultado;
     }
 
     public static function obtenerQuery(
@@ -149,10 +169,10 @@ class InventarioDashboardQuery
         }
 
         if (filled($searches['fecha_desde'] ?? null)) {
-            $invQuery->whereDate('inventario.fecha_registro', '>=', $searches['fecha_desde']);
+            $invQuery->where('inventario.fecha_registro', '>=', $searches['fecha_desde']);
         }
         if (filled($searches['fecha_hasta'] ?? null)) {
-            $invQuery->whereDate('inventario.fecha_registro', '<=', $searches['fecha_hasta']);
+            $invQuery->where('inventario.fecha_registro', '<=', $searches['fecha_hasta']);
         }
 
         $direction = strtolower($sortDirection) === 'asc' ? 'asc' : 'desc';

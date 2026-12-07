@@ -2,9 +2,29 @@
 
 use App\Http\Controllers\ReportesController;
 use App\Http\Controllers\SigemPdfController;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'landing')->name('landing');
+
+Route::get('/health', function () {
+    try {
+        DB::select('SELECT 1');
+
+        return response()->json([
+            'status' => 'ok',
+            'db' => 'ok',
+        ]);
+    } catch (\Throwable $e) {
+        Log::error('Health check fallo de conexion a BD: '.$e->getMessage());
+
+        return response()->json([
+            'status' => 'error',
+            'db' => 'unavailable',
+        ], 503);
+    }
+})->name('health');
 
 Route::get('/reportes/export/{tipo}', [ReportesController::class, 'export'])
     ->middleware(['auth', 'active', 'throttle:20,1'])

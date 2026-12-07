@@ -9,6 +9,52 @@ use Filament\Forms;
 
 class UbicacionHelper
 {
+    /** @var array<int|string, ?Departamento> */
+    private static array $deptosCache = [];
+
+    /** @var array<int|string, ?Area> */
+    private static array $areasCache = [];
+
+    /** @var array<int|string, ?Salon> */
+    private static array $salonesCache = [];
+
+    /**
+     * Limpia el caché en memoria por request (útil en tests y tras modificar catálogos).
+     */
+    public static function clearMemoryCache(): void
+    {
+        self::$deptosCache = [];
+        self::$areasCache = [];
+        self::$salonesCache = [];
+    }
+
+    protected static function findDepartamento(int|string $id): ?Departamento
+    {
+        if (! array_key_exists($id, self::$deptosCache)) {
+            self::$deptosCache[$id] = Departamento::find($id);
+        }
+
+        return self::$deptosCache[$id];
+    }
+
+    protected static function findArea(int|string $id): ?Area
+    {
+        if (! array_key_exists($id, self::$areasCache)) {
+            self::$areasCache[$id] = Area::with('departamento')->find($id);
+        }
+
+        return self::$areasCache[$id];
+    }
+
+    protected static function findSalon(int|string $id): ?Salon
+    {
+        if (! array_key_exists($id, self::$salonesCache)) {
+            self::$salonesCache[$id] = Salon::with('area.departamento')->find($id);
+        }
+
+        return self::$salonesCache[$id];
+    }
+
     /**
      * Construye una cadena descriptiva de ubicación jerárquica:
      * Departamento > Área > Aula X > Estación Y
@@ -17,15 +63,15 @@ class UbicacionHelper
     {
         $partes = [];
 
-        $departamento = $departamentoId ? Departamento::find($departamentoId) : null;
-        $area = $areaId ? Area::with('departamento')->find($areaId) : null;
+        $departamento = $departamentoId ? self::findDepartamento($departamentoId) : null;
+        $area = $areaId ? self::findArea($areaId) : null;
 
         $salon = null;
         $nombreSalon = null;
 
         if (! empty($salonId)) {
             if (is_numeric($salonId)) {
-                $salon = Salon::with('area.departamento')->find($salonId);
+                $salon = self::findSalon($salonId);
                 $nombreSalon = $salon?->nombre;
             } elseif (is_string($salonId)) {
                 $nombreSalon = trim($salonId);
@@ -72,13 +118,13 @@ class UbicacionHelper
     {
         $partes = [];
         if ($deptoId = $get('departamento_id')) {
-            $depto = Departamento::find($deptoId);
+            $depto = self::findDepartamento($deptoId);
             if ($depto) {
                 $partes[] = $depto->nombre;
             }
         }
         if ($areaId = $get('area_id')) {
-            $area = Area::find($areaId);
+            $area = self::findArea($areaId);
             if ($area) {
                 $partes[] = $area->nombre;
             }

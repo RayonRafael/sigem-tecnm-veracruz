@@ -35,6 +35,10 @@ class Proveedor extends Model
 
     protected $fillable = ['nombre_empresa', 'rfc', 'direccion', 'contacto_nombre', 'contacto_telefono', 'contacto_email', 'activo'];
 
+    protected $casts = [
+        'activo' => 'boolean',
+    ];
+
     public function inventarios()
     {
         return $this->hasMany(Inventario::class, 'id_proveedor', 'id_proveedor');

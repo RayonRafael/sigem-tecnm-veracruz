@@ -22,17 +22,19 @@ class SigemExcelExporter
     }
 
     /**
-     * Exporta un reporte a un archivo nativo .xlsx (Excel OpenXML) sin dependencias externas.
+     * Exporta un reporte a un archivo nativo .xlsx (Excel OpenXML) escribiendo sheet1.xml
+     * a archivo temporal en streaming para mantener uso de memoria O(1) (PER-05).
      *
      * @param string $titulo
      * @param array $headers
-     * @param array $rows
+     * @param iterable $rows
      * @param string $fileName
      * @return BinaryFileResponse
      */
-    public static function export(string $titulo, array $headers, array $rows, string $fileName): BinaryFileResponse
+    public static function export(string $titulo, array $headers, iterable $rows, string $fileName): BinaryFileResponse
     {
         $tmp = tempnam(sys_get_temp_dir(), 'sigem_xlsx_');
+        $sheetTmp = tempnam(sys_get_temp_dir(), 'sigem_sheet_');
         $zip = new ZipArchive();
         $zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
@@ -94,37 +96,42 @@ class SigemExcelExporter
             '</styleSheet>';
         $zip->addFromString('xl/styles.xml', $styles);
 
-        // 6. xl/worksheets/sheet1.xml
-        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' .
+        // 6. xl/worksheets/sheet1.xml escrito en streaming a archivo temporal (evita acumulación en RAM)
+        $fh = fopen($sheetTmp, 'wb');
+        fwrite($fh, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' .
             '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' .
-            '<sheetData>';
+            '<sheetData>');
 
         $rowIdx = 1;
         // Fila de encabezados
-        $sheetXml .= '<row r="' . $rowIdx . '">';
+        $headerXml = '<row r="' . $rowIdx . '">';
         foreach (array_values($headers) as $colIdx => $header) {
             $colLetter = self::columnIndexToLetter($colIdx);
             $cleanText = self::escapeXml(trim(strip_tags((string) $header)));
-            $sheetXml .= '<c r="' . $colLetter . $rowIdx . '" t="inlineStr" s="1"><is><t>' . $cleanText . '</t></is></c>';
+            $headerXml .= '<c r="' . $colLetter . $rowIdx . '" t="inlineStr" s="1"><is><t>' . $cleanText . '</t></is></c>';
         }
-        $sheetXml .= '</row>';
+        $headerXml .= '</row>';
+        fwrite($fh, $headerXml);
 
         // Filas de datos
         foreach ($rows as $row) {
             $rowIdx++;
-            $sheetXml .= '<row r="' . $rowIdx . '">';
+            $rowXml = '<row r="' . $rowIdx . '">';
             foreach (array_values((array) $row) as $colIdx => $cell) {
                 $colLetter = self::columnIndexToLetter($colIdx);
                 $cleanText = self::escapeXml(trim(strip_tags((string) $cell)));
-                $sheetXml .= '<c r="' . $colLetter . $rowIdx . '" t="inlineStr"><is><t>' . $cleanText . '</t></is></c>';
+                $rowXml .= '<c r="' . $colLetter . $rowIdx . '" t="inlineStr"><is><t>' . $cleanText . '</t></is></c>';
             }
-            $sheetXml .= '</row>';
+            $rowXml .= '</row>';
+            fwrite($fh, $rowXml);
         }
 
-        $sheetXml .= '</sheetData></worksheet>';
-        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        fwrite($fh, '</sheetData></worksheet>');
+        fclose($fh);
 
+        $zip->addFile($sheetTmp, 'xl/worksheets/sheet1.xml');
         $zip->close();
+        @unlink($sheetTmp);
 
         return response()->download($tmp, $fileName, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -142,12 +149,6 @@ class SigemExcelExporter
             $query = $query->whereIn('inventario.id_inventario', $selectedIds);
         }
 
-        $registros = $query
-            ->select('inventario.*')
-            ->with(['material.tipo', 'departamento', 'area.departamento', 'salon'])
-            ->latest('inventario.created_at')
-            ->get();
-
         $headers = [
             'Departamento',
             'Código',
@@ -162,50 +163,57 @@ class SigemExcelExporter
         ];
 
         $rows = [];
-        foreach ($registros as $record) {
-            $depto = $record->departamento?->nombre
-                ?? $record->area?->departamento?->nombre
-                ?? ($record->ubicacion_fisica ? (explode(' > ', $record->ubicacion_fisica)[0] ?? null) : null)
-                ?? '—';
+        $query
+            ->select('inventario.*')
+            ->with(['material.tipo', 'departamento', 'area.departamento', 'salon'])
+            ->orderByDesc('inventario.created_at')
+            ->orderByDesc('inventario.id_inventario')
+            ->chunk(500, function ($registros) use (&$rows): void {
+                foreach ($registros as $record) {
+                    $depto = $record->departamento?->nombre
+                        ?? $record->area?->departamento?->nombre
+                        ?? ($record->ubicacion_fisica ? (explode(' > ', $record->ubicacion_fisica)[0] ?? null) : null)
+                        ?? '—';
 
-            $codigo = ! empty($record->codigo)
-                ? $record->codigo
-                : ($record->num_serie ?: ('#' . ($record->id_inventario ?? $record->id)));
+                    $codigo = ! empty($record->codigo)
+                        ? $record->codigo
+                        : ($record->num_serie ?: ('#' . ($record->id_inventario ?? $record->id)));
 
-            $equipo = $record->material?->nombre ?? $record->subtipo ?? 'Equipo';
-            $categoria = $record->material?->tipo?->nombre ?? $record->subtipo ?? 'General';
-            $estado = $record->estado ?? 'Disponible';
+                    $equipo = $record->material?->nombre ?? $record->subtipo ?? 'Equipo';
+                    $categoria = $record->material?->tipo?->nombre ?? $record->subtipo ?? 'General';
+                    $estado = $record->estado ?? 'Disponible';
 
-            $area = $record->area?->nombre;
-            if (! $area && ! empty($record->ubicacion_fisica)) {
-                $parts = explode(' > ', $record->ubicacion_fisica);
-                $area = $parts[1] ?? $parts[0] ?? null;
-            }
-            $area = $area ?: '—';
+                    $area = $record->area?->nombre;
+                    if (! $area && ! empty($record->ubicacion_fisica)) {
+                        $parts = explode(' > ', $record->ubicacion_fisica);
+                        $area = $parts[1] ?? $parts[0] ?? null;
+                    }
+                    $area = $area ?: '—';
 
-            $aula = $record->aula
-                ?? $record->salon?->nombre
-                ?? ($record->especificaciones['aula'] ?? null)
-                ?? (preg_match('/Aula\s+([A-Za-z0-9_-]+)/i', $record->ubicacion_fisica ?? '', $m) ? $m[1] : null)
-                ?? '—';
+                    $aula = $record->aula
+                        ?? $record->salon?->nombre
+                        ?? ($record->especificaciones['aula'] ?? null)
+                        ?? (preg_match('/Aula\s+([A-Za-z0-9_-]+)/i', $record->ubicacion_fisica ?? '', $m) ? $m[1] : null)
+                        ?? '—';
 
-            $numSerie = $record->num_serie ?: '—';
-            $ip = $record->ip_address ?? ($record->especificaciones['ip_address'] ?? null) ?? '—';
-            $mac = $record->mac_address ?? ($record->especificaciones['mac_address'] ?? null) ?? '—';
+                    $numSerie = $record->num_serie ?: '—';
+                    $ip = $record->ip_address ?? ($record->especificaciones['ip_address'] ?? null) ?? '—';
+                    $mac = $record->mac_address ?? ($record->especificaciones['mac_address'] ?? null) ?? '—';
 
-            $rows[] = [
-                $depto,
-                $codigo,
-                $equipo,
-                $categoria,
-                $estado,
-                $area,
-                $aula,
-                $numSerie,
-                $ip,
-                $mac,
-            ];
-        }
+                    $rows[] = [
+                        $depto,
+                        $codigo,
+                        $equipo,
+                        $categoria,
+                        $estado,
+                        $area,
+                        $aula,
+                        $numSerie,
+                        $ip,
+                        $mac,
+                    ];
+                }
+            });
 
         if (empty($rows)) {
             $rows[] = ['Sin registros', '—', '—', '—', '—', '—', '—', '—', '—', '—'];

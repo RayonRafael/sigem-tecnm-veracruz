@@ -69,6 +69,36 @@ class User extends Authenticatable implements FilamentUser
         return false;
     }
 
+    /**
+     * Helpers centralizados de roles (COD-04).
+     */
+    public function esAdmin(): bool
+    {
+        return (bool) ($this->activo && (
+            $this->hasRole(RoleEnum::ADMIN->value)
+            || $this->hasRole('Admin')
+            || $this->hasRole('admin')
+            || $this->tipo_usuario === RoleEnum::ADMIN->value
+            || $this->can(RoleEnum::PERM_ACCESS_ADMIN)
+        ));
+    }
+
+    public function esServicioSocial(): bool
+    {
+        return (bool) ($this->activo && (
+            $this->hasRole(RoleEnum::SERVICIO_SOCIAL->value)
+            || $this->tipo_usuario === RoleEnum::SERVICIO_TIPO->value
+            || $this->can(RoleEnum::PERM_ACCESS_SERVICIO)
+        ));
+    }
+
+    public function esSuperAdmin(): bool
+    {
+        $superAdminEmail = strtolower((string) config('sigem.superadmin_email', 'admin@tecnm.edu.mx'));
+
+        return $superAdminEmail !== '' && strtolower((string) $this->email) === $superAdminEmail;
+    }
+
     // ==========================================
     // RELACIONES CON OTROS MODELOS
     // ==========================================
@@ -76,6 +106,16 @@ class User extends Authenticatable implements FilamentUser
     public function inventarios()
     {
         return $this->hasMany(Inventario::class, 'id_usuario', 'id');
+    }
+
+    public function inventariosAprobados()
+    {
+        return $this->hasMany(Inventario::class, 'aprobado_por', 'id');
+    }
+
+    public function inventariosDadosDeBaja()
+    {
+        return $this->hasMany(Inventario::class, 'id_usuario_baja', 'id');
     }
 
     public function solicitudes()
@@ -86,5 +126,15 @@ class User extends Authenticatable implements FilamentUser
     public function autorizaciones()
     {
         return $this->hasMany(Solicitud::class, 'autorizado_por', 'id');
+    }
+
+    public function mantenimientosSolicitados()
+    {
+        return $this->hasMany(Mantenimiento::class, 'id_usuario_solicita', 'id');
+    }
+
+    public function historialEstados()
+    {
+        return $this->hasMany(HistorialEstado::class, 'id_usuario', 'id');
     }
 }

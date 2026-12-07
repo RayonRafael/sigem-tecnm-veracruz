@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\RoleEnum;
+use App\Http\Requests\ExportReporteRequest;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
 use App\Models\Solicitud;
@@ -10,54 +10,20 @@ use App\Support\SigemBajaFormatHelper;
 use App\Support\SigemPdfGenerator;
 use App\Support\SigemReportExporter;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 class ReportesController
 {
-    /** Reportes administrativos restringidos exclusivamente a Administrador. */
-    private const REPORTES_SOLO_ADMIN = [
-        'historico_actividad_usuario',
-        'rentas_gasto_mensual',
-    ];
-
     /**
      * Exporta cualquiera de los reportes del sistema en formato Excel (.xlsx) o CSV.
      */
-    public function export(Request $request, string $tipo): Response
+    public function export(ExportReporteRequest $request, string $tipo): Response
     {
-        $user = auth()->user();
-        abort_unless($user && $user->activo, 403);
-
-        abort_unless(SigemReportExporter::findReporte($tipo) !== null, 403);
-
-        $canonical = SigemReportExporter::$aliasMap[$tipo] ?? $tipo;
-
-        $esAdmin = $user->hasRole(RoleEnum::ADMIN->value)
-            || $user->hasRole('Admin')
-            || $user->hasRole('admin')
-            || $user->can(RoleEnum::PERM_ACCESS_ADMIN);
-
-        if (! $esAdmin) {
-            abort_unless($user->can('reportes.inventario'), 403);
-            abort_if(in_array($canonical, self::REPORTES_SOLO_ADMIN, true), 403);
-            abort_unless(\App\Services\ConfigPreferenciasService::esReporteVisibleParaSS($tipo), 403);
-        }
-
-        $formato = strtolower((string) $request->input('formato', 'xlsx'));
-        if (! in_array($formato, ['xlsx', 'csv'], true)) {
-            $formato = 'xlsx';
-        }
-
-        $filtros = [
-            'fecha_desde' => $request->input('fecha_desde'),
-            'fecha_hasta' => $request->input('fecha_hasta'),
-            'departamento_id' => $request->input('departamento_id'),
-            'area_id' => $request->input('area_id'),
-            'aula' => $request->input('aula'),
-        ];
-
-        return SigemReportExporter::export($canonical, $filtros, $formato);
+        return SigemReportExporter::export(
+            $request->tipoCanonico(),
+            $request->filtros(),
+            $request->formatoNormalizado()
+        );
     }
 
     /**
@@ -74,10 +40,7 @@ class ReportesController
         $filename = 'formato.pdf';
         $pdf = null;
 
-        $esAdmin = $user->hasRole(RoleEnum::ADMIN->value)
-            || $user->hasRole('Admin')
-            || $user->hasRole('admin')
-            || $user->can(RoleEnum::PERM_ACCESS_ADMIN);
+        $esAdmin = $user->esAdmin();
 
         switch ($tipo) {
             case 'entrega':

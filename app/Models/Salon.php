@@ -20,6 +20,11 @@ class Salon extends Model
     // RELACIONES: Un salón pertenece a un área
     public function area()
     {
-        return $this->belongsTo(Area::class, 'area_id', 'id_area');
+        return $this->belongsTo(Area::class, 'area_id', 'id_area')->withTrashed();
+    }
+
+    public function inventarios()
+    {
+        return $this->hasMany(Inventario::class, 'salon_id', 'id');
     }
 }

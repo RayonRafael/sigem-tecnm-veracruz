@@ -78,7 +78,7 @@
         aria-modal="true"
         aria-label="Buscador global SIGEM"
     >
-        <div class="sigem-pal" @click.outside="cerrar()">
+        <div class="sigem-pal" x-trap="abierto" @click.outside="cerrar()">
             {{-- Barra superior del buscador --}}
             <div class="sigem-pal-in">
                 <span style="opacity: 0.7; font-size: 18px;" aria-hidden="true">🔍</span>
@@ -86,6 +86,11 @@
                     x-ref="searchInput"
                     wire:model.live.debounce.150ms="q"
                     type="text"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-controls="sigem-pal-listbox"
+                    :aria-expanded="abierto ? 'true' : 'false'"
+                    :aria-activedescendant="totalItems > 0 ? ('sigem-pal-opt-' + selIndex) : null"
                     placeholder="Buscar equipos, solicitudes, mantenimientos o ir a una sección…"
                     autocomplete="off"
                     spellcheck="false"
@@ -105,13 +110,14 @@
             </div>
 
             {{-- Lista de resultados agrupados --}}
-            <div class="sigem-pal-list" role="listbox">
+            <div id="sigem-pal-listbox" class="sigem-pal-list" role="listbox">
                 @php $currentIndex = 0; @endphp
                 @forelse ($grupos as $grupoNombre => $items)
                     <div class="sigem-pal-g" role="presentation">{{ $grupoNombre }}</div>
                     @foreach ($items as $item)
                         @php $thisIdx = $currentIndex; @endphp
                         <div
+                            id="sigem-pal-opt-{{ $thisIdx }}"
                             class="sigem-pal-i"
                             :class="{ 'sel': selIndex === {{ $thisIdx }} }"
                             data-index="{{ $thisIdx }}"

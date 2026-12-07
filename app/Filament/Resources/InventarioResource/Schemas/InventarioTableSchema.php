@@ -247,15 +247,19 @@ class InventarioTableSchema
         $desde = $livewire->tableColumnSearches['fecha_desde'] ?? null;
         $hasta = $livewire->tableColumnSearches['fecha_hasta'] ?? null;
         if (filled($desde)) {
-            $query->where(function (Builder $q) use ($desde) {
-                $q->whereDate('inventario.fecha_registro', '>=', $desde)
-                    ->orWhere(fn ($sub) => $sub->whereNull('inventario.fecha_registro')->whereDate('inventario.created_at', '>=', $desde));
+            $desdeStr = (string) $desde;
+            $desdeInicio = strlen($desdeStr) === 10 ? $desdeStr . ' 00:00:00' : $desdeStr;
+            $query->where(function (Builder $q) use ($desdeStr, $desdeInicio) {
+                $q->where('inventario.fecha_registro', '>=', $desdeStr)
+                    ->orWhere(fn ($sub) => $sub->whereNull('inventario.fecha_registro')->where('inventario.created_at', '>=', $desdeInicio));
             });
         }
         if (filled($hasta)) {
-            $query->where(function (Builder $q) use ($hasta) {
-                $q->whereDate('inventario.fecha_registro', '<=', $hasta)
-                    ->orWhere(fn ($sub) => $sub->whereNull('inventario.fecha_registro')->whereDate('inventario.created_at', '<=', $hasta));
+            $hastaStr = (string) $hasta;
+            $hastaFin = strlen($hastaStr) === 10 ? $hastaStr . ' 23:59:59' : $hastaStr;
+            $query->where(function (Builder $q) use ($hastaStr, $hastaFin) {
+                $q->where('inventario.fecha_registro', '<=', $hastaStr)
+                    ->orWhere(fn ($sub) => $sub->whereNull('inventario.fecha_registro')->where('inventario.created_at', '<=', $hastaFin));
             });
         }
         $estadoResumen = $livewire->tableFilters['estado']['value'] ?? null;
@@ -275,7 +279,11 @@ class InventarioTableSchema
             ->searchPlaceholder('Buscar por equipo, código, IP, MAC, marca...')
             ->defaultPaginationPageOption(fn () => SigemPagination::getPageOption())
             ->paginationPageOptions(fn () => SigemPagination::getPageOptions())
-            ->filters([])
+            ->filters([
+                Tables\Filters\TrashedFilter::make()
+                    ->label('Registros eliminados')
+                    ->visible(fn (): bool => InventarioResource::esAdmin()),
+            ])
             ->modifyQueryUsing(fn (Builder $query, $livewire): Builder => static::aplicarFiltros($query, $livewire))
             ->emptyStateHeading('No hay equipos registrados')
             ->emptyStateDescription('Registra equipos usando el botón "+ Registrar equipo"')
@@ -292,6 +300,10 @@ class InventarioTableSchema
                 VerDetalleAction::make(),
                 EditarEquipoAction::make(),
                 VerDetalleAction::checklistCambioAreaAction(),
+                Tables\Actions\RestoreAction::make()
+                    ->iconButton()
+                    ->tooltip('Restaurar equipo')
+                    ->visible(fn (Inventario $record): bool => $record->trashed() && InventarioResource::esAdmin()),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -328,6 +340,9 @@ class InventarioTableSchema
 
                             return SigemPdfGenerator::descargarFormatosBajaLote($bajas);
                         }),
+                    Tables\Actions\RestoreBulkAction::make()
+                        ->label('Restaurar seleccionados')
+                        ->visible(fn (): bool => InventarioResource::esAdmin()),
                     Tables\Actions\DeleteBulkAction::make()->successNotificationTitle('Registro de inventario eliminado'),
                 ]),
             ]);
