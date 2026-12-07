@@ -36,9 +36,9 @@ class ListUsers extends ListRecords
 
     protected function mutateSlideOverData(array $data): array
     {
-        if (isset($data['roles'])) {
-            $data['tipo_usuario'] = UserResource::mapRoleToTipoUsuario($data['roles']);
-        }
+        $data['tipo_usuario'] = isset($data['roles'])
+            ? UserResource::mapRoleToTipoUsuario($data['roles'])
+            : 'Pendiente';
 
         return $data;
     }

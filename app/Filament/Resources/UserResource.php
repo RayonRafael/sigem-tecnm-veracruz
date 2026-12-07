@@ -124,7 +124,7 @@ class UserResource extends Resource
                                 }),
                             Forms\Components\Hidden::make('tipo_usuario')
                                 ->default('Pendiente')
-                                ->dehydrated(),
+                                ->dehydrated(false),
                             Forms\Components\ToggleButtons::make('activo')
                                 ->label('Usuario activo')
                                 ->boolean(trueLabel: 'Sí', falseLabel: 'No')

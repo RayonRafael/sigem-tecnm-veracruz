@@ -46,6 +46,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AppServiceProvider extends ServiceProvider
@@ -58,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         app()->setLocale('es');
+
+        // Política global de contraseñas (SEG-12): protege EditProfile, ResetPassword y validaciones Laravel
+        Password::defaults(fn () => Password::min(8)->letters()->numbers());
 
         if (config('app.env') === 'production') {
             URL::forceScheme('https');

@@ -41,7 +41,7 @@ class SubformSlideOverHelper
                 '<div class="sigem-subform-tip flex items-start gap-2.5 p-3 rounded-lg bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-200 text-xs my-2">' .
                     '<span class="text-base select-none leading-none">💡</span>' .
                     '<div class="leading-relaxed">' .
-                        $mensaje .
+                        e($mensaje) .
                     '</div>' .
                 '</div>'
             ))

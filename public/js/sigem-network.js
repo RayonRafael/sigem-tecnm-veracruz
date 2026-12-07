@@ -114,8 +114,14 @@
         firstSpinner.style.removeProperty('display');
       }
     } else {
-      // REGLA 5: Si el botón NO tiene spinner → agregar el nuestro
-      labelEl.innerHTML = SPINNER_SVG + '<span>' + (targetLoadingText || text) + '</span>';
+      // REGLA 5: Si el botón NO tiene spinner → agregar el nuestro sin inyección HTML (SEG-14)
+      const tpl = document.createElement('template');
+      tpl.innerHTML = SPINNER_SVG;
+      const span = document.createElement('span');
+      span.textContent = targetLoadingText || text;
+      labelEl.textContent = '';
+      labelEl.appendChild(tpl.content.cloneNode(true));
+      labelEl.appendChild(span);
     }
   }
 
@@ -265,43 +271,6 @@
     registerLivewireHooks();
   } else {
     document.addEventListener('livewire:init', registerLivewireHooks);
-  }
-
-  // -------------------------------------------------------------
-  // 3. Previews para verificación visual y pruebas automáticas
-  // -------------------------------------------------------------
-  const urlParams = new URLSearchParams(window.location.search);
-  const toastPreview = urlParams.get('toast_preview');
-  if (toastPreview) {
-    window.addEventListener('load', () => {
-      setTimeout(() => showNetworkToast(toastPreview), 600);
-    });
-  }
-
-  const spinnerPreview = urlParams.get('spinner_preview');
-  if (spinnerPreview) {
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        if (spinnerPreview === 'login') {
-          const loginBtn = document.querySelector('button[type="submit"]');
-          if (loginBtn) {
-            applyButtonLoading(loginBtn, 'Iniciando sesión...');
-            // Simular el primer spinner nativo como visible
-            const firstSpinner = loginBtn.querySelector('svg.animate-spin');
-            if (firstSpinner) {
-              firstSpinner.style.setProperty('display', 'inline-block', 'important');
-            }
-          }
-        } else {
-          document.querySelectorAll('button, .fi-btn, .sigem-rep-btn-primary, .sigem-rep-btn-sec').forEach((btn) => {
-            const t = (btn.innerText || '').toLowerCase();
-            if (t.includes(spinnerPreview) || (spinnerPreview === 'guardar' && t.includes('guardar'))) {
-              applyButtonLoading(btn);
-            }
-          });
-        }
-      }, 500);
-    });
   }
 
   window.sigemShowNetworkToast = showNetworkToast;

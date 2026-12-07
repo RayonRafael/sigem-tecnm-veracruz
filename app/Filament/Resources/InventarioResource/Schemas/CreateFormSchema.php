@@ -69,14 +69,29 @@ class CreateFormSchema
                         ->schema([
                             Forms\Components\Select::make('estado')
                                 ->label('Estado')
-                                ->options([
-                                    'Disponible' => 'Disponible',
-                                    'Asignado' => 'Asignado',
-                                    'Reasignado' => 'Reasignado',
-                                    'En Mantenimiento' => 'En Mantenimiento',
-                                    'Dañado' => 'Dañado',
-                                    'Baja' => 'Baja',
-                                ])
+                                ->options(function (): array {
+                                    $opciones = [
+                                        'Disponible' => 'Disponible',
+                                        'Asignado' => 'Asignado',
+                                        'Reasignado' => 'Reasignado',
+                                        'En Mantenimiento' => 'En Mantenimiento',
+                                        'Dañado' => 'Dañado',
+                                        'Baja' => 'Baja',
+                                    ];
+
+                                    $user = auth()->user();
+                                    $esAdmin = $user && $user->activo && (
+                                        $user->hasRole('Administrador')
+                                        || $user->hasRole('Admin')
+                                        || $user->tipo_usuario === 'Administrador'
+                                    );
+
+                                    if (! $esAdmin) {
+                                        unset($opciones['Baja']);
+                                    }
+
+                                    return $opciones;
+                                })
                                 ->default('Disponible')
                                 ->required(),
 
