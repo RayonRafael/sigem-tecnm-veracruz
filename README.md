@@ -127,7 +127,7 @@ El sistema cuenta con dos paneles aislados con autenticación nativa de Filament
 | `app/Filament/ServicioSocial/` | Resources y páginas del Panel Servicio Social (supervisión y lectura). |
 | `app/Filament/Concerns/` | Traits compartidos (`ConSlideOver`, `ConModalesBajaCambio`, `ConCatalogoSoloLectura`). |
 | `app/Observers/` | Observers de inventario y mantenimientos con control atómico de stock y estados. |
-| `app/Support/` | Helpers desacoplados (`UbicacionHelper`, `EstadoBadgeHelper`, `SigemExcelExporter`). |
+| `app/Support/` | Helpers desacoplados (`UbicacionHelper`, `SigemReportExporter`, `SigemExcelExporter`, `SigemPdfGenerator`). |
 | `resources/views/` | Vistas Blade para Landing Page (optimizada WebP y Google Fonts asíncrono) y errores. |
 | `public/css/` | SCSS modular (`sigem-theme.scss`) compilado a `sigem-theme.css`. |
 | `database/migrations/` | Migraciones con índices de optimización (`tipo_propiedad`, `id_usuario_baja`, compuestos). |
@@ -157,3 +157,17 @@ El despliegue está configurado mediante `Dockerfile` sobre Apache + PHP 8.4:
   - `APP_KEY=base64:...`
   - `DB_CONNECTION=mysql` (o sqlite)
   - `PORT=10000` (Apache se ajusta automáticamente al puerto asignado)
+
+---
+
+## Convenciones de Base de Datos y Mantenimiento (BD-07 / BD-08)
+
+### Convención de llaves primarias y foráneas (`id_*` vs `*_id`)
+El esquema histórico de SIGEM convive con dos estilos de nombrado que **NO deben renombrarse en producción** para preservar compatibilidad con datos reales en TiDB/MySQL y migraciones ya ejecutadas:
+- **Esquema legado / principal (`id_*`)**: tablas originales como `inventario.id_inventario`, `departamento.id_departamento`, `area.id_area`, `material.id_producto`, `receptor.id_receptor`, `proveedor.id_proveedor`, `solicitud.id_solicitud`, `mantenimiento.id_mantenimiento` y sus llaves foráneas iniciales (`id_producto`, `id_usuario`, `id_receptor`, `id_proveedor`, `id_departamento`, `id_area`, `id_usuario_baja`).
+- **Esquema extendido Laravel (`*_id`)**: tablas y columnas agregadas posteriormente siguiendo convención estándar de Laravel (`users.id`, `salones.id`, `inventario.departamento_id`, `inventario.area_id`, `inventario.salon_id`, `salones.area_id`).
+- **Regla para nuevas tablas/columnas**: usar convención estándar Laravel (`id` como PK y `<entidad>_id` como FK), sin alterar nombres históricos existentes.
+
+### Buenas prácticas para futuras migraciones de datos
+- Al migrar o transformar registros masivamente en producción (550+ equipos), procesar siempre en lotes con `chunkById(200)` dentro de transacciones acotadas para evitar picos de memoria y bloqueos prolongados en TiDB.
+- El análisis estático (`phpstan.neon`) mantiene supresiones puntuales heredadas de macros de Filament/Livewire; cualquier retiro futuro debe validarse módulo por módulo.

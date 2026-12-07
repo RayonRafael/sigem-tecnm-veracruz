@@ -20,6 +20,8 @@ RUN echo "zlib.output_compression = On" > /usr/local/etc/php/conf.d/compression.
 RUN echo "expose_php = Off" >> /usr/local/etc/php/conf.d/security.ini
 
 COPY docker/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
+COPY docker/apache-security.conf /etc/apache2/conf-available/sigem-security.conf
+RUN a2enconf sigem-security
 
 # Configurar DocumentRoot de Apache a la carpeta public de Laravel
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
