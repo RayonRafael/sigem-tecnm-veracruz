@@ -576,9 +576,9 @@ body:has(.sigem-professional) .fi-topbar nav,
   color: #0d47a1 !important;
 }
 
-/* JetBrains Mono */
+/* Monospace del sistema (CSS-10: sin fuente no cargada) */
 .font-mono,
 .fi-ta-text-item-label code,
 .fi-ta-text-item-label[style*="monospace"] {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
 }

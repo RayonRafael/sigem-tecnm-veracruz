@@ -70,12 +70,14 @@
             <div style="display: inline-flex; align-items: center; gap: 8px;">
                 <button type="button"
                         wire:click="exportarNuevoReporte('{{ $repId }}', 'xlsx')"
+                        wire:loading.attr="disabled"
                         class="sigem-btn-primary"
                         title="Descargar como archivo XLSX de Excel">
                     ↓ Excel
                 </button>
                 <button type="button"
                         wire:click="exportarNuevoReporte('{{ $repId }}', 'csv')"
+                        wire:loading.attr="disabled"
                         class="sigem-rep-btn-sec"
                         title="Descargar como archivo CSV">
                     ↓ CSV

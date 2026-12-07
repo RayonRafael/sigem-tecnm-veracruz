@@ -51,27 +51,14 @@
             text-align: left;
             user-select: none;
         }
-        .dark .choice-card-mant {
-            background: #1e293b;
-            border-color: #334155;
-        }
         .choice-card-mant:hover {
             border-color: #93c5fd;
             background: #f8fafc;
-        }
-        .dark .choice-card-mant:hover {
-            border-color: #3b82f6;
-            background: #1e293b;
         }
         .choice-card-mant.sel {
             border-color: #1b396a;
             background: #eef2f9;
             box-shadow: 0 0 0 1px #1b396a;
-        }
-        .dark .choice-card-mant.sel {
-            border-color: #3b82f6;
-            background: rgba(59, 130, 246, 0.15);
-            box-shadow: 0 0 0 1px #3b82f6;
         }
         .choice-ico-mant {
             font-size: 24px;
@@ -85,14 +72,8 @@
             color: #1e293b;
             line-height: 1.3;
         }
-        .dark .choice-title-mant {
-            color: #f1f5f9;
-        }
         .choice-card-mant.sel .choice-title-mant {
             color: #1b396a;
-        }
-        .dark .choice-card-mant.sel .choice-title-mant {
-            color: #60a5fa;
         }
         .choice-desc-mant {
             font-size: 13px;
@@ -100,9 +81,6 @@
             display: block;
             margin-top: 3px;
             line-height: 1.4;
-        }
-        .dark .choice-desc-mant {
-            color: #94a3b8;
         }
     </style>
 

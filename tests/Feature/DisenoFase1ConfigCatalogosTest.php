@@ -42,7 +42,7 @@ class DisenoFase1ConfigCatalogosTest extends TestCase
         $this->assertStringContainsString('--sigem-cat-border:', $css);
         $this->assertStringContainsString('--sigem-cat-text:', $css);
         $this->assertStringContainsString('--sigem-cat-header:', $css);
-        $this->assertStringContainsString('--sigem-cat-bg-zebra:', $css);
+        $this->assertStringContainsString('--sigem-cat-ring:', $css);
 
         // Las 9 paletas solicitadas + usuarios compiladas
         foreach ([

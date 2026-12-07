@@ -21,20 +21,6 @@
     </noscript>
     <link rel="preload" as="image" href="{{ asset('images/fondo.webp') }}" type="image/webp" fetchpriority="high">
     <link rel="preload" as="image" href="{{ asset('images/tecnm-logo.webp') }}" type="image/webp" fetchpriority="high">
-    <script>
-        (function() {
-            try {
-                var theme = localStorage.getItem('theme');
-                if (theme === 'dark') {
-                    document.documentElement.classList.add('dark');
-                } else if (theme === 'system' || !theme) {
-                    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                        document.documentElement.classList.add('dark');
-                    }
-                }
-            } catch (e) {}
-        })();
-    </script>
     <style>
         :root {
             --bg: #f0f4f8;
@@ -61,35 +47,6 @@
             --shadow-lg: 0 10px 30px rgba(0,0,0,0.1);
         }
 
-        /* Modo Oscuro */
-        .dark {
-            --bg: #0f172a;
-            --sidebar-bg: #020617;
-            --card-bg: #1e293b;
-            --accent-light: rgba(59, 130, 246, 0.2);
-            --success-light: rgba(16, 185, 129, 0.2);
-            --warning-light: rgba(245, 158, 11, 0.2);
-            --danger-light: rgba(239, 68, 68, 0.2);
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --border: #334155;
-            --border-light: #1e293b;
-            --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
-            --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
-            --shadow-lg: 0 10px 30px rgba(0,0,0,0.5);
-        }
-
-        .dark .hero .btn-secondary {
-            background: #1e293b;
-            color: #f8fafc;
-            border-color: #334155;
-        }
-
-        .dark .hero .btn-secondary:hover {
-            background: #334155;
-        }
-
         .header-logos img,
         .footer img {
             background: rgba(255, 255, 255, 0.92);
@@ -97,10 +54,6 @@
             border-radius: 8px;
             backdrop-filter: blur(4px);
             transition: all 0.2s ease;
-        }
-
-        .dark .header-logos img, .dark .footer img {
-            background: rgba(255, 255, 255, 0.95);
         }
 
         * {

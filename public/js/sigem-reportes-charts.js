@@ -192,7 +192,7 @@ if (!window.sigemChartComponent) {
 
                         const horizontal = chart.options?.indexAxis === 'y';
                         c.save();
-                        c.font = '600 11.5px Inter, system-ui, -apple-system, sans-serif';
+                        c.font = "600 11.5px 'DM Sans', system-ui, -apple-system, sans-serif";
                         c.textBaseline = 'middle';
 
                         meta.data.forEach((barEl, idx) => {

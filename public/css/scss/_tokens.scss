@@ -41,7 +41,6 @@ $bp-xl: 1280px;
   --sigem-cat-header: #ede9fe;
   --sigem-cat-border: #8b5cf6;
   --sigem-cat-text: #6d28d9;
-  --sigem-cat-bg-zebra: #faf9ff;
   --sigem-cat-ring: rgba(139, 92, 246, 0.18);
   --mod-cat: #c026d3;
   --mod-cat-l: #fae8ff;
@@ -67,7 +66,6 @@ body:has(.sigem-config-page.sigem-cat-departamentos) {
   --sigem-cat-border: #3b82f6;
   --sigem-cat-text: #1d4ed8;
   --sigem-cat-header: #dbeafe;
-  --sigem-cat-bg-zebra: #f8faff;
   --sigem-cat-ring: rgba(59, 130, 246, 0.18);
   --sc-bg-row: #f8faff;
   --sc-border-row: #dbeafe;
@@ -79,7 +77,6 @@ body:has(.sigem-config-page.sigem-cat-areas) {
   --sigem-cat-border: #22c55e;
   --sigem-cat-text: #15803d;
   --sigem-cat-header: #dcfce7;
-  --sigem-cat-bg-zebra: #f7fef9;
   --sigem-cat-ring: rgba(34, 197, 94, 0.18);
   --sc-bg-row: #f8fefb;
   --sc-border-row: #dcfce7;
@@ -91,7 +88,6 @@ body:has(.sigem-config-page.sigem-cat-materiales) {
   --sigem-cat-border: #f97316;
   --sigem-cat-text: #c2410c;
   --sigem-cat-header: #ffedd5;
-  --sigem-cat-bg-zebra: #fffaf5;
   --sigem-cat-ring: rgba(249, 115, 22, 0.18);
   --sc-bg-row: #fffcf8;
   --sc-border-row: #ffedd5;
@@ -103,7 +99,6 @@ body:has(.sigem-config-page.sigem-cat-tipos) {
   --sigem-cat-border: #8b5cf6;
   --sigem-cat-text: #6d28d9;
   --sigem-cat-header: #ede9fe;
-  --sigem-cat-bg-zebra: #faf9ff;
   --sigem-cat-ring: rgba(139, 92, 246, 0.18);
   --sc-bg-row: #fcfbff;
   --sc-border-row: #ede9fe;
@@ -115,7 +110,6 @@ body:has(.sigem-config-page.sigem-cat-marcas) {
   --sigem-cat-border: #ec4899;
   --sigem-cat-text: #be185d;
   --sigem-cat-header: #fce7f3;
-  --sigem-cat-bg-zebra: #fef7fb;
   --sigem-cat-ring: rgba(236, 72, 153, 0.18);
   --sc-bg-row: #fefcfd;
   --sc-border-row: #fce7f3;
@@ -127,7 +121,6 @@ body:has(.sigem-config-page.sigem-cat-proveedores) {
   --sigem-cat-border: #eab308;
   --sigem-cat-text: #a16207;
   --sigem-cat-header: #fef9c3;
-  --sigem-cat-bg-zebra: #fffef5;
   --sigem-cat-ring: rgba(234, 179, 8, 0.22);
   --sc-bg-row: #fffdf5;
   --sc-border-row: #fef9c3;
@@ -139,7 +132,6 @@ body:has(.sigem-config-page.sigem-cat-unidades) {
   --sigem-cat-border: #0ea5e9;
   --sigem-cat-text: #0369a1;
   --sigem-cat-header: #e0f2fe;
-  --sigem-cat-bg-zebra: #f7fcff;
   --sigem-cat-ring: rgba(14, 165, 233, 0.18);
   --sc-bg-row: #f8fcff;
   --sc-border-row: #e0f2fe;
@@ -151,7 +143,6 @@ body:has(.sigem-config-page.sigem-cat-salones) {
   --sigem-cat-border: #14b8a6;
   --sigem-cat-text: #0f766e;
   --sigem-cat-header: #ccfbf1;
-  --sigem-cat-bg-zebra: #f6fffe;
   --sigem-cat-ring: rgba(20, 184, 166, 0.18);
   --sc-bg-row: #f8fffe;
   --sc-border-row: #ccfbf1;
@@ -163,7 +154,6 @@ body:has(.sigem-config-page.sigem-cat-receptores) {
   --sigem-cat-border: #f43f5e;
   --sigem-cat-text: #be123c;
   --sigem-cat-header: #ffe4e6;
-  --sigem-cat-bg-zebra: #fff8f8;
   --sigem-cat-ring: rgba(244, 63, 94, 0.18);
   --sc-bg-row: #fff9fa;
   --sc-border-row: #ffe4e6;
@@ -175,7 +165,6 @@ body:has(.sigem-config-page.sigem-cat-usuarios) {
   --sigem-cat-border: #6366f1;
   --sigem-cat-text: #4338ca;
   --sigem-cat-header: #e0e7ff;
-  --sigem-cat-bg-zebra: #f5f7ff;
   --sigem-cat-ring: rgba(99, 102, 241, 0.18);
   --sc-bg-row: #f8f9ff;
   --sc-border-row: #e0e7ff;

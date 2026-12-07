@@ -55,27 +55,14 @@
             min-height: 70px;
             box-sizing: border-box;
         }
-        .dark .tipo-grid-btn {
-            background-color: #1e293b;
-            border-color: #334155;
-        }
         .tipo-grid-btn:hover {
             border-color: #93c5fd;
             background-color: #f8fafc;
-        }
-        .dark .tipo-grid-btn:hover {
-            border-color: #3b82f6;
-            background-color: #1e293b;
         }
         .tipo-grid-btn.on {
             border-color: #2563eb;
             background-color: #eff6ff;
             box-shadow: 0 0 0 1px #2563eb;
-        }
-        .dark .tipo-grid-btn.on {
-            border-color: #3b82f6;
-            background-color: rgba(59, 130, 246, 0.15);
-            box-shadow: 0 0 0 1px #3b82f6;
         }
         .tipo-grid-icon {
             font-size: 1.375rem;
@@ -92,14 +79,8 @@
             text-overflow: ellipsis;
             width: 100%;
         }
-        .dark .tipo-grid-name {
-            color: #f1f5f9;
-        }
         .tipo-grid-btn.on .tipo-grid-name {
             color: #1d4ed8;
-        }
-        .dark .tipo-grid-btn.on .tipo-grid-name {
-            color: #93c5fd;
         }
         .tipo-grid-sub {
             font-size: 0.6875rem;
@@ -110,14 +91,8 @@
             -webkit-box-orient: vertical;
             overflow: hidden;
         }
-        .dark .tipo-grid-sub {
-            color: #94a3b8;
-        }
         .tipo-grid-btn.on .tipo-grid-sub {
             color: #2563eb;
-        }
-        .dark .tipo-grid-btn.on .tipo-grid-sub {
-            color: #bfdbfe;
         }
     </style>
 

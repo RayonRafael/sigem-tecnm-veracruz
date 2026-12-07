@@ -18,6 +18,9 @@
     'crear y crear otro': 'Creando...',
     'exportar': 'Exportando...',
     'exportar csv': 'Exportando...',
+    '↓ exportar': 'Exportando...',
+    '↓ excel': 'Exportando...',
+    '↓ csv': 'Exportando...',
     '⬇ exportar': 'Exportando...',
     'eliminar': 'Eliminando...',
     'confirmar': 'Eliminando...'

@@ -53,6 +53,7 @@
 
         <button type="button"
                 wire:click="limpiarFiltrosBitacora"
+                wire:loading.attr="disabled"
                 class="sigem-rep-btn-sec"
                 title="Restablecer filtros">
             ✕ Quitar filtros

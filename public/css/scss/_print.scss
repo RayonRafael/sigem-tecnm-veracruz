@@ -1,0 +1,84 @@
+/* ==========================================================================
+   CSS-11: Estilos dedicados de impresión (@media print)
+   ========================================================================== */
+@media print {
+  /* Ocultar chrome de navegación, controles interactivos y barras de filtros */
+  .fi-sidebar,
+  aside.fi-sidebar,
+  .fi-topbar,
+  header.fi-topbar,
+  .sigem-sidebar-overlay,
+  .sigem-hamburger,
+  .sigem-skip-link,
+  .sigem-topbar-search,
+  .sigem-dash-toolbar,
+  .sigem-bitacora-filters,
+  .sigem-rep-acc-toolbar,
+  .sigem-config-nav-panel,
+  .sigem-tabs,
+  .fi-ta-header-toolbar,
+  .fi-ta-pagination,
+  .sigem-table-footer-pagination,
+  .fi-ta-actions-cell,
+  .fi-ta-actions-header-cell,
+  .sigem-col-actions,
+  .sigem-cell-actions,
+  .sigem-page-actions,
+  .sigem-btn-primary,
+  .sigem-rep-btn-primary,
+  .sigem-rep-btn-sec,
+  .fi-btn {
+    display: none !important;
+  }
+
+  /* Liberar alturas fijas y contenedores con scroll para paginación limpia */
+  html,
+  body,
+  .fi-body,
+  .fi-layout,
+  .fi-main-ctn,
+  .fi-main,
+  main.fi-main,
+  .fi-ta-content,
+  .sigem-table-scroll,
+  .sigem-rep-table-wrap {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    mask-image: none !important;
+  }
+
+  /* Presentación sobria de tarjetas y tablas en papel */
+  .fi-ta-ctn,
+  .sigem-table-container,
+  .sigem-rep-view,
+  .sigem-stat,
+  .sigem-quick {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+
+  table,
+  .fi-ta-table,
+  .sigem-table-modern,
+  .sigem-rep-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    border-collapse: collapse !important;
+    font-size: 10pt !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
