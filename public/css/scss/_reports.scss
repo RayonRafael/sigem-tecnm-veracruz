@@ -889,3 +889,54 @@ div:has(> .sigem-bitacora-filters) p {
   outline: 2px solid var(--sig-primary);
   outline-offset: 1px;
 }
+
+/* Tablas de reportes: layout libre sin restricciones de Filament (Consolidado desde _animations.scss — CSS-02) */
+.sigem-rep-table {
+  width: 100% !important;
+  min-width: 850px;
+  table-layout: auto !important;
+  border-collapse: collapse;
+
+  thead th {
+    white-space: normal !important;
+    max-width: none !important;
+    width: auto !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.25;
+    font-size: 11.5px !important;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--sig-muted) !important;
+    padding: 6px 10px !important;
+    background: var(--sig-bg, #f4f6f8) !important;
+  }
+
+  tbody {
+    td {
+      white-space: nowrap !important;
+      max-width: none !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      font-size: 13px !important;
+      font-weight: 500;
+      padding: 6px 10px !important;
+    }
+
+    tr {
+      background: var(--sig-surface, #ffffff) !important;
+
+      &:hover {
+        background: #f8fafc !important;
+      }
+    }
+  }
+
+  thead th:last-child,
+  tbody td:last-child {
+    min-width: auto !important;
+    max-width: none !important;
+    width: auto !important;
+  }
+}

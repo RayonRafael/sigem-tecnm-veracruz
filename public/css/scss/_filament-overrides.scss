@@ -457,34 +457,7 @@ header.fi-topbar {
   align-items: center !important;
 }
 
-/* 5. Tarjetas blancas sobre el gris */
-.sigem-quick,
-.sigem-stat,
-.fi-ta-ctn,
-.fi-section {
-  background-color: #ffffff !important;
-}
-
-/* ============================================
-   PASO 2: Densidad compacta (hero, cards, tabla)
-   ============================================ */
-
-/* 1. Hero más compacto */
-.sigem-hero,
-.hero {
-  padding: 14px 20px;
-  margin-bottom: 12px;
-}
-
-.sigem-hero {
-  h1 {
-    line-height: 1.25;
-  }
-
-  p {
-    margin-bottom: 0;
-  }
-}
+/* Tarjetas blancas (.sigem-quick/.sigem-stat/.fi-ta-ctn/.fi-section) y densidad .sigem-hero consolidadas en _badges-btns.scss y _theme-global.scss (CSS-02) */
 
 /* ============================================
    DISEÑO FASE 1b + FASE 2: Header rico en Slide-overs (--sm-* / --sigem-cat-*)

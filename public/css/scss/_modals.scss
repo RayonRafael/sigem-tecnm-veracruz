@@ -853,3 +853,96 @@ body {
     opacity: 0.9;
   }
 }
+
+/* ==========================================================================
+   Slide-over Infolists y Modales: Eliminación de doble recuadro y footer
+   (Consolidado desde _animations.scss — CSS-02)
+   ========================================================================== */
+.fi-modal-slide-over-window {
+  .fi-section,
+  section.fi-section {
+    border: none !important;
+    box-shadow: none !important;
+    --tw-ring-color: transparent !important;
+    --tw-ring-shadow: none !important;
+    --tw-ring-offset-shadow: none !important;
+    --tw-shadow: 0 0 #0000 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin-bottom: 0 !important;
+
+    .fi-section-header {
+      border-bottom: 1px solid var(--sig-border, #e2e8f0) !important;
+      padding: 0 0 10px 0 !important;
+      margin-bottom: 14px !important;
+      background: transparent !important;
+    }
+
+    .fi-section-content {
+      padding: 0 !important;
+    }
+  }
+
+  .fi-modal-footer-actions button:is(.fi-btn-color-info, .fi-color-info) {
+    order: -2 !important;
+    margin-left: 0 !important;
+    margin-right: 8px !important;
+  }
+
+  .fi-modal-footer-actions:not(:has(button[type="submit"], button.fi-btn-color-primary)) button:is(.fi-btn-color-gray, [x-on\:click*="close"]),
+  .fi-modal-footer-actions:has(> button:only-of-type) button,
+  .fi-modal-footer-actions:has(> :only-child) button,
+  &:has(.fi-fo-component-ctn) .fi-modal-footer-actions:has(> button:only-of-type) button,
+  &:has(.fi-fo-component-ctn) .fi-modal-footer-actions:has(> :only-child) button {
+    order: 2 !important;
+    margin-left: auto !important;
+    margin-right: 0 !important;
+  }
+
+  .fi-fo-component-ctn,
+  .fi-fo-wizard,
+  .fi-fo-wizard.fi-contained,
+  .fi-in-tabs,
+  .fi-in-tabs.fi-contained,
+  .fi-in-tabs-tab {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    --tw-ring-color: transparent !important;
+    --tw-ring-shadow: none !important;
+    --tw-ring-offset-shadow: none !important;
+    --tw-shadow: 0 0 #0000 !important;
+    background: transparent !important;
+  }
+
+  .fi-in-tabs-tab,
+  .fi-fo-wizard-step {
+    padding: 16px 0 0 0 !important;
+    scroll-margin-top: 160px !important;
+  }
+
+  scroll-padding-top: 160px !important;
+
+  .fi-modal-content {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 16px 20px !important;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    max-height: none !important;
+  }
+
+  .fi-modal-footer {
+    padding: 16px 20px 20px !important;
+    border-top: 1px solid var(--sig-border, #e2e8f0) !important;
+    background: var(--sig-surface, #ffffff) !important;
+    box-shadow: none !important;
+    margin-top: auto !important;
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 10 !important;
+    display: flex !important;
+    width: 100% !important;
+  }
+}

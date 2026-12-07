@@ -30,7 +30,6 @@ body:has(.sigem-professional) .fi-header {
 body,
 .fi-body,
 html {
-  background-color: var(--sig-bg) !important;
   background: var(--sig-bg) !important;
   background-image: none !important;
 }
@@ -64,7 +63,6 @@ html {
   .fi-ta-ctn,
   .fi-ta-content,
   .fi-ta-table tbody tr {
-    background-color: var(--sig-surface, #ffffff) !important;
     background: var(--sig-surface, #ffffff) !important;
     border-color: var(--sig-border, #e2e8f0) !important;
   }

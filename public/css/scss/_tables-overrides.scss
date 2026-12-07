@@ -504,20 +504,7 @@
   }
 }
 
-/* Contenedor Filament moderno en módulos */
-:is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-rentas, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-ta-ctn {
-  background: #ffffff !important;
-  border-radius: 12px !important;
-  border: 1px solid #f1f5f9 !important;
-  border-bottom: 2px solid var(--sm-border, #8b5cf6) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
-  overflow: hidden !important;
-
-  .fi-ta-content {
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-  }
-}
+/* Contenedor Filament moderno (.fi-ta-ctn) consolidado en _theme-global.scss (CSS-02) */
 
 /* Estilos de tabla moderna: explícita (.sigem-table-modern) y en los 7 módulos */
 .sigem-table-modern,
@@ -662,57 +649,21 @@
   }
 }
 
-/* FIX 3: Filtros y barra de búsqueda limpios y sutiles */
+/* Filtros y barra de búsqueda: métricas base (tonalidad del módulo consolidada en _theme-global.scss) */
 .sigem-table-modern .sigem-table-filtros input,
 .sigem-table-modern .sigem-table-filtros select,
 :is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-table-individual-search-cell input,
 :is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-bitacora, .sigem-mod-usuarios, .fi-resource-users) .fi-table-individual-search-cell select,
 .sigem-mod-bitacora .sigem-bitacora-filters input,
 .sigem-mod-bitacora .sigem-bitacora-filters select {
-  border: 1px solid #e5e7eb !important;
-  background: #fafbfc !important;
-  border-radius: 8px !important;
   padding: 7px 12px !important;
   font-size: 12.5px !important;
-  color: #374151 !important;
-  box-shadow: none !important;
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
-
-  &::placeholder {
-    color: #64748b !important;
-  }
-
-  &:focus {
-    border-color: var(--sm-border, #8b5cf6) !important;
-    background: #ffffff !important;
-    outline: none !important;
-    box-shadow: 0 0 0 2px var(--sm-ring, rgba(139, 92, 246, 0.1)) !important;
-  }
 }
 
 .sigem-table-search,
 :is(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, .sigem-mod-solicitudes, .fi-resource-solicituds, .sigem-mod-mantenimiento, .fi-resource-mantenimientos, .sigem-mod-usuarios, .fi-resource-users) .fi-ta-search-field .fi-input-wrp {
-  border: 1px solid #e5e7eb !important;
-  background: #fafbfc !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
-
   input {
-    background: transparent !important;
     font-size: 13px !important;
-    color: #374151 !important;
-
-    &::placeholder {
-      color: #64748b !important;
-    }
-  }
-
-  &:focus,
-  &:focus-within {
-    border-color: var(--sm-border, #8b5cf6) !important;
-    background: #ffffff !important;
-    box-shadow: 0 0 0 2px var(--sm-ring, rgba(139, 92, 246, 0.1)) !important;
   }
 }
 
@@ -804,5 +755,128 @@
   &[title*="Eliminar"]::before,
   &.sigem-action-delete::before {
     content: "🗑️";
+  }
+}
+
+/* ==========================================================================
+   Búsqueda individual, filas de filtro y limpieza de tablas Filament
+   (Consolidado desde _animations.scss — CSS-02)
+   ========================================================================== */
+:is(.fi-table-individual-search-cell, [class*="fi-table-individual-search-cell"]) {
+  padding: 4px 8px !important;
+  background: var(--sig-bg, #f4f6f8) !important;
+  border-bottom: 1px solid var(--sig-border, #e2e8f0) !important;
+
+  input {
+    font-size: 12.5px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--sig-border, #e2e8f0) !important;
+    background: var(--sig-surface, #ffffff) !important;
+
+    &:focus {
+      border-color: var(--sig-primary, #1b65d4) !important;
+      box-shadow: 0 0 0 2px rgba(27, 101, 212, 0.15) !important;
+      outline: none !important;
+    }
+
+    &::placeholder {
+      color: var(--sig-muted, #64748b) !important;
+      font-size: 11.5px !important;
+    }
+  }
+}
+
+:is(.fi-table-individual-search-cell, [class*="fi-table-individual-search-cell"]) select,
+.fi-table-individual-search-select {
+  width: 100% !important;
+  font-size: 12.5px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 4px 28px 4px 10px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--sig-border, #e2e8f0) !important;
+  background: var(--sig-surface, #ffffff) !important;
+  appearance: auto !important;
+  cursor: pointer !important;
+  color: var(--sig-text, #0f172a) !important;
+
+  &:focus {
+    border-color: var(--sig-primary, #1b65d4) !important;
+    box-shadow: 0 0 0 2px rgba(27, 101, 212, 0.15) !important;
+    outline: none !important;
+  }
+}
+
+/* Fondo gris uniforme para contenedores y encabezados de tabla */
+.fi-ta-ctn,
+.fi-ta-header-ctn,
+.fi-ta-header,
+.fi-ta-header-toolbar,
+.fi-ta-content,
+.fi-table-individual-search-cell,
+.fi-table-individual-search-cell:empty,
+[class*="fi-table-individual-search-cell"],
+.fi-ta-table thead,
+.fi-ta-table thead tr,
+.fi-ta-table thead th,
+.fi-ta-table thead th:last-child,
+.fi-ta-table thead th:last-child *,
+.fi-ta-table thead tr td,
+.fi-ta-table:not(.sigem-cat-table) thead th.fi-ta-selection-cell,
+.fi-ta-table:not(.sigem-cat-table) thead td.fi-ta-selection-cell,
+.fi-ta-table:not(.sigem-cat-table) thead th.fi-ta-actions-header-cell,
+.fi-ta-table:not(.sigem-cat-table) thead th > div,
+.fi-ta-table:not(.sigem-cat-table) thead th.fi-ta-selection-cell > div {
+  background: var(--sig-bg, #f4f6f8) !important;
+}
+
+.fi-ta-header-ctn {
+  border-bottom: 1px solid var(--sig-border, #e2e8f0) !important;
+}
+
+.fi-ta-table tbody tr {
+  background: #ffffff !important;
+
+  &:hover {
+    background: #f8fafc !important;
+  }
+}
+
+/* Ocultar toggle nativo de columnas */
+.fi-ta-col-toggle,
+.fi-ta-header-toolbar button[class*="column-toggle"],
+.fi-ta-header-toolbar .fi-ta-col-toggle,
+.fi-ta-header-toolbar button:has(svg[class*="view-columns"]),
+.fi-ta-header-toolbar button:has(svg[data-slot="icon"][class*="columns"]) {
+  display: none !important;
+}
+
+.sigem-search-emoji {
+  font-size: 15px;
+  line-height: 1;
+  background: transparent;
+}
+
+/* Fila real de filtros en TBODY de Filament */
+.fi-ta-table tbody tr.fi-ta-row {
+  &:has(.fi-ta-search-field) {
+    &,
+    &:hover,
+    > td {
+      background: var(--sig-bg, #f4f6f8) !important;
+    }
+
+    > td:last-child:empty {
+      text-align: center !important;
+      vertical-align: middle !important;
+      min-width: 52px !important;
+    }
+  }
+
+  &:not(:has(.fi-ta-search-field)) > td {
+    background: transparent !important;
   }
 }
