@@ -2,7 +2,7 @@ FROM php:8.4-apache
 
 RUN apt-get update && apt-get install -y \
     git unzip libzip-dev libsqlite3-dev libicu-dev libpng-dev \
-    && docker-php-ext-install pdo_sqlite pdo_mysql zip intl gd \
+    && docker-php-ext-install pdo_sqlite pdo_mysql zip intl gd opcache \
     && a2enmod rewrite headers expires deflate \
     && rm -rf /var/lib/apt/lists/*
 
@@ -12,6 +12,8 @@ RUN echo "zlib.output_compression = On" > /usr/local/etc/php/conf.d/compression.
     && echo "memory_limit = 512M" >> /usr/local/etc/php/conf.d/compression.ini
 
 RUN echo "expose_php = Off" >> /usr/local/etc/php/conf.d/security.ini
+
+COPY docker/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
 
 # Configurar DocumentRoot de Apache a la carpeta public de Laravel
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
@@ -28,8 +30,6 @@ COPY . .
 # NUNCA hardcodear la APP_KEY en este archivo
 ENV APP_ENV=production \
     APP_DEBUG=false \
-    DB_CONNECTION=sqlite \
-    DB_DATABASE=database/database.sqlite \
     SESSION_SECURE_COOKIE=true \
     SESSION_ENCRYPT=true \
     SESSION_LIFETIME=30

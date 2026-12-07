@@ -3,6 +3,7 @@ services:
     name: sigem-tecnm-veracruz
     runtime: docker
     plan: free
+    healthCheckPath: /up
 
     envVars:
       - key: APP_ENV
@@ -16,19 +17,30 @@ services:
       - key: SESSION_LIFETIME
         value: "30"
       - key: APP_KEY
-        generateValue: true
+        sync: false
       - key: APP_URL
         value: https://sigem-tecnm-veracruz.onrender.com
+      - key: APP_TIMEZONE
+        value: America/Mexico_City
       - key: DB_CONNECTION
-        value: sqlite
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
       - key: DB_DATABASE
-        value: database/database.sqlite
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MYSQL_ATTR_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
       - key: SESSION_DRIVER
-        value: file
+        value: database
       - key: CACHE_STORE
-        value: file
+        value: database
       - key: LOG_CHANNEL
         value: stderr
       - key: APP_LOCALE
         value: es
-

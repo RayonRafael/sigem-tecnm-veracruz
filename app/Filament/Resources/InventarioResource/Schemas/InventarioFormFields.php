@@ -295,7 +295,7 @@ trait InventarioFormFields
                     }
                 }
 
-                if (! $exact && filled($clean)) {
+                if (! $exact && filled($clean) && auth()->user()?->can('create', MarcaMaterial::class)) {
                     $matches['__NEW__:' . $clean] = "＋ Agregar «{$clean}» como nueva opción";
                 }
 
@@ -317,14 +317,24 @@ trait InventarioFormFields
                     if (str_starts_with($clean, '__NEW__:')) {
                         $clean = trim(substr($clean, 8));
                     }
+                    $puedeCrear = (bool) auth()->user()?->can('create', MarcaMaterial::class);
                     $existente = SigemUniqueValidator::buscarPorValorNormalizado(MarcaMaterial::class, 'nombre', $clean);
                     if ($existente instanceof MarcaMaterial) {
                         if ($existente->trashed()) {
+                            if (! $puedeCrear) {
+                                $set($fieldName, null);
+
+                                return;
+                            }
                             $existente->restore();
                         }
                         $clean = $existente->nombre;
-                    } else {
+                    } elseif ($puedeCrear) {
                         MarcaMaterial::create(['nombre' => $clean]);
+                    } else {
+                        $set($fieldName, null);
+
+                        return;
                     }
                     if ($clean !== $state) {
                         $set($fieldName, $clean);
@@ -344,6 +354,8 @@ trait InventarioFormFields
                 SubformSlideOverHelper::catalogTip('La marca estará disponible inmediatamente en el catálogo.'),
             ])
             ->createOptionUsing(function (array $data) {
+                abort_unless(auth()->user()?->can('create', MarcaMaterial::class), 403);
+
                 $clean = trim($data['nombre']);
                 $existente = SigemUniqueValidator::buscarPorValorNormalizado(MarcaMaterial::class, 'nombre', $clean);
                 if ($existente instanceof MarcaMaterial) {
@@ -363,7 +375,7 @@ trait InventarioFormFields
                     '✏️ Agregar marca como nueva opción',
                     '+ Agregar',
                     'Marca creada correctamente'
-                );
+                )->visible(fn (): bool => (bool) auth()->user()?->can('create', MarcaMaterial::class));
             })
             ->prefixIcon('heroicon-m-tag');
 

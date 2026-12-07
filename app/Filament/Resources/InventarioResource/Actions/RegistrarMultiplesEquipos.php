@@ -101,21 +101,32 @@ class RegistrarMultiplesEquipos
 
             $fechaAprobacion = $aprobado ? now() : null;
 
-            $limpiarMarca = function (?string $m): ?string {
-                if (! filled($m)) return null;
+            $puedeCrearMarca = ! auth()->check() || (bool) auth()->user()?->can('create', MarcaMaterial::class);
+
+            $limpiarMarca = function (?string $m) use ($puedeCrearMarca): ?string {
+                if (! filled($m)) {
+                    return null;
+                }
                 $clean = trim($m);
                 if (str_starts_with($clean, '__NEW__:')) {
+                    if (! $puedeCrearMarca) {
+                        return null;
+                    }
                     $clean = trim(substr($clean, 8));
                 }
                 $marcaObj = SigemUniqueValidator::buscarPorValorNormalizado(MarcaMaterial::class, 'nombre', $clean);
                 if ($marcaObj instanceof MarcaMaterial) {
                     if ($marcaObj->trashed()) {
+                        if (! $puedeCrearMarca) {
+                            return null;
+                        }
                         $marcaObj->restore();
                     }
                     $clean = $marcaObj->nombre;
-                } else {
+                } elseif ($puedeCrearMarca) {
                     MarcaMaterial::create(['nombre' => $clean]);
                 }
+
                 return $clean;
             };
 

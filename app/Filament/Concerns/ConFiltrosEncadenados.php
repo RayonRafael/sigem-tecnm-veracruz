@@ -6,6 +6,8 @@ use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\Inventario;
 use App\Models\Salon;
+use App\Support\SigemReportExporter;
+use Illuminate\Support\Facades\Cache;
 
 trait ConFiltrosEncadenados
 {
@@ -46,64 +48,69 @@ trait ConFiltrosEncadenados
         $deptoRaw = trim((string) ($this->tableColumnSearches['departamento'] ?? ''));
         $areaRaw = trim((string) ($this->tableColumnSearches['area'] ?? ''));
 
-        $areaId = null;
-        if ($areaRaw !== '' && strtoupper($areaRaw) !== 'TODAS') {
-            $area = is_numeric($areaRaw)
-                ? Area::find((int) $areaRaw)
-                : Area::where('nombre', $areaRaw)
-                    ->when($deptoRaw !== '' && strtoupper($deptoRaw) !== 'TODOS', function ($q) use ($deptoRaw) {
-                        $depto = is_numeric($deptoRaw)
-                            ? Departamento::find((int) $deptoRaw)
-                            : Departamento::where('nombre', $deptoRaw)->first();
-                        if ($depto) {
-                            $q->where('id_departamento', $depto->id_departamento);
-                        }
-                    })
-                    ->first();
-            $areaId = $area?->id_area;
-        }
+        $ver = SigemReportExporter::cacheVersion();
+        $cacheKey = "sigem_dash_aulas_v{$ver}_" . md5($deptoRaw . '|' . $areaRaw);
 
-        $deptoId = null;
-        if (! $areaId && $deptoRaw !== '' && strtoupper($deptoRaw) !== 'TODOS') {
-            $depto = is_numeric($deptoRaw)
-                ? Departamento::find((int) $deptoRaw)
-                : Departamento::where('nombre', $deptoRaw)->first();
-            $deptoId = $depto?->id_departamento;
-        }
+        return Cache::remember($cacheKey, 300, function () use ($deptoRaw, $areaRaw): array {
+            $areaId = null;
+            if ($areaRaw !== '' && strtoupper($areaRaw) !== 'TODAS') {
+                $area = is_numeric($areaRaw)
+                    ? Area::find((int) $areaRaw)
+                    : Area::where('nombre', $areaRaw)
+                        ->when($deptoRaw !== '' && strtoupper($deptoRaw) !== 'TODOS', function ($q) use ($deptoRaw) {
+                            $depto = is_numeric($deptoRaw)
+                                ? Departamento::find((int) $deptoRaw)
+                                : Departamento::where('nombre', $deptoRaw)->first();
+                            if ($depto) {
+                                $q->where('id_departamento', $depto->id_departamento);
+                            }
+                        })
+                        ->first();
+                $areaId = $area?->id_area;
+            }
 
-        $aulasInv = Inventario::query()
-            ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
-            ->when(! $areaId && $deptoId, function ($q) use ($deptoId) {
-                $q->where(function ($sub) use ($deptoId) {
-                    $sub->where('departamento_id', $deptoId)
-                        ->orWhereHas('area', fn ($aq) => $aq->where('id_departamento', $deptoId));
-                });
-            })
-            ->whereNotNull('aula')
-            ->where('aula', '!=', '')
-            ->distinct()
-            ->pluck('aula');
+            $deptoId = null;
+            if (! $areaId && $deptoRaw !== '' && strtoupper($deptoRaw) !== 'TODOS') {
+                $depto = is_numeric($deptoRaw)
+                    ? Departamento::find((int) $deptoRaw)
+                    : Departamento::where('nombre', $deptoRaw)->first();
+                $deptoId = $depto?->id_departamento;
+            }
 
-        $aulasSalon = Salon::query()
-            ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
-            ->when(! $areaId && $deptoId, fn ($q) => $q->whereHas('area', fn ($aq) => $aq->where('id_departamento', $deptoId)))
-            ->whereNotNull('nombre')
-            ->where('nombre', '!=', '')
-            ->distinct()
-            ->pluck('nombre');
+            $aulasInv = Inventario::query()
+                ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
+                ->when(! $areaId && $deptoId, function ($q) use ($deptoId) {
+                    $q->where(function ($sub) use ($deptoId) {
+                        $sub->where('departamento_id', $deptoId)
+                            ->orWhereHas('area', fn ($aq) => $aq->where('id_departamento', $deptoId));
+                    });
+                })
+                ->whereNotNull('aula')
+                ->where('aula', '!=', '')
+                ->distinct()
+                ->pluck('aula');
 
-        $aulas = $aulasInv->merge($aulasSalon)
-            ->map(fn ($a) => trim((string) $a))
-            ->filter()
-            ->unique()
-            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
-            ->values();
+            $aulasSalon = Salon::query()
+                ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
+                ->when(! $areaId && $deptoId, fn ($q) => $q->whereHas('area', fn ($aq) => $aq->where('id_departamento', $deptoId)))
+                ->whereNotNull('nombre')
+                ->where('nombre', '!=', '')
+                ->distinct()
+                ->pluck('nombre');
 
-        $opciones = ['' => 'Todas'];
-        foreach ($aulas as $aula) {
-            $opciones[$aula] = $aula;
-        }
+            $aulas = $aulasInv->merge($aulasSalon)
+                ->map(fn ($a) => trim((string) $a))
+                ->filter()
+                ->unique()
+                ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+                ->values();
 
-        return $opciones;
+            $opciones = ['' => 'Todas'];
+            foreach ($aulas as $aula) {
+                $opciones[$aula] = $aula;
+            }
+
+            return $opciones;
+        });
     }
 }

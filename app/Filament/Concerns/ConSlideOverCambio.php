@@ -143,6 +143,9 @@ trait ConSlideOverCambio
      */
     public function ejecutarCambioSlideOver(): void
     {
+        $user = auth()->user();
+        abort_unless($user && $user->activo, 403);
+
         $data = [
             'nuevo_estado' => $this->cambioNuevoEstado ?: null,
             'nuevo_departamento_id' => $this->cambioDepartamentoId ?: null,
@@ -169,6 +172,9 @@ trait ConSlideOverCambio
      */
     public function ejecutarBajaSlideOver(): void
     {
+        $user = auth()->user();
+        abort_unless($user && $user->activo, 403);
+
         if (empty($this->bajaMotivo)) {
             Notification::make()->title('Debe seleccionar un motivo de baja')->danger()->send();
 

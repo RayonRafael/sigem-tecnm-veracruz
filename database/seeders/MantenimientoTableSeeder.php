@@ -31,7 +31,7 @@ class MantenimientoTableSeeder extends Seeder
                 'tipo_mantenimiento' => 'Correctivo',
                 'descripcion_falla' => 'Se rompio',
                 'descripcion_trabajo' => null,
-                'fecha_solicitud' => '2026-08-14 00:00:00',
+                'fecha_solicitud' => '2026-08-14',
                 'fecha_inicio' => null,
                 'fecha_fin' => null,
                 'estado' => 'Pendiente Revision Admin',

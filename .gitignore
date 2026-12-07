@@ -32,7 +32,7 @@ Thumbs.db
 /public/js/filament/
 /public/css/filament/
 database/*.sqlite
-!database/database.sqlite
+database/*.sqlite-journal
 /scratch
 /screenshots/
 .vite/

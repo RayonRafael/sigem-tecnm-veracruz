@@ -258,6 +258,9 @@ trait ConAccionesMasivas
      */
     public function procesarCambioMasivo(array $data): void
     {
+        $user = auth()->user();
+        abort_unless($user && $user->activo, 403);
+
         if (empty($this->selectedRows)) {
             Notification::make()->title('No hay equipos seleccionados')->warning()->send();
 
@@ -303,8 +306,17 @@ trait ConAccionesMasivas
      */
     public function procesarBajaMasiva(array $data): void
     {
+        $user = auth()->user();
+        abort_unless($user && $user->activo, 403);
+
         if (empty($this->selectedRows)) {
             Notification::make()->title('No hay equipos seleccionados')->warning()->send();
+
+            return;
+        }
+
+        if (empty(trim((string) ($data['motivo_baja'] ?? '')))) {
+            Notification::make()->title('Debe seleccionar un motivo de baja')->danger()->send();
 
             return;
         }

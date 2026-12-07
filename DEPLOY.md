@@ -56,14 +56,14 @@ La base de datos SQLite incluye los usuarios precargados para explorar todas las
 ### Panel de Administración (Admin)
 - **URL**: `/admin` o `/admin/login`
 - **Usuario**: `admin@tecnm.edu.mx`
-- **Contraseña**: `admin123`
+- **Contraseña**: `[CAMBIAR EN PRODUCCIÓN — GENERAR CONTRASEÑA SEGURA]`
 - **Rol**: `Administrador`
 - **Acceso**: Control total de Inventario, Solicitudes, Mantenimientos, Catálogos (Departamentos, Áreas, Proveedores, Receptores, Materiales, etc.), Reportes, Usuarios y Configuración.
 
 ### Panel de Servicio Social
 - **URL**: `/servicio-social` o `/servicio-social/login`
 - **Usuario**: `servicio@tecnm.edu.mx`
-- **Contraseña**: `servicio123`
+- **Contraseña**: `[CAMBIAR EN PRODUCCIÓN — GENERAR CONTRASEÑA SEGURA]`
 - **Rol**: `Servicio Social`
 - **Acceso**: Consulta y registro de Inventario, Solicitudes, Mantenimientos, Materiales y Reportes con permisos restringidos acordes al rol.
 

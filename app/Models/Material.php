@@ -139,7 +139,33 @@ class Material extends Model
 
     public function scopeStockBajo($query)
     {
-        // Se usa el SQL derivado: la columna stock_actual ya no es fuente de verdad.
-        return $query->whereRaw(self::stockDerivadoSql().' < material.stock_minimo');
+        // LEFT JOIN agregado por id_producto (elimina subqueries correlacionadas O(N) por fila).
+        $invSub = DB::table('inventario')
+            ->selectRaw('id_producto AS inv_producto_id, COUNT(*) AS inv_disponible')
+            ->where('estado', 'Disponible')
+            ->where('estado_registro', 'Aprobado')
+            ->whereNull('deleted_at')
+            ->groupBy('id_producto');
+
+        $solSub = DB::table('detalle_solicitud as d')
+            ->join('solicitud as s', 's.id_solicitud', '=', 'd.id_solicitud')
+            ->leftJoin('inventario as di', 'di.id_inventario', '=', 'd.id_inventario')
+            ->selectRaw('d.id_producto AS sol_producto_id, COALESCE(SUM(d.cantidad), 0) AS sol_comprometido')
+            ->where('s.estado', 'Autorizado')
+            ->where('s.tipo_movimiento', 'Asignacion Permanente')
+            ->where(function ($q) {
+                $q->whereNull('d.id_inventario')
+                    ->orWhere(function ($q2) {
+                        $q2->where('di.estado', 'Disponible')
+                            ->where('di.estado_registro', 'Aprobado')
+                            ->whereNull('di.deleted_at');
+                    });
+            })
+            ->groupBy('d.id_producto');
+
+        return $query
+            ->leftJoinSub($invSub, 'sigem_inv_stock', 'sigem_inv_stock.inv_producto_id', '=', 'material.id_producto')
+            ->leftJoinSub($solSub, 'sigem_sol_stock', 'sigem_sol_stock.sol_producto_id', '=', 'material.id_producto')
+            ->whereRaw('(COALESCE(sigem_inv_stock.inv_disponible, 0) - COALESCE(sigem_sol_stock.sol_comprometido, 0)) < material.stock_minimo');
     }
 }

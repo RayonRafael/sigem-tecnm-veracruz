@@ -60,6 +60,8 @@ class SolicitudFormSchema
                                         SubformSlideOverHelper::catalogTip('El material estará disponible inmediatamente en el catálogo.'),
                                     ])
                                     ->createOptionUsing(function (array $data): int {
+                                        abort_unless(auth()->user()?->can('create', Material::class), 403);
+
                                         $tipoModel = TipoMaterial::withTrashed()->first()
                                             ?? TipoMaterial::create(['nombre' => 'Equipo de Cómputo']);
                                         if ($tipoModel->trashed()) {
@@ -95,7 +97,7 @@ class SolicitudFormSchema
                                             '✏️ Agregar material como nueva opción',
                                             '+ Agregar',
                                             'Material creado correctamente'
-                                        );
+                                        )->visible(fn (): bool => (bool) auth()->user()?->can('create', Material::class));
                                     }),
                             ]),
 

@@ -175,9 +175,32 @@ class InventarioCambioService
     {
         $userId ??= self::resolverUsuarioId();
 
-        $nuevoEstado = ! empty($data['nuevo_estado']) ? $data['nuevo_estado'] : null;
+        $nuevoEstado = ! empty($data['nuevo_estado']) ? trim((string) $data['nuevo_estado']) : null;
         if ($nuevoEstado === 'Daño') {
             $nuevoEstado = EstadoInventario::Danado->value;
+        }
+
+        $estadosPermitidos = array_merge(
+            array_keys(EstadoInventario::options()),
+            ['Cambio de propiedad']
+        );
+        if ($nuevoEstado !== null && ! in_array($nuevoEstado, $estadosPermitidos, true)) {
+            throw new \Illuminate\Auth\Access\AuthorizationException('Estado no permitido en cambio masivo.');
+        }
+
+        if (! $esAdmin) {
+            if ($nuevoEstado === null && (! empty($data['nueva_area_id']) || ! empty($data['nuevo_departamento_id']))) {
+                $nuevoEstado = EstadoInventario::CambioDeArea->value;
+            }
+
+            $estadosPermitidosSS = [
+                EstadoInventario::CambioDeArea->value,
+                EstadoInventario::SolicitudDeBaja->value,
+                EstadoInventario::DadoDeBaja->value,
+            ];
+            if ($nuevoEstado === null || ! in_array($nuevoEstado, $estadosPermitidosSS, true)) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('No autorizado para aplicar este cambio masivo.');
+            }
         }
 
         $nuevoDeptoId = ! empty($data['nuevo_departamento_id']) ? $data['nuevo_departamento_id'] : null;
@@ -493,7 +516,10 @@ class InventarioCambioService
     public static function aplicarBajaMasiva(array $selectedIds, array $data, bool $esAdmin, ?int $userId = null): array
     {
         $userId ??= self::resolverUsuarioId();
-        $motivo = $data['motivo_baja'];
+        $motivo = trim((string) ($data['motivo_baja'] ?? ''));
+        if ($motivo === '') {
+            throw new \InvalidArgumentException('El motivo de baja es obligatorio.');
+        }
         $obs = ! empty($data['observaciones_baja']) ? $data['observaciones_baja'] : 'Baja masiva';
         $datosAdicionales = ConModalesBajaCambio::extraerDatosAdicionalesBaja($data);
         $aplicados = 0;
