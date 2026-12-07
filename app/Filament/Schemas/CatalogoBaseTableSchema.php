@@ -9,6 +9,29 @@ use Filament\Tables\Table;
 
 class CatalogoBaseTableSchema
 {
+    public static function columnaNumeracion(): Tables\Columns\TextColumn
+    {
+        return Tables\Columns\TextColumn::make('sigem_row_num')
+            ->label('#')
+            ->state(static function (?\stdClass $rowLoop = null, mixed $livewire = null): string {
+                $iteration = (int) ($rowLoop->iteration ?? 1);
+                $page = is_object($livewire) && method_exists($livewire, 'getTablePage')
+                    ? max(1, (int) $livewire->getTablePage())
+                    : 1;
+                $perPage = is_object($livewire) && method_exists($livewire, 'getTableRecordsPerPage')
+                    ? $livewire->getTableRecordsPerPage()
+                    : null;
+                $offset = is_numeric($perPage) ? ($page - 1) * (int) $perPage : 0;
+
+                return '<span class="sigem-td-folio">#' . ($offset + $iteration) . '</span>';
+            })
+            ->html()
+            ->alignCenter()
+            ->grow(false)
+            ->extraHeaderAttributes(['class' => 'sigem-col-id', 'style' => 'width: 52px; min-width: 50px; text-align: center;'])
+            ->extraCellAttributes(['class' => 'sigem-col-id sigem-cell-id', 'style' => 'width: 52px; min-width: 50px; text-align: center; white-space: nowrap;']);
+    }
+
     public static function columnaTexto(
         string $name,
         string $label,
@@ -164,7 +187,7 @@ class CatalogoBaseTableSchema
         bool $soloLectura = false,
     ): Table {
         $table = $table
-            ->columns($columns)
+            ->columns(array_merge([static::columnaNumeracion()], $columns))
             ->defaultSort($defaultSort, 'asc');
 
         if ($striped) {

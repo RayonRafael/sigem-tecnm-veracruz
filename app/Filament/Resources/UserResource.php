@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\RoleEnum;
 use App\Filament\Resources\UserResource\Pages;
+use App\Filament\Schemas\CatalogoBaseTableSchema;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -143,6 +144,7 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
+                CatalogoBaseTableSchema::columnaNumeracion(),
                 Tables\Columns\TextColumn::make('name')->wrap(false)->grow(false)->label('Nombre')
                     ->tooltip(fn (?string $state): ?string => $state)
                     ->extraCellAttributes(['class' => 'sigem-cell-primary sigem-cell-truncate'])

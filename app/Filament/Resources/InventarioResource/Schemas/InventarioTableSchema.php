@@ -5,6 +5,7 @@ namespace App\Filament\Resources\InventarioResource\Schemas;
 use App\Filament\Resources\InventarioResource;
 use App\Filament\Resources\InventarioResource\Actions\EditarEquipoAction;
 use App\Filament\Resources\InventarioResource\Actions\VerDetalleAction;
+use App\Filament\Schemas\CatalogoBaseTableSchema;
 use App\Models\Inventario;
 use App\Support\SigemBajaFormatHelper;
 use App\Support\SigemPagination;
@@ -21,6 +22,8 @@ class InventarioTableSchema
     public static function getColumns(): array
     {
         return [
+            CatalogoBaseTableSchema::columnaNumeracion(),
+
             Tables\Columns\TextColumn::make('departamento.nombre')
                 ->label('Departamento')
                 ->extraHeaderAttributes(['style' => 'min-width: 180px;'])

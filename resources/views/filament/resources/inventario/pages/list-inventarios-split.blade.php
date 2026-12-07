@@ -81,6 +81,7 @@
                                 <table class="fi-ta-table" style="width: 100%;">
                                     <thead>
                                         <tr>
+                                            <th class="sigem-col-id" style="width: 52px; text-align: center;">#</th>
                                             <th style="width: 120px;">CÓDIGO</th>
                                             <th>EQUIPO</th>
                                             <th style="width: 125px;">CATEGORÍA</th>
@@ -93,6 +94,7 @@
                                     <tbody>
                                         @for($i = 0; $i < 5; $i++)
                                             <tr class="sigem-skeleton-tr">
+                                                <td class="sigem-col-id" style="text-align: center;"><span class="sigem-skeleton sigem-skeleton-cell" style="width: 28px;"></span></td>
                                                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 75px;"></span></td>
                                                 <td>
                                                     <div style="display: flex; flex-direction: column; gap: 4px;">

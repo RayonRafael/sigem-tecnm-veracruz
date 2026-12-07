@@ -75,6 +75,7 @@
                 <table class="fi-ta-table sigem-table-modern">
                     <thead>
                         <tr>
+                            <th class="sigem-col-id">#</th>
                             <th>Fecha</th>
                             <th>Usuario</th>
                             <th>Rol</th>
@@ -90,6 +91,7 @@
                                 $usuarioPlain = strip_tags((string) ($brow['usuario'] ?? ''));
                             @endphp
                             <tr wire:key="bitacora-row-{{ $brow['id'] ?? $bIdx }}">
+                                <td class="sigem-col-id"><span class="sigem-td-folio">#{{ $loop->iteration }}</span></td>
                                 <td class="sigem-cell-date"><span class="sigem-td-folio">{{ $brow['fecha'] }}</span></td>
                                 <td class="sigem-cell-primary sigem-cell-truncate" title="{{ $usuarioPlain }}">{!! $brow['usuario'] !!}</td>
                                 <td>{!! $brow['rol'] !!}</td>

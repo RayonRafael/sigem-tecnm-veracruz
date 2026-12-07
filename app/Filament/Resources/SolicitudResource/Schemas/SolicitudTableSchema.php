@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SolicitudResource\Schemas;
 
 use App\Filament\Resources\SolicitudResource\Actions\SolicitudAcciones;
+use App\Filament\Schemas\CatalogoBaseTableSchema;
 use App\Support\SigemPagination;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
@@ -14,6 +15,8 @@ class SolicitudTableSchema
     public static function getTable(Table $table, bool $esAdmin = true): Table
     {
         $columns = [
+            CatalogoBaseTableSchema::columnaNumeracion(),
+
             Tables\Columns\TextColumn::make('id_solicitud')
                 ->label('Folio')
                 ->formatStateUsing(fn ($state) => 'FOLIO-' . str_pad($state, 5, '0', STR_PAD_LEFT))

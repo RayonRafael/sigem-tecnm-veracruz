@@ -95,6 +95,7 @@
                         title="Seleccionar solo esta página"
                     />
                 </th>
+                <th class="sigem-col-id" style="width: 52px; min-width: 50px; text-align: center;">#</th>
                 <th style="min-width: 170px; cursor: pointer; user-select: none;" wire:click="sortBy('departamento')" title="Ordenar por departamento">
                     DEPARTAMENTO {!! $renderSort('departamento') !!}
                 </th>
@@ -144,6 +145,7 @@
                         </button>
                     @endif
                 </th>
+                <th class="fi-table-individual-search-cell sigem-col-id" style="padding: 4px 6px;"></th>
                 <th class="fi-table-individual-search-cell" style="padding: 4px 6px;">
                     <select wire:model.live="tableColumnSearches.departamento" class="fi-table-individual-search-select" title="Filtrar por departamento">
                         <option value="">Todos</option>

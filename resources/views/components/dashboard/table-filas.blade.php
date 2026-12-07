@@ -12,6 +12,7 @@
         @for($i = 0; $i < 5; $i++)
             <tr class="sigem-skeleton-tr">
                 <td style="width: 44px; text-align: center;"><span class="sigem-skeleton" style="width: 16px; height: 16px; border-radius: 4px; display: inline-block;"></span></td>
+                <td class="sigem-col-id" style="text-align: center;"><span class="sigem-skeleton sigem-skeleton-cell" style="width: 24px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 120px;"></span></td>
                 <td>
                     <div style="display: flex; flex-direction: column; gap: 4px;">
@@ -98,6 +99,16 @@
                         class="sigem-checkbox"
                         title="Seleccionar equipo #{{ $inv->codigo ?: ($inv->id_inventario ?? $inv->id) }}"
                     />
+                </td>
+
+                {{-- 0b. NUMERACIÓN SECUENCIAL --}}
+                @php
+                    $numFilaDash = $items instanceof \Illuminate\Pagination\LengthAwarePaginator
+                        ? ((int) ($items->firstItem() ?? 1) + $loop->index)
+                        : $loop->iteration;
+                @endphp
+                <td class="sigem-col-id sigem-cell-id" style="text-align: center;">
+                    <span class="sigem-td-folio">#{{ $numFilaDash }}</span>
                 </td>
 
                 {{-- 1. DEPARTAMENTO --}}
@@ -220,7 +231,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="{{ $mostrarColumnaRenta ? 12 : 11 }}" style="padding: 0;">
+                <td colspan="{{ $mostrarColumnaRenta ? 13 : 12 }}" style="padding: 0;">
                     <div class="sigem-empty-state">
                         <div class="sigem-empty-state-icon">📊</div>
                         <div class="sigem-empty-state-title">No hay datos para mostrar</div>
@@ -236,6 +247,7 @@
         @for($i = 0; $i < 5; $i++)
             <tr class="sigem-skeleton-tr">
                 <td style="width: 44px; text-align: center;"><span class="sigem-skeleton" style="width: 16px; height: 16px; border-radius: 4px; display: inline-block;"></span></td>
+                <td class="sigem-col-id" style="text-align: center;"><span class="sigem-skeleton sigem-skeleton-cell" style="width: 24px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 120px;"></span></td>
                 <td>
                     <div style="display: flex; flex-direction: column; gap: 4px;">

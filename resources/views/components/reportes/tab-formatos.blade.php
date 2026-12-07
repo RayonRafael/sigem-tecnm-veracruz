@@ -108,6 +108,7 @@
                 <table class="sigem-fmt-table">
                     <thead>
                         <tr>
+                            <th class="sigem-col-id">#</th>
                             <th>Folio</th>
                             <th>Equipo</th>
                             <th>Receptor</th>
@@ -127,6 +128,7 @@
                                 $fechaSol = $sol->fecha_solicitud ? $sol->fecha_solicitud->format('d/m/Y') : '—';
                             @endphp
                             <tr wire:key="fmt-ent-{{ $sol->id_solicitud }}">
+                                <td class="sigem-col-id"><span class="sigem-td-folio">#{{ $loop->iteration }}</span></td>
                                 <td><strong>{{ $folioSol }}</strong></td>
                                 <td>{{ $nomEq }}</td>
                                 <td>{{ $receptorSol }}</td>
@@ -138,7 +140,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" style="text-align: center; color: #94a3b8; padding: 24px;">
+                                <td colspan="7" style="text-align: center; color: #94a3b8; padding: 24px;">
                                     No hay formatos disponibles
                                 </td>
                             </tr>
@@ -168,6 +170,7 @@
                 <table class="sigem-fmt-table">
                     <thead>
                         <tr>
+                            <th class="sigem-col-id">#</th>
                             <th>Folio</th>
                             <th>Equipo</th>
                             <th>Tipo servicio</th>
@@ -186,6 +189,7 @@
                                 $fechaMant = $mant->fecha_solicitud ? $mant->fecha_solicitud->format('d/m/Y') : '—';
                             @endphp
                             <tr wire:key="fmt-ord-{{ $mant->id_mantenimiento }}">
+                                <td class="sigem-col-id"><span class="sigem-td-folio">#{{ $loop->iteration }}</span></td>
                                 <td><strong>{{ $folioMant }}</strong></td>
                                 <td>{{ $eqNom }}</td>
                                 <td>{{ $tipoServ }}</td>
@@ -197,7 +201,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" style="text-align: center; color: #94a3b8; padding: 24px;">
+                                <td colspan="7" style="text-align: center; color: #94a3b8; padding: 24px;">
                                     No hay formatos disponibles
                                 </td>
                             </tr>
@@ -227,6 +231,7 @@
                 <table class="sigem-fmt-table">
                     <thead>
                         <tr>
+                            <th class="sigem-col-id">#</th>
                             <th>Folio</th>
                             <th>Equipo</th>
                             <th>Estado</th>
@@ -245,6 +250,7 @@
                                 $fechaV = $mantV->fecha_fin ? $mantV->fecha_fin->format('d/m/Y') : ($mantV->fecha_solicitud ? $mantV->fecha_solicitud->format('d/m/Y') : '—');
                             @endphp
                             <tr wire:key="fmt-ver-{{ $mantV->id_mantenimiento }}">
+                                <td class="sigem-col-id"><span class="sigem-td-folio">#{{ $loop->iteration }}</span></td>
                                 <td><strong>{{ $folioV }}</strong></td>
                                 <td>{{ $eqV }}</td>
                                 <td>
@@ -260,7 +266,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" style="text-align: center; color: #94a3b8; padding: 24px;">
+                                <td colspan="7" style="text-align: center; color: #94a3b8; padding: 24px;">
                                     No hay formatos disponibles
                                 </td>
                             </tr>
@@ -290,6 +296,7 @@
                 <table class="sigem-fmt-table">
                     <thead>
                         <tr>
+                            <th class="sigem-col-id">#</th>
                             <th>Código</th>
                             <th>Equipo</th>
                             <th>Motivo</th>
@@ -308,6 +315,7 @@
                                 $fechaBaja = $invBaja->fecha_baja ? \Illuminate\Support\Carbon::parse($invBaja->fecha_baja)->format('d/m/Y') : '—';
                             @endphp
                             <tr wire:key="fmt-baja-{{ $invBaja->id_inventario }}">
+                                <td class="sigem-col-id"><span class="sigem-td-folio">#{{ $loop->iteration }}</span></td>
                                 <td><strong>{{ $codBaja }}</strong></td>
                                 <td>{{ $nomBaja }}</td>
                                 <td><span class="sigem-pill warn" style="font-size: 11.5px;">{{ $motivoBaja }}</span></td>
@@ -319,7 +327,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" style="text-align: center; color: #94a3b8; padding: 24px;">
+                                <td colspan="7" style="text-align: center; color: #94a3b8; padding: 24px;">
                                     No hay formatos disponibles
                                 </td>
                             </tr>
@@ -349,6 +357,7 @@
                 <table class="sigem-fmt-table">
                     <thead>
                         <tr>
+                            <th class="sigem-col-id">#</th>
                             <th>Código</th>
                             <th>Equipo</th>
                             <th>Origen</th>
@@ -367,6 +376,7 @@
                                 $fechaC = $invC->fecha_cambio_area ? \Illuminate\Support\Carbon::parse($invC->fecha_cambio_area)->format('d/m/Y') : '—';
                             @endphp
                             <tr wire:key="fmt-camb-{{ $invC->id_inventario }}">
+                                <td class="sigem-col-id"><span class="sigem-td-folio">#{{ $loop->iteration }}</span></td>
                                 <td><strong>{{ $codC }}</strong></td>
                                 <td>{{ $nomC }}</td>
                                 <td>{{ $origenC }}</td>
@@ -378,7 +388,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" style="text-align: center; color: #94a3b8; padding: 24px;">
+                                <td colspan="7" style="text-align: center; color: #94a3b8; padding: 24px;">
                                     No hay formatos disponibles
                                 </td>
                             </tr>
@@ -455,6 +465,7 @@
                 <table class="sigem-fmt-table">
                     <thead>
                         <tr>
+                            <th class="sigem-col-id">#</th>
                             <th>Tipo formato</th>
                             <th>Código</th>
                             <th>Departamento</th>
@@ -465,6 +476,7 @@
                     <tbody>
                         @forelse ($filasFiltradas as $fila)
                             <tr wire:key="fmt-flt-{{ $fila['tipo_clave'] }}-{{ $fila['id'] }}">
+                                <td class="sigem-col-id"><span class="sigem-td-folio">#{{ $loop->iteration }}</span></td>
                                 <td>
                                     <span class="sigem-pill {{ in_array($fila['tipo_clave'], ['baja', 'lista_verificacion']) ? 'warn' : 'ok' }}" style="font-size: 11.5px;">
                                         {{ $fila['tipo_nombre'] }}
@@ -479,7 +491,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" style="text-align: center; color: #94a3b8; padding: 24px;">
+                                <td colspan="6" style="text-align: center; color: #94a3b8; padding: 24px;">
                                     No hay formatos disponibles
                                 </td>
                             </tr>

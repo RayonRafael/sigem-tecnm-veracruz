@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MantenimientoResource\Schemas;
 
 use App\Filament\Resources\MantenimientoResource\Actions\MantenimientoAcciones;
+use App\Filament\Schemas\CatalogoBaseTableSchema;
 use App\Models\Mantenimiento;
 use App\Support\SigemPagination;
 use Filament\Support\Enums\FontWeight;
@@ -15,6 +16,8 @@ class MantenimientoTableSchema
     public static function getTable(Table $table, bool $esAdmin = true): Table
     {
         $columns = [
+            CatalogoBaseTableSchema::columnaNumeracion(),
+
             Tables\Columns\TextColumn::make('id_mantenimiento')
                 ->label('Folio')
                 ->formatStateUsing(fn ($state) => '#' . str_pad($state, 4, '0', STR_PAD_LEFT))
