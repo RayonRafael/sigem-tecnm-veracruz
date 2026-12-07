@@ -78,6 +78,15 @@ class InventarioCambioAreaService
         ?string $motivo = null,
         ?int $usuarioId = null
     ): void {
+        if (in_array($inventario->estado, [
+            EstadoInventario::DadoDeBaja->value,
+            EstadoInventario::SolicitudDeBaja->value,
+            EstadoInventario::CambioDeArea->value,
+            'Baja',
+        ], true)) {
+            throw new \Illuminate\Auth\Access\AuthorizationException('El equipo ya se encuentra en baja o con un trámite pendiente.');
+        }
+
         DB::transaction(function () use ($inventario, $departamentoId, $areaId, $salonId, $estacion, $motivo, $usuarioId) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
             $estadoAnterior = $inventario->estado ?? EstadoInventario::Disponible->value;

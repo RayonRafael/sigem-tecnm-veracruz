@@ -412,20 +412,26 @@
                 {{-- Toolbar de filtros --}}
                 <div class="sigem-filter-toolbar" style="margin-bottom: 16px;">
                     <div class="sigem-filter-group">
-                        <span class="sigem-filter-label">Desde:</span>
-                        <input type="date"
+                        <label for="sigem-fmt-fecha-desde" class="sigem-filter-label">Desde:</label>
+                        <input id="sigem-fmt-fecha-desde"
+                               type="date"
                                wire:model.live="formatoFechaDesde"
+                               aria-label="Filtrar formatos desde fecha"
                                class="sigem-filter-input">
                     </div>
                     <div class="sigem-filter-group">
-                        <span class="sigem-filter-label">Hasta:</span>
-                        <input type="date"
+                        <label for="sigem-fmt-fecha-hasta" class="sigem-filter-label">Hasta:</label>
+                        <input id="sigem-fmt-fecha-hasta"
+                               type="date"
                                wire:model.live="formatoFechaHasta"
+                               aria-label="Filtrar formatos hasta fecha"
                                class="sigem-filter-input">
                     </div>
                     <div class="sigem-filter-group">
-                        <span class="sigem-filter-label">Depto:</span>
-                        <select wire:model.live="formatoDepartamentoId"
+                        <label for="sigem-fmt-depto" class="sigem-filter-label">Depto:</label>
+                        <select id="sigem-fmt-depto"
+                                wire:model.live="formatoDepartamentoId"
+                                aria-label="Filtrar formatos por departamento"
                                 class="sigem-filter-input">
                             <option value="">Todos</option>
                             @foreach ($deptosFiltros as $idDepto => $nombreDepto)
@@ -434,8 +440,10 @@
                         </select>
                     </div>
                     <div class="sigem-filter-group">
-                        <span class="sigem-filter-label">Formato:</span>
-                        <select wire:model.live="formatoFiltroTipo"
+                        <label for="sigem-fmt-tipo" class="sigem-filter-label">Formato:</label>
+                        <select id="sigem-fmt-tipo"
+                                wire:model.live="formatoFiltroTipo"
+                                aria-label="Filtrar por tipo de formato"
                                 class="sigem-filter-input">
                             <option value="baja">Trámite de Baja ({{ $conteos['baja'] }})</option>
                             <option value="entrega">Entrega de Equipo ({{ $conteos['entrega'] }})</option>

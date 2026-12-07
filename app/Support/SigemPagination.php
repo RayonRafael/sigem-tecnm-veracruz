@@ -2,22 +2,26 @@
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\Cache;
+use App\Services\ConfigPreferenciasService;
 
 class SigemPagination
 {
     /**
      * Retorna el número de registros por hoja preferido por el usuario activo,
-     * leyendo primero la sesión y luego la caché persistente (fallback 10).
+     * leyendo primero la sesión y luego la configuración persistente (fallback 10).
      */
     public static function getPageOption(): int
     {
-        $userId = auth()->id() ?? 'guest';
+        if (session()->has('sigem_registros_por_hoja')) {
+            return (int) session('sigem_registros_por_hoja');
+        }
 
-        return (int) session(
-            'sigem_registros_por_hoja',
-            Cache::get('sigem_registros_por_hoja_' . $userId, 10)
-        );
+        $userId = auth()->id();
+        if ($userId === null) {
+            return 10;
+        }
+
+        return ConfigPreferenciasService::obtenerRegistrosPorHoja((int) $userId);
     }
 
     /**

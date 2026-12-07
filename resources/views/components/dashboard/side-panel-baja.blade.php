@@ -10,7 +10,7 @@
     <button type="button" wire:click="volverAPanelPrincipal" class="sigem-sel-back-btn" title="Volver al panel principal">
         ← Volver
     </button>
-    <button type="button" wire:click="deseleccionarTodos" class="sigem-sel-close-btn" title="Cerrar">✕</button>
+    <button type="button" wire:click="deseleccionarTodos" class="sigem-sel-close-btn" title="Cerrar" aria-label="Cerrar panel lateral">✕</button>
 </div>
 
 <div class="sigem-sel-body">
@@ -38,8 +38,8 @@
     </div>
 
     <div class="sigem-sel-form-group">
-        <label class="sigem-sel-form-label">Motivo de baja *</label>
-        <select wire:model="bajaMotivo" class="sigem-sel-form-control" required>
+        <label for="sigem-baja-motivo" class="sigem-sel-form-label">Motivo de baja *</label>
+        <select id="sigem-baja-motivo" wire:model="bajaMotivo" class="sigem-sel-form-control" required>
             <option value="">-- seleccione --</option>
             @foreach($motivosBajaOpciones as $valor => $etiqueta)
                 <option value="{{ $valor }}">{{ $etiqueta }}</option>
@@ -48,18 +48,18 @@
     </div>
 
     <div class="sigem-sel-form-group">
-        <label class="sigem-sel-form-label">Observaciones</label>
-        <textarea wire:model="bajaObservaciones" rows="3" class="sigem-sel-form-control sigem-sel-form-textarea" placeholder="Observaciones detalladas (opcional)..."></textarea>
+        <label for="sigem-baja-observaciones" class="sigem-sel-form-label">Observaciones</label>
+        <textarea id="sigem-baja-observaciones" wire:model="bajaObservaciones" rows="3" class="sigem-sel-form-control sigem-sel-form-textarea" placeholder="Observaciones detalladas (opcional)..."></textarea>
     </div>
 
     <div class="sigem-sel-form-group">
-        <label class="sigem-sel-form-label">Folio SIBESEP (opcional)</label>
-        <input type="text" wire:model="bajaFolioSibsep" maxlength="100" class="sigem-sel-form-control" placeholder="Vacío por defecto; lo asigna Recursos Materiales">
+        <label for="sigem-baja-folio-sibsep" class="sigem-sel-form-label">Folio SIBESEP (opcional)</label>
+        <input id="sigem-baja-folio-sibsep" type="text" wire:model="bajaFolioSibsep" maxlength="100" class="sigem-sel-form-control" placeholder="Vacío por defecto; lo asigna Recursos Materiales">
     </div>
 
     <div class="sigem-sel-form-group">
-        <label class="sigem-sel-form-label">Posible área de utilización (opcional)</label>
-        <select wire:model="bajaPosibleAreaUtilizacion" class="sigem-sel-form-control">
+        <label for="sigem-baja-area-utilizacion" class="sigem-sel-form-label">Posible área de utilización (opcional)</label>
+        <select id="sigem-baja-area-utilizacion" wire:model="bajaPosibleAreaUtilizacion" class="sigem-sel-form-control">
             <option value="">-- sin especificar --</option>
             @foreach($todasLasAreas as $idArea => $nomArea)
                 <option value="{{ $nomArea }}">{{ $nomArea }}</option>

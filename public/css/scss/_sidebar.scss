@@ -5,7 +5,19 @@
   width: 64px !important;
 
   .fi-sidebar-item-label,
-  .fi-sidebar-nav-item-label,
+  .fi-sidebar-nav-item-label {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
   .fi-sidebar-group-button {
     display: none !important;
   }
@@ -80,6 +92,15 @@
 
     .fi-sidebar-item-label,
     .fi-sidebar-nav-item-label {
+      position: static !important;
+      width: auto !important;
+      height: auto !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      overflow: visible !important;
+      clip: auto !important;
+      clip-path: none !important;
+      white-space: normal !important;
       display: inline-block !important;
       font-size: 14px !important;
     }
@@ -215,7 +236,8 @@ img.sigem-brand-logo {
     z-index: 999;
   }
 
-  &:hover::after {
+  &:hover::after,
+  &:focus-within::after {
     opacity: 1;
     transform: translateY(-50%) scale(1);
   }

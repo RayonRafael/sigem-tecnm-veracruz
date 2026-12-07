@@ -148,7 +148,7 @@
     border-radius: 6px;
     background: #ecfdf5;
     border: 1px solid #a7f3d0;
-    color: #059669;
+    color: #047857;
     text-decoration: none;
     font-size: 14px;
     transition: all 0.15s ease;
@@ -402,7 +402,7 @@ select.sigem-filter-input::-ms-expand,
     white-space: nowrap !important;
 }
 .sigem-num-zero {
-    color: #94a3b8;
+    color: #475569;
     font-weight: 500;
 }
 .sigem-rep-principal-footer {
@@ -742,10 +742,20 @@ select.sigem-filter-input::-ms-expand,
     }
     .sigem-level2-grid-4 .sigem-level2-btn {
         width: auto;
-        min-height: 38px;
+        min-height: 44px;
     }
     .sigem-level1-btn,
     .sigem-level2-btn {
         flex-shrink: 0;
+    }
+}
+
+/* Objetivos táctiles mínimos de 44×44 px en tablet y móvil (WCAG 2.5.5) */
+@media (max-width: 1023px) {
+    .sigem-btn-pdf-view,
+    .sigem-btn-pdf-download,
+    .sigem-rep-page-btn {
+        min-width: 44px;
+        min-height: 44px;
     }
 }

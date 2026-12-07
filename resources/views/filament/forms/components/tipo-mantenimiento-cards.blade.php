@@ -106,13 +106,16 @@
         }
     </style>
 
-    <div class="choice-grid-mantenimiento">
+    <div class="choice-grid-mantenimiento" role="radiogroup" aria-label="Tipo de mantenimiento">
         @foreach($opciones as $opc)
             <div
                 class="choice-card-mant"
                 :class="{ 'sel': (state || 'Correctivo') === '{{ $opc['id'] }}' }"
                 @click="select('{{ $opc['id'] }}')"
-                role="button"
+                @keydown.enter.prevent="select('{{ $opc['id'] }}')"
+                @keydown.space.prevent="select('{{ $opc['id'] }}')"
+                role="radio"
+                :aria-checked="((state || 'Correctivo') === '{{ $opc['id'] }}') ? 'true' : 'false'"
                 tabindex="0"
             >
                 <div class="choice-ico-mant">{{ $opc['icono'] }}</div>

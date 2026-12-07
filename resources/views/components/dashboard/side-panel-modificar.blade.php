@@ -11,7 +11,7 @@
     <button type="button" wire:click="volverAPanelPrincipal" class="sigem-sel-back-btn" title="Volver al panel principal">
         ← Volver
     </button>
-    <button type="button" wire:click="deseleccionarTodos" class="sigem-sel-close-btn" title="Cerrar">✕</button>
+    <button type="button" wire:click="deseleccionarTodos" class="sigem-sel-close-btn" title="Cerrar" aria-label="Cerrar panel lateral">✕</button>
 </div>
 
 <div class="sigem-sel-body">
@@ -39,8 +39,8 @@
     </div>
 
     <div class="sigem-sel-form-group">
-        <label class="sigem-sel-form-label">Campo a modificar *</label>
-        <select wire:model.live="modificarCampo" class="sigem-sel-form-control" required>
+        <label for="sigem-modificar-campo" class="sigem-sel-form-label">Campo a modificar *</label>
+        <select id="sigem-modificar-campo" wire:model.live="modificarCampo" class="sigem-sel-form-control" required>
             <option value="">-- seleccione --</option>
             <option value="estado">Estado</option>
             <option value="area">Área</option>
@@ -51,38 +51,38 @@
     </div>
 
     <div class="sigem-sel-form-group">
-        <label class="sigem-sel-form-label">Nuevo valor *</label>
+        <label for="sigem-modificar-valor" class="sigem-sel-form-label">Nuevo valor *</label>
         @if(($campoMod ?? '') === 'estado')
-            <select wire:model="modificarNuevoValor" class="sigem-sel-form-control">
+            <select id="sigem-modificar-valor" wire:model="modificarNuevoValor" class="sigem-sel-form-control">
                 <option value="">-- seleccione --</option>
                 @foreach($estadosEnum as $optEst)
                     <option value="{{ $optEst->value }}">{{ $optEst->value }}</option>
                 @endforeach
             </select>
         @elseif(($campoMod ?? '') === 'area')
-            <select wire:model="modificarNuevoValor" class="sigem-sel-form-control">
+            <select id="sigem-modificar-valor" wire:model="modificarNuevoValor" class="sigem-sel-form-control">
                 <option value="">-- seleccione --</option>
                 @foreach($todasLasAreas as $aId => $aNom)
                     <option value="{{ $aId }}">{{ $aNom }}</option>
                 @endforeach
             </select>
         @elseif(($campoMod ?? '') === 'departamento')
-            <select wire:model="modificarNuevoValor" class="sigem-sel-form-control">
+            <select id="sigem-modificar-valor" wire:model="modificarNuevoValor" class="sigem-sel-form-control">
                 <option value="">-- seleccione --</option>
                 @foreach($todosLosDeptos as $dId => $dNom)
                     <option value="{{ $dId }}">{{ $dNom }}</option>
                 @endforeach
             </select>
         @elseif(($campoMod ?? '') === 'ubicacion_fisica')
-            <input type="text" wire:model="modificarNuevoValor" class="sigem-sel-form-control" placeholder="ej. Depto. de Sistemas > Oficina > Aula 101" />
+            <input id="sigem-modificar-valor" type="text" wire:model="modificarNuevoValor" class="sigem-sel-form-control" placeholder="ej. Depto. de Sistemas > Oficina > Aula 101" />
         @elseif(($campoMod ?? '') === 'tipo_propiedad')
-            <select wire:model="modificarNuevoValor" class="sigem-sel-form-control">
+            <select id="sigem-modificar-valor" wire:model="modificarNuevoValor" class="sigem-sel-form-control">
                 <option value="">-- seleccione --</option>
                 <option value="Propio">Propio</option>
                 <option value="Rentado">Rentado</option>
             </select>
         @else
-            <input type="text" disabled class="sigem-sel-form-control" placeholder="Seleccione primero un campo a modificar..." style="opacity: 0.6; cursor: not-allowed; background: #f3f4f6;" />
+            <input id="sigem-modificar-valor" type="text" disabled class="sigem-sel-form-control" placeholder="Seleccione primero un campo a modificar..." style="opacity: 0.6; cursor: not-allowed; background: #f3f4f6;" />
         @endif
     </div>
 </div>

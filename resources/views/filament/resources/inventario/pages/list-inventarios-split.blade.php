@@ -174,7 +174,14 @@
                         <circle cx="60" cy="60" r="42" fill="none" stroke="#e5e7eb" stroke-width="16" />
                     @endif
                 </svg>
-                <div class="sigem-donut-center" wire:click="filtrarPorEstado(null)" style="cursor: pointer;" title="Mostrar todos los equipos">
+                <div class="sigem-donut-center"
+                     role="button"
+                     tabindex="0"
+                     wire:click="filtrarPorEstado(null)"
+                     @keydown.enter.prevent="$wire.filtrarPorEstado(null)"
+                     @keydown.space.prevent="$wire.filtrarPorEstado(null)"
+                     style="cursor: pointer;"
+                     title="Mostrar todos los equipos">
                     <b>{{ $totalEquipos }}</b>
                     <span>equipos</span>
                 </div>
@@ -190,7 +197,8 @@
                         role="button"
                         tabindex="0"
                         title="{{ $estadoActivo === $estKey ? 'Quitar filtro de ' . $item['label'] : 'Filtrar por ' . $item['label'] }}"
-                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();$wire.filtrarPorEstado(@js($estKey))}"
+                        @keydown.enter.prevent="$wire.filtrarPorEstado(@js($estKey))"
+                        @keydown.space.prevent="$wire.filtrarPorEstado(@js($estKey))"
                     >
                         <i style="background: {{ $item['color'] }};"></i>
                         <span>{{ $item['label'] }}</span>
@@ -216,7 +224,8 @@
                         role="button"
                         tabindex="0"
                         title="{{ $esCatActiva ? 'Quitar búsqueda de ' . $catNom : 'Buscar por ' . $catNom }}"
-                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();$wire.filtrarPorCategoria(@js($catNom))}"
+                        @keydown.enter.prevent="$wire.filtrarPorCategoria(@js($catNom))"
+                        @keydown.space.prevent="$wire.filtrarPorCategoria(@js($catNom))"
                     >
                         <span title="{{ $catNom }}" style="{{ $esCatActiva ? 'font-weight: 700; color: var(--sig-primary);' : '' }}">{{ $catNom }}</span>
                         <div><span style="width: {{ $pct }}%;"></span></div>

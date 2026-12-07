@@ -113,12 +113,16 @@ trait ConDashboardComun
 
     public function exportarExcel()
     {
+        $user = auth()->user();
+        abort_unless($user && $user->activo && $user->can('viewAny', Inventario::class), 403);
+
         return SigemExcelExporter::exportarInventario($this);
     }
 
     public function registrarEquipoAction(): Action
     {
         $action = CreateAction::make('registrarEquipo')
+            ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('create', Inventario::class)))
             ->label("\u{FF0B} Registrar equipo")
             ->model(Inventario::class)
             ->slideOver()
@@ -215,6 +219,7 @@ trait ConDashboardComun
     public function checklistCambioAreaAction(): Action
     {
         return Action::make('checklistCambioArea')
+            ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($record ? auth()->user()?->can('view', $record) : auth()->user()?->can('viewAny', Inventario::class))))
             ->label('Generar Formato PDF')
             ->slideOver()
             ->modalHeading('Cambio registrado')
@@ -286,6 +291,7 @@ trait ConDashboardComun
     protected function construirCambioAreaAction(bool $esDirecto): Action
     {
         return Action::make($esDirecto ? 'cambiarArea' : 'solicitarCambioArea')
+            ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($esDirecto ? ($record ? auth()->user()?->can('update', $record) : auth()->user()?->can('viewAny', Inventario::class)) : auth()->user()?->can('viewAny', Inventario::class))))
             ->label($esDirecto ? 'Cambiar área' : 'Solicitar cambio de área')
             ->slideOver()
             ->modalHeading($esDirecto ? 'Cambiar área de equipo' : 'Solicitar cambio de área')
@@ -307,11 +313,11 @@ trait ConDashboardComun
 
                 if ($esDirecto) {
                     $record->cambiarAreaDirecto($data['departamento_id'], $data['area_id'], $data['aula'] ?? null, null, $data['motivo'] ?? null, auth()->id());
-                    ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj);
+                    ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj, true);
                     Notification::make()->title('Cambio registrado')->body('Área del equipo actualizada correctamente')->success()->send();
                 } else {
                     $record->solicitarCambioArea($data['departamento_id'], $data['area_id'], $data['aula'] ?? null, null, $data['motivo'] ?? null, auth()->id());
-                    ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj);
+                    ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj, false);
                     Notification::make()->title('Cambio registrado')->body('Solicitud de cambio de área enviada a revisión')->warning()->send();
                 }
 
@@ -322,6 +328,7 @@ trait ConDashboardComun
     protected function construirBajaAction(bool $esDirecto): Action
     {
         return Action::make($esDirecto ? 'darBaja' : 'solicitarBaja')
+            ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($esDirecto ? ($record ? auth()->user()?->can('delete', $record) : auth()->user()?->can('viewAny', Inventario::class)) : auth()->user()?->can('viewAny', Inventario::class))))
             ->label($esDirecto ? 'Dar de baja' : 'Solicitar baja')
             ->slideOver()
             ->modalHeading($esDirecto ? 'Confirmar baja de equipo' : 'Solicitar baja de equipo')

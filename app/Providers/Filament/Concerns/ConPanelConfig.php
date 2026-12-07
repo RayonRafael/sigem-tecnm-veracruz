@@ -200,9 +200,13 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') clos
         try {
             document.querySelectorAll('.fi-sidebar-item').forEach(function (item) {
                 var label = item.querySelector('.fi-sidebar-item-label, .fi-sidebar-nav-item-label');
+                var link = item.querySelector('a');
                 var text = label ? label.textContent.trim() : '';
-                if (!text) { var link = item.querySelector('a'); if (link && link.title) text = link.title.trim(); }
-                if (text && item.getAttribute('data-tooltip') !== text) item.setAttribute('data-tooltip', text);
+                if (!text && link && link.title) { text = link.title.trim(); }
+                if (text) {
+                    if (item.getAttribute('data-tooltip') !== text) item.setAttribute('data-tooltip', text);
+                    if (link && !link.getAttribute('aria-label')) link.setAttribute('aria-label', text);
+                }
             });
         } finally { isTooltipsUpdating = false; }
     }

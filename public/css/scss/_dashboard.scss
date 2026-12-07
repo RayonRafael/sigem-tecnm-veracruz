@@ -493,7 +493,7 @@ th.fi-ta-header-cell span,
   }
 }
 
-/* Variantes de color de íconos y píldoras */
+/* Variantes de color de íconos y píldoras (WCAG AA) */
 .sigem-i {
   &-primary {
     background: #e8f0fe;
@@ -501,40 +501,40 @@ th.fi-ta-header-cell span,
   }
 
   &-success {
-    background: #d1fae5;
-    color: #059669;
+    background: #dcfce7;
+    color: #15803d;
   }
 
   &-warning {
     background: #fef3c7;
-    color: #d97706;
+    color: #92400e;
   }
 
   &-info {
-    background: #cffafe;
-    color: #0891b2;
+    background: #e0f2fe;
+    color: #0369a1;
   }
 
   &-danger {
     background: #fee2e2;
-    color: #dc2626;
+    color: #b91c1c;
   }
 }
 
 .sigem-h {
   &-ok {
-    background: #d1fae5;
-    color: #059669;
+    background: #dcfce7;
+    color: #15803d;
   }
 
   &-warn {
     background: #fef3c7;
-    color: #d97706;
+    color: #92400e;
   }
 
   &-info {
-    background: #cffafe;
-    color: #0891b2;
+    background: #e0f2fe;
+    color: #0369a1;
   }
 }
 

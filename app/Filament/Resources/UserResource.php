@@ -236,6 +236,21 @@ class UserResource extends Resource
                     ->modalDescription(fn (?User $record) => new \Illuminate\Support\HtmlString(
                         e($record?->email ?? '—') . ' · ' . e($record?->getRoleNames()->first() ?? 'Sin rol')
                     ))
+                    ->mutateFormDataUsing(function (array $data, ?User $record = null): array {
+                        if ($record && $record->email === 'admin@tecnm.edu.mx') {
+                            $desactivando = array_key_exists('activo', $data) && ! (bool) $data['activo'];
+                            $cambiandoRol = isset($data['roles'])
+                                && self::mapRoleToTipoUsuario($data['roles']) !== RoleEnum::ADMIN->value;
+
+                            abort_if($desactivando || $cambiandoRol, 403, 'No se puede desactivar ni cambiar el rol del administrador principal.');
+                        }
+
+                        if (isset($data['roles'])) {
+                            $data['tipo_usuario'] = self::mapRoleToTipoUsuario($data['roles']);
+                        }
+
+                        return $data;
+                    })
                     ->successNotificationTitle('Usuario actualizado correctamente'),
                 Tables\Actions\DeleteAction::make()->requiresConfirmation()->successNotificationTitle('Usuario eliminado')
                     ->modalHeading('Eliminar usuario')

@@ -15,7 +15,7 @@ class MantenimientoObserver
     {
         if ($mantenimiento->estado === 'En proceso') {
             DB::transaction(function () use ($mantenimiento) {
-                $mantenimiento->inventario()->update([
+                $mantenimiento->inventario?->update([
                     'estado' => EstadoInventario::EnMantenimiento->value,
                 ]);
             });
@@ -44,6 +44,7 @@ class MantenimientoObserver
                     $inventario = $mantenimiento->inventario;
                     if ($inventario && in_array($inventario->estado, [EstadoInventario::EnMantenimiento->value, 'En Mantenimiento'], true)) {
                         $estadoAnterior = $inventario->estado;
+                        $inventario->skipHistorialObserver = true;
                         $inventario->update([
                             'estado' => EstadoInventario::Disponible->value,
                         ]);

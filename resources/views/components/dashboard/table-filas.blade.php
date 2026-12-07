@@ -98,6 +98,7 @@
                         value="{{ (string) ($inv->id_inventario ?? $inv->id) }}"
                         class="sigem-checkbox"
                         title="Seleccionar equipo #{{ $inv->codigo ?: ($inv->id_inventario ?? $inv->id) }}"
+                        aria-label="Seleccionar equipo {{ $inv->codigo ?: ($inv->id_inventario ?? $inv->id) }}"
                     />
                 </td>
 

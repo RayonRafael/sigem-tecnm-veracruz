@@ -2,6 +2,7 @@
 
 namespace App\Filament\Concerns;
 
+use App\Models\Inventario;
 use App\Support\SigemBajaFormatHelper;
 use App\Support\SigemExcelExporter;
 use App\Support\SigemPdfGenerator;
@@ -15,6 +16,9 @@ trait ConExportacionMasiva
      */
     public function exportarSeleccion()
     {
+        $user = auth()->user();
+        abort_unless($user && $user->activo && $user->can('viewAny', Inventario::class), 403);
+
         if (empty($this->selectedRows)) {
             Notification::make()->title('No hay equipos seleccionados para exportar')->warning()->send();
 
@@ -37,6 +41,9 @@ trait ConExportacionMasiva
      */
     public function descargarFormatosBajaLote()
     {
+        $user = auth()->user();
+        abort_unless($user && $user->activo && $user->can('viewAny', Inventario::class), 403);
+
         $bajas = $this->obtenerRegistrosBajaSeleccionados();
 
         if ($error = SigemBajaFormatHelper::mensajeErrorLote($bajas)) {

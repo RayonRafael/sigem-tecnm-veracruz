@@ -631,6 +631,9 @@ button[title*="Eliminar"]::before,
 
 /* Disponible — verde (WCAG AA) */
 .fi-badge.fi-color-success,
+.fi-badge-color-success,
+.fi-ta-table .fi-badge.fi-color-success,
+.fi-ta-table .fi-badge-color-success,
 .sigem-pill.ok {
   background-color: #dcfce7 !important;
   color: #15803d !important;
@@ -638,6 +641,9 @@ button[title*="Eliminar"]::before,
 
 /* Asignado — celeste (WCAG AA) */
 .fi-badge.fi-color-info,
+.fi-badge-color-info,
+.fi-ta-table .fi-badge.fi-color-info,
+.fi-ta-table .fi-badge-color-info,
 .sigem-pill.info {
   background-color: #e0f2fe !important;
   color: #0369a1 !important;
@@ -645,6 +651,9 @@ button[title*="Eliminar"]::before,
 
 /* Reasignado — violeta (WCAG AA) */
 .fi-badge.fi-color-reassign,
+.fi-badge-color-reassign,
+.fi-ta-table .fi-badge.fi-color-reassign,
+.fi-ta-table .fi-badge-color-reassign,
 .sigem-pill.reassign {
   background-color: #ede9fe !important;
   color: #6d28d9 !important;
@@ -652,13 +661,19 @@ button[title*="Eliminar"]::before,
 
 /* En Mantenimiento — ámbar (WCAG AA) */
 .fi-badge.fi-color-warning,
+.fi-badge-color-warning,
+.fi-ta-table .fi-badge.fi-color-warning,
+.fi-ta-table .fi-badge-color-warning,
 .sigem-pill.warn {
   background-color: #fef3c7 !important;
-  color: #a16207 !important;
+  color: #92400e !important;
 }
 
 /* Dañado — rojo (WCAG AA) */
 .fi-badge.fi-color-danger,
+.fi-badge-color-danger,
+.fi-ta-table .fi-badge.fi-color-danger,
+.fi-ta-table .fi-badge-color-danger,
 .sigem-pill.danger {
   background-color: #fee2e2 !important;
   color: #b91c1c !important;
@@ -666,6 +681,9 @@ button[title*="Eliminar"]::before,
 
 /* Baja — gris (WCAG AA) */
 .fi-badge.fi-color-gray,
+.fi-badge-color-gray,
+.fi-ta-table .fi-badge.fi-color-gray,
+.fi-ta-table .fi-badge-color-gray,
 .sigem-pill.neutral {
   background-color: #f3f4f6 !important;
   color: #4b5563 !important;

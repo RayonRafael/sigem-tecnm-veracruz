@@ -111,13 +111,13 @@
             </a>
 
             {{-- 3. Registrar equipo --}}
-            <a class="sigem-quick" href="javascript:void(0)" wire:click="mountAction('registrarEquipo')">
+            <button type="button" class="sigem-quick" wire:click="mountAction('registrarEquipo')" style="width: 100%; text-align: left; font: inherit;">
                 <div class="arrow">→</div>
                 <div class="sigem-quick-head">
                     <div class="sigem-quick-ico sigem-i-success">＋</div>
                     <div class="sigem-quick-title">Registrar equipo</div>
                 </div>
-            </a>
+            </button>
 
             {{-- 4. Seguir mis trámites --}}
             <a class="sigem-quick" href="{{ url('/servicio-social/solicituds') }}">

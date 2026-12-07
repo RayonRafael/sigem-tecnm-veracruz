@@ -48,6 +48,7 @@ class Dashboard extends BaseDashboard
     public function eliminarEquipoAction(): Action
     {
         return DeleteAction::make('eliminarEquipo')
+            ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($record ? auth()->user()?->can('delete', $record) : auth()->user()?->can('viewAny', Inventario::class))))
             ->label('Eliminar equipo')
             ->modalHeading(fn (?Inventario $record) => '¿Eliminar ' . ($record?->material?->nombre ?? $record?->subtipo ?? 'equipo') . '?')
             ->modalDescription(fn (?Inventario $record) => new HtmlString(

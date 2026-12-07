@@ -111,13 +111,20 @@
             });
         });
 
-        // 2. Selects nativos: tooltip con la opción seleccionada
+        // 2. Selects nativos: tooltip dinámico solo si no tienen title estático descriptivo
         scope.querySelectorAll('select').forEach((sel) => {
             if (sel.closest('.choices')) return;
+            if (sel.hasAttribute('data-sigem-static-title')) return;
+            const currentTitle = sel.getAttribute('title');
+            if (currentTitle && !sel.hasAttribute('data-sigem-dynamic-title')) {
+                sel.setAttribute('data-sigem-static-title', '1');
+                return;
+            }
             const opt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
             const label = opt ? (opt.textContent || '').replace(/\s+/g, ' ').trim() : '';
-            if (label && sel.getAttribute('title') !== label) {
+            if (label && currentTitle !== label) {
                 sel.setAttribute('title', label);
+                sel.setAttribute('data-sigem-dynamic-title', '1');
             }
         });
     }

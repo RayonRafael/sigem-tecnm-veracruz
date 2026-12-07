@@ -209,6 +209,10 @@ class CommandPalette extends Component
             $grupos['IR A'] = $seccionesFiltradas;
         }
 
+        if (mb_strlen($query) < 2) {
+            return $grupos;
+        }
+
         $terms = $this->getSearchTerms($query);
 
         // 2. Grupo EQUIPOS (Inventario)

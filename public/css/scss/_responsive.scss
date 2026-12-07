@@ -750,3 +750,33 @@ textarea::placeholder,
   padding-left: 12px !important;
   white-space: nowrap !important;
 }
+
+/* UX-05: Objetivos táctiles mínimos de 44×44 px en móvil y tablet (WCAG 2.5.5) */
+@media (max-width: 1023px) {
+  .sigem-logout,
+  .sigem-dash-filter-clear,
+  .sigem-btn-pdf-view,
+  .sigem-btn-pdf-download,
+  .sigem-rep-page-btn,
+  .sigem-sel-item-remove,
+  .sigem-pref-chips button,
+  .sigem-rep-chips button {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  .sigem-topbar-search {
+    min-height: 44px !important;
+  }
+
+  .fi-checkbox-input,
+  input[type="checkbox"] {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -11px;
+    }
+  }
+}

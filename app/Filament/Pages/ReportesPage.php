@@ -79,23 +79,7 @@ class ReportesPage extends Page
 
     public function mount(): void
     {
-        $defaults = [
-            'inventario_categoria' => true,
-            'equipos_area' => true,
-            'equipos_mantenimiento' => true,
-            'equipos_baja_danados' => true,
-            'solicitudes_tipo_estado' => true,
-            'movimientos_recientes' => true,
-        ];
-
-        foreach (SigemReportExporter::getCatalogo() as $subReportes) {
-            foreach (array_keys($subReportes) as $repId) {
-                $defaults[$repId] = true;
-            }
-        }
-
-        $cached = Cache::get('sigem_reportes_visibilidad_ss', []);
-        $this->visibilidadServicioSocial = array_merge($defaults, is_array($cached) ? $cached : []);
+        $this->visibilidadServicioSocial = \App\Services\ConfigPreferenciasService::obtenerVisibilidadReportesSS();
 
         // Deep-link opcional desde Dashboard (compatible con URLs nuevas y legacy ?pestana=nuevos&subpestana=rentas&reporte=rent_seguimiento)
         $pestana = request()->query('pestana');
@@ -138,7 +122,7 @@ class ReportesPage extends Page
         $current = $this->visibilidadServicioSocial[$reportId] ?? false;
         $this->visibilidadServicioSocial[$reportId] = ! $current;
 
-        Cache::forever('sigem_reportes_visibilidad_ss', $this->visibilidadServicioSocial);
+        \App\Services\ConfigPreferenciasService::guardarVisibilidadReportesSS($this->visibilidadServicioSocial);
 
         $estado = $this->visibilidadServicioSocial[$reportId] ? 'visible' : 'oculto';
         Notification::make()
@@ -542,19 +526,7 @@ class ReportesPage extends Page
             return true;
         }
 
-        $canonical = SigemReportExporter::$aliasMap[$reportId] ?? $reportId;
-        if (in_array($canonical, self::REPORTES_SOLO_ADMIN, true)) {
-            return false;
-        }
-
-        $visibilidad = Cache::get('sigem_reportes_visibilidad_ss', []);
-        if (is_array($visibilidad)) {
-            if (($visibilidad[$canonical] ?? true) === false || ($visibilidad[$reportId] ?? true) === false) {
-                return false;
-            }
-        }
-
-        return true;
+        return \App\Services\ConfigPreferenciasService::esReporteVisibleParaSS($reportId);
     }
 
     protected function esUsuarioAdminReportes(): bool

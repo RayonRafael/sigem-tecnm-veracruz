@@ -135,38 +135,15 @@ class MantenimientoAcciones
 
     public static function autorizarMantenimiento(Mantenimiento $record): void
     {
+        // MantenimientoObserver::updated() sincroniza el estado del inventario.
         $record->update(['estado' => 'En proceso', 'fecha_inicio' => now()]);
-        $record->inventario?->update(['estado' => EstadoInventario::EnMantenimiento->value]);
         Notification::make()->title('Mantenimiento autorizado correctamente')->success()->send();
     }
 
     public static function rechazarMantenimiento(Mantenimiento $record): void
     {
+        // MantenimientoObserver::updated() restaura el inventario a Disponible y registra un único HistorialEstado.
         $record->update(['estado' => 'Cancelado']);
-        $inventario = $record->inventario?->fresh();
-
-        if ($inventario && in_array($inventario->estado, [EstadoInventario::EnMantenimiento->value, 'En Mantenimiento'], true)) {
-            $estadoAnt = $inventario->estado;
-            $inventario->update(['estado' => EstadoInventario::Disponible->value]);
-
-            $userId = auth()->id()
-                ?? $record->id_usuario_solicita
-                ?? $inventario->id_usuario
-                ?? User::where('email', 'admin@tecnm.edu.mx')->value('id')
-                ?? User::first()?->id;
-
-            if ($userId) {
-                HistorialEstado::create([
-                    'id_inventario' => $inventario->id_inventario,
-                    'id_usuario' => $userId,
-                    'estado_anterior' => $estadoAnt,
-                    'estado_nuevo' => EstadoInventario::Disponible->value,
-                    'motivo_cambio' => 'Mantenimiento rechazado: equipo restaurado a Disponible',
-                    'ubicacion_fisica' => $inventario->ubicacion_fisica,
-                    'fecha_cambio' => now(),
-                ]);
-            }
-        }
 
         Notification::make()->title('Mantenimiento rechazado')->danger()->send();
     }
@@ -182,8 +159,8 @@ class MantenimientoAcciones
             $update['descripcion_trabajo'] = trim((string) $data['descripcion_trabajo']);
         }
 
+        // MantenimientoObserver::updated() restaura el inventario a Disponible.
         $record->update($update);
-        $record->inventario?->update(['estado' => 'Disponible']);
 
         Notification::make()->title('Mantenimiento completado')->success()->send();
     }

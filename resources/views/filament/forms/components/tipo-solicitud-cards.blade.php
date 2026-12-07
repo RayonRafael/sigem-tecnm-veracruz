@@ -112,13 +112,16 @@
         }
     </style>
 
-    <div class="choice-grid-solicitud">
+    <div class="choice-grid-solicitud" role="radiogroup" aria-label="Tipo de solicitud">
         @foreach($opciones as $opc)
             <div
                 class="choice-card-sol"
                 :class="{ 'sel': (state || 'Salida') === '{{ $opc['id'] }}' }"
                 @click="select('{{ $opc['id'] }}')"
-                role="button"
+                @keydown.enter.prevent="select('{{ $opc['id'] }}')"
+                @keydown.space.prevent="select('{{ $opc['id'] }}')"
+                role="radio"
+                :aria-checked="((state || 'Salida') === '{{ $opc['id'] }}') ? 'true' : 'false'"
                 tabindex="0"
             >
                 <div class="choice-ico-sol">{{ $opc['icono'] }}</div>

@@ -5,8 +5,8 @@
 @if($inventariosPaginados instanceof \Illuminate\Pagination\LengthAwarePaginator)
     <div class="sigem-table-footer">
         <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sig-muted);">
-            <span>Mostrar</span>
-            <select wire:model.live="perPage" class="fi-table-individual-search-select" style="width: auto; padding: 3px 8px; font-size: 13px;">
+            <label for="sigem-dash-per-page">Mostrar</label>
+            <select id="sigem-dash-per-page" wire:model.live="perPage" class="fi-table-individual-search-select" aria-label="Registros por página" style="width: auto; padding: 3px 8px; font-size: 13px;">
                 <option value="10">10</option>
                 <option value="25">25</option>
                 <option value="50">50</option>

@@ -16,7 +16,7 @@
     <button type="button" wire:click="volverAPanelPrincipal" class="sigem-sel-back-btn" title="Volver al panel principal">
         ← Volver
     </button>
-    <button type="button" wire:click="deseleccionarTodos" class="sigem-sel-close-btn" title="Cerrar">✕</button>
+    <button type="button" wire:click="deseleccionarTodos" class="sigem-sel-close-btn" title="Cerrar" aria-label="Cerrar panel lateral">✕</button>
 </div>
 
 <div class="sigem-sel-body">
@@ -45,8 +45,8 @@
 
     {{-- SECCIÓN 1: ESTADO --}}
     <div class="sigem-sel-form-group">
-        <label class="sigem-sel-form-label">Nuevo estado</label>
-        <select wire:model.live="cambioNuevoEstado" class="sigem-sel-form-control">
+        <label for="sigem-cambio-estado" class="sigem-sel-form-label">Nuevo estado</label>
+        <select id="sigem-cambio-estado" wire:model.live="cambioNuevoEstado" class="sigem-sel-form-control">
             <option value="">-- sin cambio --</option>
             @foreach($estadosEnum as $optEst)
                 <option value="{{ $optEst->value }}">{{ $optEst->value }}</option>
@@ -64,8 +64,8 @@
             </div>
 
             <div class="sigem-sel-form-group">
-                <label class="sigem-sel-form-label">Nuevo departamento</label>
-                <select wire:model.live="cambioDepartamentoId" class="sigem-sel-form-control">
+                <label for="sigem-cambio-depto-area" class="sigem-sel-form-label">Nuevo departamento</label>
+                <select id="sigem-cambio-depto-area" wire:model.live="cambioDepartamentoId" class="sigem-sel-form-control">
                     <option value="">-- Seleccionar departamento --</option>
                     @foreach($todosLosDeptos as $dId => $dNom)
                         <option value="{{ $dId }}">{{ $dNom }}</option>
@@ -74,8 +74,8 @@
             </div>
 
             <div class="sigem-sel-form-group">
-                <label class="sigem-sel-form-label">Nueva área</label>
-                <select wire:model.live="cambioNuevaAreaId" class="sigem-sel-form-control">
+                <label for="sigem-cambio-area" class="sigem-sel-form-label">Nueva área</label>
+                <select id="sigem-cambio-area" wire:model.live="cambioNuevaAreaId" class="sigem-sel-form-control">
                     <option value="">-- Seleccionar área --</option>
                     @foreach($areasDisponibles as $aId => $aNom)
                         <option value="{{ $aId }}">{{ $aNom }}</option>
@@ -84,8 +84,8 @@
             </div>
 
             <div class="sigem-sel-form-group" style="margin-bottom: 0;">
-                <label class="sigem-sel-form-label">Nueva aula</label>
-                <input type="text" wire:model="cambioAula" class="sigem-sel-form-control" placeholder="ej. E101">
+                <label for="sigem-cambio-aula" class="sigem-sel-form-label">Nueva aula</label>
+                <input id="sigem-cambio-aula" type="text" wire:model="cambioAula" class="sigem-sel-form-control" placeholder="ej. E101">
             </div>
         </div>
 
@@ -97,8 +97,8 @@
             </div>
 
             <div class="sigem-sel-form-group">
-                <label class="sigem-sel-form-label">Nuevo receptor</label>
-                <select wire:model="cambioReceptorId" class="sigem-sel-form-control">
+                <label for="sigem-cambio-receptor" class="sigem-sel-form-label">Nuevo receptor</label>
+                <select id="sigem-cambio-receptor" wire:model="cambioReceptorId" class="sigem-sel-form-control">
                     <option value="">-- Seleccionar receptor --</option>
                     @foreach($todosLosReceptores as $rId => $rNom)
                         <option value="{{ $rId }}">{{ $rNom }}</option>
@@ -107,8 +107,8 @@
             </div>
 
             <div class="sigem-sel-form-group">
-                <label class="sigem-sel-form-label">Nuevo departamento</label>
-                <select wire:model.live="cambioDepartamentoId" class="sigem-sel-form-control">
+                <label for="sigem-cambio-depto-asig" class="sigem-sel-form-label">Nuevo departamento</label>
+                <select id="sigem-cambio-depto-asig" wire:model.live="cambioDepartamentoId" class="sigem-sel-form-control">
                     <option value="">-- sin cambio --</option>
                     @foreach($todosLosDeptos as $dId => $dNom)
                         <option value="{{ $dId }}">{{ $dNom }}</option>
@@ -117,8 +117,8 @@
             </div>
 
             <div class="sigem-sel-form-group" style="margin-bottom: 0;">
-                <label class="sigem-sel-form-label">Nueva área</label>
-                <select wire:model.live="cambioNuevaAreaId" class="sigem-sel-form-control">
+                <label for="sigem-cambio-area-asig" class="sigem-sel-form-label">Nueva área</label>
+                <select id="sigem-cambio-area-asig" wire:model.live="cambioNuevaAreaId" class="sigem-sel-form-control">
                     <option value="">-- sin cambio --</option>
                     @foreach($areasDisponibles as $aId => $aNom)
                         <option value="{{ $aId }}">{{ $aNom }}</option>
@@ -135,8 +135,8 @@
             </div>
 
             <div class="sigem-sel-form-group">
-                <label class="sigem-sel-form-label" style="color: #991b1b;">Motivo de baja</label>
-                <select wire:model="cambioMotivoBaja" class="sigem-sel-form-control">
+                <label for="sigem-cambio-motivo-baja" class="sigem-sel-form-label" style="color: #991b1b;">Motivo de baja</label>
+                <select id="sigem-cambio-motivo-baja" wire:model="cambioMotivoBaja" class="sigem-sel-form-control">
                     <option value="">-- Seleccionar motivo --</option>
                     @foreach($motivosBajaOpciones as $mVal => $mLbl)
                         <option value="{{ $mVal }}">{{ $mLbl }}</option>
@@ -145,8 +145,8 @@
             </div>
 
             <div class="sigem-sel-form-group" style="margin-bottom: 0;">
-                <label class="sigem-sel-form-label" style="color: #991b1b;">Descripción</label>
-                <input type="text" wire:model="cambioDescripcionBaja" class="sigem-sel-form-control" placeholder="Descripción detallada de la baja...">
+                <label for="sigem-cambio-desc-baja" class="sigem-sel-form-label" style="color: #991b1b;">Descripción</label>
+                <input id="sigem-cambio-desc-baja" type="text" wire:model="cambioDescripcionBaja" class="sigem-sel-form-control" placeholder="Descripción detallada de la baja...">
             </div>
         </div>
 
@@ -158,13 +158,13 @@
             </div>
 
             <div class="sigem-sel-form-group">
-                <label class="sigem-sel-form-label">Descripción del daño</label>
-                <input type="text" wire:model="cambioDescripcionDano" class="sigem-sel-form-control" placeholder="Detalle del daño presentado...">
+                <label for="sigem-cambio-desc-dano" class="sigem-sel-form-label">Descripción del daño</label>
+                <input id="sigem-cambio-desc-dano" type="text" wire:model="cambioDescripcionDano" class="sigem-sel-form-control" placeholder="Detalle del daño presentado...">
             </div>
 
             <div class="sigem-sel-form-group" style="margin-bottom: 0;">
-                <label class="sigem-sel-form-label">Nivel de daño</label>
-                <select wire:model="cambioNivelDano" class="sigem-sel-form-control">
+                <label for="sigem-cambio-nivel-dano" class="sigem-sel-form-label">Nivel de daño</label>
+                <select id="sigem-cambio-nivel-dano" wire:model="cambioNivelDano" class="sigem-sel-form-control">
                     <option value="Menor">Menor</option>
                     <option value="Mayor">Mayor</option>
                 </select>
@@ -179,8 +179,8 @@
             </div>
 
             <div class="sigem-sel-form-group">
-                <label class="sigem-sel-form-label">Tipo de servicio</label>
-                <select wire:model="cambioTipoServicio" class="sigem-sel-form-control">
+                <label for="sigem-cambio-tipo-servicio" class="sigem-sel-form-label">Tipo de servicio</label>
+                <select id="sigem-cambio-tipo-servicio" wire:model="cambioTipoServicio" class="sigem-sel-form-control">
                     <option value="Preventivo">Preventivo</option>
                     <option value="Correctivo">Correctivo</option>
                     <option value="Mejora">Mejora</option>
@@ -188,8 +188,8 @@
             </div>
 
             <div class="sigem-sel-form-group" style="margin-bottom: 0;">
-                <label class="sigem-sel-form-label">Descripción de la falla</label>
-                <input type="text" wire:model="cambioDescripcionFalla" class="sigem-sel-form-control" placeholder="Falla o trabajo a realizar...">
+                <label for="sigem-cambio-desc-falla" class="sigem-sel-form-label">Descripción de la falla</label>
+                <input id="sigem-cambio-desc-falla" type="text" wire:model="cambioDescripcionFalla" class="sigem-sel-form-control" placeholder="Falla o trabajo a realizar...">
             </div>
         </div>
 
@@ -201,8 +201,8 @@
             </div>
 
             <div class="sigem-sel-form-group">
-                <label class="sigem-sel-form-label">Proveedor</label>
-                <select wire:model="cambioProveedorId" class="sigem-sel-form-control">
+                <label for="sigem-cambio-proveedor" class="sigem-sel-form-label">Proveedor</label>
+                <select id="sigem-cambio-proveedor" wire:model="cambioProveedorId" class="sigem-sel-form-control">
                     <option value="">-- Seleccionar proveedor --</option>
                     @foreach($todosLosProveedores as $prId => $prNom)
                         <option value="{{ $prId }}">{{ $prNom }}</option>
@@ -211,23 +211,23 @@
             </div>
 
             <div class="sigem-sel-form-group" style="margin-bottom: 0;">
-                <label class="sigem-sel-form-label">Motivo de devolución</label>
-                <input type="text" wire:model="cambioMotivoDevolucion" class="sigem-sel-form-control" placeholder="Motivo de la devolución...">
+                <label for="sigem-cambio-motivo-dev" class="sigem-sel-form-label">Motivo de devolución</label>
+                <input id="sigem-cambio-motivo-dev" type="text" wire:model="cambioMotivoDevolucion" class="sigem-sel-form-control" placeholder="Motivo de la devolución...">
             </div>
         </div>
 
     @elseif($estadoAct === 'Cambio de propiedad')
         <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
             <div class="sigem-sel-form-group">
-                <label class="sigem-sel-form-label">Propiedad actual</label>
+                <span class="sigem-sel-form-label">Propiedad actual</span>
                 <div style="background: #e2e8f0; border-radius: 6px; padding: 8px 12px; font-weight: 600; color: #334155;">
                     {{ $propiedadActual }}
                 </div>
             </div>
 
             <div class="sigem-sel-form-group" style="margin-bottom: 0;">
-                <label class="sigem-sel-form-label">Nueva propiedad</label>
-                <select wire:model="cambioNuevoTipoPropiedad" class="sigem-sel-form-control">
+                <label for="sigem-cambio-nueva-prop" class="sigem-sel-form-label">Nueva propiedad</label>
+                <select id="sigem-cambio-nueva-prop" wire:model="cambioNuevoTipoPropiedad" class="sigem-sel-form-control">
                     <option value="">-- Seleccionar --</option>
                     <option value="Propio">Propio</option>
                     <option value="Rentado">Rentado</option>
@@ -237,8 +237,8 @@
 
     @elseif(empty($estadoAct))
         <div class="sigem-sel-form-group">
-            <label class="sigem-sel-form-label">Nueva área</label>
-            <select wire:model.live="cambioNuevaAreaId" class="sigem-sel-form-control">
+            <label for="sigem-cambio-area-libre" class="sigem-sel-form-label">Nueva área</label>
+            <select id="sigem-cambio-area-libre" wire:model.live="cambioNuevaAreaId" class="sigem-sel-form-control">
                 <option value="">-- sin cambio --</option>
                 @foreach($todasLasAreas as $aId => $aNom)
                     <option value="{{ $aId }}">{{ $aNom }}</option>
@@ -249,8 +249,8 @@
 
     {{-- SECCIÓN 3: CAMPOS COMUNES --}}
     <div class="sigem-sel-form-group">
-        <label class="sigem-sel-form-label">Motivo del cambio</label>
-        <textarea wire:model="cambioMotivo" rows="3" class="sigem-sel-form-control sigem-sel-form-textarea" placeholder="Motivo del cambio (opcional)..."></textarea>
+        <label for="sigem-cambio-motivo" class="sigem-sel-form-label">Motivo del cambio</label>
+        <textarea id="sigem-cambio-motivo" wire:model="cambioMotivo" rows="3" class="sigem-sel-form-control sigem-sel-form-textarea" placeholder="Motivo del cambio (opcional)..."></textarea>
     </div>
 </div>
 

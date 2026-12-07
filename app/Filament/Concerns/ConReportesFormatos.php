@@ -474,6 +474,9 @@ trait ConReportesFormatos
 
     protected function descargarFormatoBajaSeleccion(?string $idStr)
     {
+        $user = auth()->user();
+        abort_unless($user && $user->activo && $user->can('viewAny', Inventario::class), 403);
+
         $candidatos = $this->getInventariosBajaParaFormato();
         if ($idStr !== null) {
             $inv = $candidatos->firstWhere('id_inventario', (int) $idStr) ?? Inventario::find((int) $idStr);

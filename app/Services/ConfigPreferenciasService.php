@@ -2,18 +2,158 @@
 
 namespace App\Services;
 
+use App\Support\SigemReportExporter;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ConfigPreferenciasService
 {
+    public const KEY_VISIBILIDAD_REPORTES_SS = 'sigem_reportes_visibilidad_ss';
+
+    public const REPORTES_SOLO_ADMIN = [
+        'historico_actividad_usuario',
+        'rentas_gasto_mensual',
+    ];
+
+    public static function getSetting(string $key, mixed $default = null): mixed
+    {
+        if (Cache::has($key)) {
+            return Cache::get($key);
+        }
+
+        try {
+            if (Schema::hasTable('app_settings')) {
+                $raw = DB::table('app_settings')->where('key', $key)->value('value');
+                if ($raw !== null) {
+                    $decoded = json_decode((string) $raw, true);
+                    if (json_last_error() === JSON_ERROR_NONE) {
+                        Cache::put($key, $decoded, 300);
+
+                        return $decoded;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // Fallback seguro al valor por defecto si aún no existe la tabla o hay fallo transitorio.
+        }
+
+        return $default;
+    }
+
+    public static function setSetting(string $key, mixed $value): void
+    {
+        $now = now();
+        try {
+            if (Schema::hasTable('app_settings')) {
+                $exists = DB::table('app_settings')->where('key', $key)->exists();
+                $encoded = json_encode($value, JSON_UNESCAPED_UNICODE);
+
+                if ($exists) {
+                    DB::table('app_settings')->where('key', $key)->update([
+                        'value' => $encoded,
+                        'updated_at' => $now,
+                    ]);
+                } else {
+                    DB::table('app_settings')->insert([
+                        'key' => $key,
+                        'value' => $encoded,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
+            }
+        } catch (\Throwable) {
+            // Continuar escribiendo en caché si la tabla aún no existe en entornos de prueba parciales.
+        }
+
+        Cache::put($key, $value, 300);
+    }
+
+    /**
+     * Mapa explícito de visibilidad por defecto para Servicio Social.
+     * Todo reporte administrativo exclusivo o desconocido queda en false (fail-closed).
+     *
+     * @return array<string, bool>
+     */
+    public static function defaultsVisibilidadReportesSS(): array
+    {
+        $defaults = [
+            'inventario_categoria' => true,
+            'equipos_area' => true,
+            'equipos_mantenimiento' => true,
+            'equipos_baja_danados' => true,
+            'solicitudes_tipo_estado' => true,
+            'movimientos_recientes' => true,
+        ];
+
+        foreach (SigemReportExporter::getCatalogo() as $subReportes) {
+            foreach (array_keys($subReportes) as $repId) {
+                $defaults[$repId] = ! in_array($repId, self::REPORTES_SOLO_ADMIN, true);
+            }
+        }
+
+        return $defaults;
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public static function obtenerVisibilidadReportesSS(): array
+    {
+        $defaults = self::defaultsVisibilidadReportesSS();
+        $saved = self::getSetting(self::KEY_VISIBILIDAD_REPORTES_SS, []);
+
+        if (! is_array($saved)) {
+            return $defaults;
+        }
+
+        $merged = array_merge($defaults, $saved);
+
+        foreach (self::REPORTES_SOLO_ADMIN as $adminOnly) {
+            $merged[$adminOnly] = false;
+        }
+
+        return $merged;
+    }
+
+    /**
+     * @param  array<string, bool>  $visibilidad
+     */
+    public static function guardarVisibilidadReportesSS(array $visibilidad): void
+    {
+        foreach (self::REPORTES_SOLO_ADMIN as $adminOnly) {
+            $visibilidad[$adminOnly] = false;
+        }
+
+        self::setSetting(self::KEY_VISIBILIDAD_REPORTES_SS, $visibilidad);
+    }
+
+    public static function esReporteVisibleParaSS(string $reportId): bool
+    {
+        $canonical = SigemReportExporter::$aliasMap[$reportId] ?? $reportId;
+        if (in_array($canonical, self::REPORTES_SOLO_ADMIN, true)) {
+            return false;
+        }
+
+        $visibilidad = self::obtenerVisibilidadReportesSS();
+        $visibleCanonical = $visibilidad[$canonical] ?? false;
+        $visibleOriginal = array_key_exists($reportId, $visibilidad) ? (bool) $visibilidad[$reportId] : $visibleCanonical;
+
+        return $visibleCanonical === true && $visibleOriginal === true;
+    }
+
     public static function obtenerRegistrosPorHoja(?int $userId = null): int
     {
         $uid = $userId ?? auth()->id();
 
-        return (int) session(
-            'sigem_registros_por_hoja',
-            Cache::get('sigem_registros_por_hoja_' . $uid, 10)
-        );
+        if (session()->has('sigem_registros_por_hoja')) {
+            return (int) session('sigem_registros_por_hoja');
+        }
+
+        $guardado = self::getSetting('sigem_registros_por_hoja_' . $uid, 10);
+
+        return is_numeric($guardado) ? max(5, min(500, (int) $guardado)) : 10;
     }
 
     /**
@@ -37,7 +177,7 @@ class ConfigPreferenciasService
 
         $uid = $userId ?? auth()->id();
         session(['sigem_registros_por_hoja' => $valorFinal]);
-        Cache::forever('sigem_registros_por_hoja_' . $uid, $valorFinal);
+        self::setSetting('sigem_registros_por_hoja_' . $uid, $valorFinal);
 
         return [
             'ok' => true,

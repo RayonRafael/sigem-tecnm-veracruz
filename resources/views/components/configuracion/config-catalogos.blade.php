@@ -108,11 +108,13 @@
             <span class="sigem-config-search-icon" aria-hidden="true">🔍</span>
             <input type="text"
                    wire:model.live.debounce.300ms="catalogoSearch"
+                   aria-label="Buscar en catálogo"
                    placeholder="{{ $placeholder }}">
         </div>
 
         @if ($catActivo['id'] === 'areas' || $catActivo['id'] === 'receptores')
             <select wire:model.live="filtroDepartamento"
+                    aria-label="Filtrar por departamento"
                     class="sigem-config-filter-select {{ filled($this->filtroDepartamento ?? null) ? 'is-active' : '' }}"
                     style="min-width: 180px;">
                 <option value="">Todos los departamentos</option>
@@ -122,6 +124,7 @@
             </select>
         @elseif ($catActivo['id'] === 'materiales')
             <select wire:model.live="filtroTipoMaterial"
+                    aria-label="Filtrar por tipo de material"
                     class="sigem-config-filter-select {{ filled($this->filtroTipoMaterial ?? null) ? 'is-active' : '' }}"
                     style="min-width: 170px;">
                 <option value="">Todos los tipos</option>
@@ -130,6 +133,7 @@
                 @endforeach
             </select>
             <select wire:model.live="filtroMarca"
+                    aria-label="Filtrar por marca"
                     class="sigem-config-filter-select {{ filled($this->filtroMarca ?? null) ? 'is-active' : '' }}"
                     style="min-width: 150px;">
                 <option value="">Todas las marcas</option>
@@ -139,6 +143,7 @@
             </select>
         @elseif ($catActivo['id'] === 'usuarios')
             <select wire:model.live="filtroRol"
+                    aria-label="Filtrar por rol"
                     class="sigem-config-filter-select {{ filled($this->filtroRol ?? null) ? 'is-active' : '' }}"
                     style="min-width: 150px;">
                 <option value="">Todos los roles</option>
@@ -147,6 +152,7 @@
                 @endforeach
             </select>
             <select wire:model.live="filtroEstadoUsuario"
+                    aria-label="Filtrar por estado de usuario"
                     class="sigem-config-filter-select {{ ($this->filtroEstadoUsuario ?? '') !== '' ? 'is-active' : '' }}"
                     style="min-width: 140px;">
                 <option value="">Todos los estados</option>

@@ -13,10 +13,18 @@
 @php
     $renderSort = function (string $col) use ($sortColumn, $sortDirection) {
         if (($sortColumn ?? '') === $col) {
-            return '<span style="display: inline-block; margin-left: 3px; font-size: 10px; line-height: 1;">' . (($sortDirection ?? 'asc') === 'asc' ? '▲' : '▼') . '</span>';
+            return '<span style="display: inline-block; margin-left: 3px; font-size: 10px; line-height: 1;" aria-hidden="true">' . (($sortDirection ?? 'asc') === 'asc' ? '▲' : '▼') . '</span>';
         }
 
         return '';
+    };
+
+    $ariaSort = function (string $col) use ($sortColumn, $sortDirection): string {
+        if (($sortColumn ?? '') !== $col) {
+            return 'none';
+        }
+
+        return ($sortDirection ?? 'asc') === 'asc' ? 'ascending' : 'descending';
     };
 
     $idsPagStr = array_map('strval', $paginaActualIds ?? []);
@@ -31,7 +39,7 @@
         <div class="fi-ta-search-field sigem-toolbar-search">
             <label for="sigem-dash-busqueda" class="sr-only">Buscar</label>
             <div class="fi-input-wrp sigem-table-search">
-                <div class="fi-input-wrp-prefix"><span class="sigem-search-emoji">🔍</span></div>
+                <div class="fi-input-wrp-prefix"><span class="sigem-search-emoji" aria-hidden="true">🔍</span></div>
                 <input
                     id="sigem-dash-busqueda"
                     type="search"
@@ -45,12 +53,12 @@
         </div>
 
         <div class="sigem-toolbar-date">
-            <span class="sigem-toolbar-date-label">Desde</span>
-            <input type="date" wire:model.live="tableColumnSearches.fecha_desde" class="sigem-toolbar-date-input" title="Filtrar desde fecha" />
+            <label for="sigem-dash-fecha-desde" class="sigem-toolbar-date-label">Desde</label>
+            <input id="sigem-dash-fecha-desde" type="date" wire:model.live="tableColumnSearches.fecha_desde" class="sigem-toolbar-date-input" title="Filtrar desde fecha" aria-label="Filtrar desde fecha" />
         </div>
         <div class="sigem-toolbar-date">
-            <span class="sigem-toolbar-date-label">Hasta</span>
-            <input type="date" wire:model.live="tableColumnSearches.fecha_hasta" class="sigem-toolbar-date-input" title="Filtrar hasta fecha" />
+            <label for="sigem-dash-fecha-hasta" class="sigem-toolbar-date-label">Hasta</label>
+            <input id="sigem-dash-fecha-hasta" type="date" wire:model.live="tableColumnSearches.fecha_hasta" class="sigem-toolbar-date-input" title="Filtrar hasta fecha" aria-label="Filtrar hasta fecha" />
         </div>
 
         <button
@@ -93,40 +101,59 @@
                         @checked($todosEnPaginaSeleccionados)
                         class="sigem-checkbox"
                         title="Seleccionar solo esta página"
+                        aria-label="Seleccionar todos los equipos de esta página"
                     />
                 </th>
                 <th class="sigem-col-id" style="width: 52px; min-width: 50px; text-align: center;">#</th>
-                <th style="min-width: 170px; cursor: pointer; user-select: none;" wire:click="sortBy('departamento')" title="Ordenar por departamento">
-                    DEPARTAMENTO {!! $renderSort('departamento') !!}
+                <th style="min-width: 170px; user-select: none;" aria-sort="{{ $ariaSort('departamento') }}">
+                    <button type="button" wire:click="sortBy('departamento')" class="sigem-th-sort-btn" title="Ordenar por departamento" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
+                        DEPARTAMENTO {!! $renderSort('departamento') !!}
+                    </button>
                 </th>
-                <th style="min-width: 220px; cursor: pointer; user-select: none;" wire:click="sortBy('equipo')" title="Ordenar por equipo">
-                    EQUIPO {!! $renderSort('equipo') !!}
+                <th style="min-width: 220px; user-select: none;" aria-sort="{{ $ariaSort('equipo') }}">
+                    <button type="button" wire:click="sortBy('equipo')" class="sigem-th-sort-btn" title="Ordenar por equipo" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
+                        EQUIPO {!! $renderSort('equipo') !!}
+                    </button>
                 </th>
-                <th style="min-width: 120px; cursor: pointer; user-select: none;" wire:click="sortBy('categoria')" title="Ordenar por categoría">
-                    CATEGORÍA {!! $renderSort('categoria') !!}
+                <th style="min-width: 120px; user-select: none;" aria-sort="{{ $ariaSort('categoria') }}">
+                    <button type="button" wire:click="sortBy('categoria')" class="sigem-th-sort-btn" title="Ordenar por categoría" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
+                        CATEGORÍA {!! $renderSort('categoria') !!}
+                    </button>
                 </th>
-                <th style="min-width: 130px; cursor: pointer; user-select: none;" wire:click="sortBy('estado')" title="Ordenar por estado">
-                    ESTADO {!! $renderSort('estado') !!}
+                <th style="min-width: 130px; user-select: none;" aria-sort="{{ $ariaSort('estado') }}">
+                    <button type="button" wire:click="sortBy('estado')" class="sigem-th-sort-btn" title="Ordenar por estado" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
+                        ESTADO {!! $renderSort('estado') !!}
+                    </button>
                 </th>
                 @if($mostrarColumnaRenta)
                     <th style="min-width: 125px; user-select: none;" title="Estado de vigencia de equipos rentados (máximo 3 años)">
                         ESTADO RENTA
                     </th>
                 @endif
-                <th style="min-width: 160px; cursor: pointer; user-select: none;" wire:click="sortBy('area')" title="Ordenar por área">
-                    ÁREA {!! $renderSort('area') !!}
+                <th style="min-width: 160px; user-select: none;" aria-sort="{{ $ariaSort('area') }}">
+                    <button type="button" wire:click="sortBy('area')" class="sigem-th-sort-btn" title="Ordenar por área" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
+                        ÁREA {!! $renderSort('area') !!}
+                    </button>
                 </th>
-                <th style="min-width: 80px; cursor: pointer; user-select: none;" wire:click="sortBy('aula')" title="Ordenar por aula">
-                    AULA {!! $renderSort('aula') !!}
+                <th style="min-width: 80px; user-select: none;" aria-sort="{{ $ariaSort('aula') }}">
+                    <button type="button" wire:click="sortBy('aula')" class="sigem-th-sort-btn" title="Ordenar por aula" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
+                        AULA {!! $renderSort('aula') !!}
+                    </button>
                 </th>
-                <th style="min-width: 140px; cursor: pointer; user-select: none;" wire:click="sortBy('num_serie')" title="Ordenar por número de serie">
-                    NO. DE SERIE {!! $renderSort('num_serie') !!}
+                <th style="min-width: 140px; user-select: none;" aria-sort="{{ $ariaSort('num_serie') }}">
+                    <button type="button" wire:click="sortBy('num_serie')" class="sigem-th-sort-btn" title="Ordenar por número de serie" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
+                        NO. DE SERIE {!! $renderSort('num_serie') !!}
+                    </button>
                 </th>
-                <th style="min-width: 120px; cursor: pointer; user-select: none;" wire:click="sortBy('ip_address')" title="Ordenar por IP">
-                    IP {!! $renderSort('ip_address') !!}
+                <th style="min-width: 120px; user-select: none;" aria-sort="{{ $ariaSort('ip_address') }}">
+                    <button type="button" wire:click="sortBy('ip_address')" class="sigem-th-sort-btn" title="Ordenar por IP" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
+                        IP {!! $renderSort('ip_address') !!}
+                    </button>
                 </th>
-                <th style="min-width: 140px; cursor: pointer; user-select: none;" wire:click="sortBy('mac_address')" title="Ordenar por MAC">
-                    MAC {!! $renderSort('mac_address') !!}
+                <th style="min-width: 140px; user-select: none;" aria-sort="{{ $ariaSort('mac_address') }}">
+                    <button type="button" wire:click="sortBy('mac_address')" class="sigem-th-sort-btn" title="Ordenar por MAC" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
+                        MAC {!! $renderSort('mac_address') !!}
+                    </button>
                 </th>
                 <th style="min-width: 104px; width: 104px; text-align: center;">ACCIONES</th>
             </tr>
@@ -139,6 +166,7 @@
                             wire:click="deseleccionarTodos"
                             class="sigem-dash-filter-clear"
                             title="Limpiar selección"
+                            aria-label="Limpiar selección"
                             style="width: 24px; height: 24px; border: 1px solid var(--sig-border); border-radius: 4px; background: white; cursor: pointer; color: var(--sig-muted); display: inline-flex; align-items: center; justify-content: center; font-size: 11px;"
                         >
                             ✕
@@ -147,7 +175,7 @@
                 </th>
                 <th class="fi-table-individual-search-cell sigem-col-id" style="padding: 4px 6px;"></th>
                 <th class="fi-table-individual-search-cell" style="padding: 4px 6px;">
-                    <select wire:model.live="tableColumnSearches.departamento" class="fi-table-individual-search-select" title="Filtrar por departamento">
+                    <select wire:model.live="tableColumnSearches.departamento" class="fi-table-individual-search-select" title="Filtrar por departamento" aria-label="Filtrar por departamento" data-sigem-static-title="1">
                         <option value="">Todos</option>
                         @foreach (($departamentosFiltro ?? []) as $optVal => $optLbl)
                             @if($optVal !== '')
@@ -163,10 +191,11 @@
                         placeholder="Filtrar..."
                         class="sigem-dash-filter-input"
                         title="Filtrar por equipo o código"
+                        aria-label="Filtrar por equipo o código"
                     />
                 </th>
                 <th class="fi-table-individual-search-cell" style="padding: 4px 6px;">
-                    <select wire:model.live="tableColumnSearches.categoria" class="fi-table-individual-search-select" title="Filtrar por categoría">
+                    <select wire:model.live="tableColumnSearches.categoria" class="fi-table-individual-search-select" title="Filtrar por categoría" aria-label="Filtrar por categoría" data-sigem-static-title="1">
                         <option value="">Todas</option>
                         @foreach (($categoriasFiltro ?? []) as $optVal => $optLbl)
                             @if($optVal !== '')
@@ -176,7 +205,7 @@
                     </select>
                 </th>
                 <th class="fi-table-individual-search-cell" style="padding: 4px 6px;">
-                    <select wire:model.live="tableColumnSearches.estado" class="fi-table-individual-search-select" title="Filtrar por estado">
+                    <select wire:model.live="tableColumnSearches.estado" class="fi-table-individual-search-select" title="Filtrar por estado" aria-label="Filtrar por estado" data-sigem-static-title="1">
                         <option value="">Todos</option>
                         <option value="Disponible">Disponible</option>
                         <option value="Asignado">Asignado</option>
@@ -193,7 +222,7 @@
                     <th class="fi-table-individual-search-cell" style="padding: 4px 6px;"></th>
                 @endif
                 <th class="fi-table-individual-search-cell" style="padding: 4px 6px;">
-                    <select wire:model.live="tableColumnSearches.area" class="fi-table-individual-search-select" title="Filtrar por área">
+                    <select wire:model.live="tableColumnSearches.area" class="fi-table-individual-search-select" title="Filtrar por área" aria-label="Filtrar por área" data-sigem-static-title="1">
                         <option value="">Todas</option>
                         @foreach (($areasFiltro ?? []) as $optVal => $optLbl)
                             @if($optVal !== '')
@@ -203,7 +232,7 @@
                     </select>
                 </th>
                 <th class="fi-table-individual-search-cell" style="padding: 4px 6px;">
-                    <select wire:model.live="tableColumnSearches.aula" class="fi-table-individual-search-select" title="Filtrar por aula">
+                    <select wire:model.live="tableColumnSearches.aula" class="fi-table-individual-search-select" title="Filtrar por aula" aria-label="Filtrar por aula" data-sigem-static-title="1">
                         <option value="">Todas</option>
                         @foreach (($aulasFiltro ?? []) as $optVal => $optLbl)
                             @if($optVal !== '')
@@ -219,6 +248,7 @@
                         placeholder="Filtrar..."
                         class="sigem-dash-filter-input"
                         title="Filtrar por número de serie"
+                        aria-label="Filtrar por número de serie"
                     />
                 </th>
                 <th class="fi-table-individual-search-cell" style="padding: 4px 6px;">
@@ -228,6 +258,7 @@
                         placeholder="Filtrar..."
                         class="sigem-dash-filter-input"
                         title="Filtrar por dirección IP"
+                        aria-label="Filtrar por dirección IP"
                     />
                 </th>
                 <th class="fi-table-individual-search-cell" style="padding: 4px 6px;">
@@ -237,6 +268,7 @@
                         placeholder="Filtrar..."
                         class="sigem-dash-filter-input"
                         title="Filtrar por dirección MAC"
+                        aria-label="Filtrar por dirección MAC"
                     />
                 </th>
                 <th class="fi-table-individual-search-cell" style="padding: 4px 6px; text-align: center;">
@@ -248,6 +280,7 @@
                         x-on:click="$wire.resetTableColumnSearches()"
                         class="sigem-dash-filter-clear"
                         title="Limpiar filtros"
+                        aria-label="Limpiar filtros"
                         style="width: 26px; height: 26px; border: 1px solid var(--sig-border); border-radius: 4px; background: white; cursor: pointer; color: var(--sig-muted); display: inline-flex; align-items: center; justify-content: center;"
                     >
                         ✕

@@ -183,7 +183,8 @@ trait ConModalesBajaCambio
         Inventario $record,
         array $data,
         ?Departamento $origenDeptoObj = null,
-        ?Area $origenAreaObj = null
+        ?Area $origenAreaObj = null,
+        bool $esDirecto = true
     ): void {
         $record->refresh();
         $specs = is_array($record->especificaciones) ? $record->especificaciones : [];
@@ -206,8 +207,12 @@ trait ConModalesBajaCambio
         $nuevaAula = filled($data['aula'] ?? null) ? trim((string) $data['aula']) : null;
         $specs['cambio_nueva_aula'] = $nuevaAula;
         if ($nuevaAula !== null) {
-            $specs['aula'] = $nuevaAula;
-            $record->aula = $nuevaAula;
+            if ($esDirecto) {
+                $specs['aula'] = $nuevaAula;
+                $record->aula = $nuevaAula;
+            } else {
+                $specs['cambio_aula_destino'] = $nuevaAula;
+            }
         }
         $specs['cambio_motivo'] = $data['motivo'] ?? null;
 

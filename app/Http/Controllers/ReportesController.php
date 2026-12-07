@@ -41,13 +41,7 @@ class ReportesController
         if (! $esAdmin) {
             abort_unless($user->can('reportes.inventario'), 403);
             abort_if(in_array($canonical, self::REPORTES_SOLO_ADMIN, true), 403);
-
-            $visibilidad = Cache::get('sigem_reportes_visibilidad_ss', []);
-            if (is_array($visibilidad)) {
-                $visibleCanonical = $visibilidad[$canonical] ?? true;
-                $visibleAlias = $visibilidad[$tipo] ?? true;
-                abort_unless($visibleCanonical && $visibleAlias, 403);
-            }
+            abort_unless(\App\Services\ConfigPreferenciasService::esReporteVisibleParaSS($tipo), 403);
         }
 
         $formato = strtolower((string) $request->input('formato', 'xlsx'));

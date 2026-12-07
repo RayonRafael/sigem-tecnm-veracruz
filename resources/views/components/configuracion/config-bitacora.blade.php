@@ -28,22 +28,23 @@
         <input type="text"
                wire:model.live.debounce.300ms="bitacoraSearch"
                placeholder="🔍 Buscar usuario, equipo, evento o detalle..."
+               aria-label="Buscar en bitácora"
                style="min-width: 220px; flex: 1;">
 
-        <select wire:model.live="bitacoraUsuario" style="min-width: 170px;">
+        <select wire:model.live="bitacoraUsuario" aria-label="Filtrar bitácora por usuario" style="min-width: 170px;">
             <option value="">Todos los usuarios</option>
             @foreach ($usuarios as $uid => $uname)
                 <option value="{{ $uid }}">{{ $uname }}</option>
             @endforeach
         </select>
 
-        <select wire:model.live="bitacoraRol" style="min-width: 150px;">
+        <select wire:model.live="bitacoraRol" aria-label="Filtrar bitácora por rol" style="min-width: 150px;">
             <option value="">Todos los roles</option>
             <option value="Administrador">Administrador</option>
             <option value="Servicio Social">Servicio Social</option>
         </select>
 
-        <select wire:model.live="bitacoraAccion" style="min-width: 150px;">
+        <select wire:model.live="bitacoraAccion" aria-label="Filtrar bitácora por acción" style="min-width: 150px;">
             <option value="">Todas las acciones</option>
             <option value="created">Creación</option>
             <option value="updated">Actualización</option>

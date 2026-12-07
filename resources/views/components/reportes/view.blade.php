@@ -218,8 +218,8 @@
     @endif
 </div>
 
-{{-- Carga diferida segura de Chart.js y componente Alpine optimizado --}}
+{{-- Carga diferida local de Chart.js (sin dependencia de CDN externo) y componente Alpine optimizado --}}
 @once
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+    <script src="{{ asset('js/vendor/chart.umd.min.js') }}?v=4.4.7" defer></script>
     <script src="{{ asset('js/sigem-reportes-charts.js') }}?v={{ file_exists(public_path('js/sigem-reportes-charts.js')) ? filemtime(public_path('js/sigem-reportes-charts.js')) : 1 }}" defer></script>
 @endonce

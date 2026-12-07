@@ -6,3 +6,14 @@ storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*
 *.log
+.env
+.env.*
+!.env.example
+tests/
+scratch/
+screenshots/
+*.sqlite
+*.sqlite-journal
+.phpunit*
+public/css/scss/
+DEPLOY.md

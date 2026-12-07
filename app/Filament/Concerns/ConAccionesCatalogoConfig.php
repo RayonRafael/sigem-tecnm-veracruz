@@ -94,6 +94,7 @@ trait ConAccionesCatalogoConfig
         $meta = $this->getSlideOverHeaderMeta($singular);
 
         return Actions\CreateAction::make($nombre)
+            ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('create', $resource::getModel())))
             ->model($resource::getModel())
             ->modalHeading(fn () => $meta['icono'] . ' ' . $meta['titulo'])
             ->modalDescription(fn () => $meta['descripcion'])
@@ -145,6 +146,7 @@ trait ConAccionesCatalogoConfig
         $model = $resource::getModel();
 
         return Actions\EditAction::make($nombre)
+            ->authorize(fn (?Model $record = null): bool => (bool) (auth()->user()?->activo && ($record ? auth()->user()?->can('update', $record) : auth()->user()?->can('viewAny', $model))))
             ->model($model)
             ->modalHeading(function (?Model $record, array $arguments = []) use ($model) {
                 $rec = $record ?? $model::find($arguments['record'] ?? null);
@@ -172,6 +174,16 @@ trait ConAccionesCatalogoConfig
                 return $data;
             })
             ->before(function (array $data, Actions\EditAction $action, ?Model $record = null) use ($resource): void {
+                if ($resource === UserResource::class && $record instanceof User && $record->email === 'admin@tecnm.edu.mx') {
+                    $desactivando = array_key_exists('activo', $data) && ! (bool) $data['activo'];
+                    $cambiandoRol = isset($data['roles'])
+                        && UserResource::mapRoleToTipoUsuario($data['roles']) !== \App\Enums\RoleEnum::ADMIN->value;
+
+                    if ($desactivando || $cambiandoRol) {
+                        abort(403, 'No se puede desactivar ni cambiar el rol del administrador principal.');
+                    }
+                }
+
                 if ($resource !== ProveedorResource::class) {
                     return;
                 }
@@ -210,6 +222,7 @@ trait ConAccionesCatalogoConfig
         $entidad = str_replace('ver', '', $nombre);
 
         $action = Actions\ViewAction::make($nombre)
+            ->authorize(fn (?Model $record = null): bool => (bool) (auth()->user()?->activo && ($record ? auth()->user()?->can('view', $record) : auth()->user()?->can('viewAny', $model))))
             ->model($model)
             ->modalHeading(function (?Model $record, array $arguments = []) use ($model) {
                 $rec = $record ?? $model::find($arguments['record'] ?? null);

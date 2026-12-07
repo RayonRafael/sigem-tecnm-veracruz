@@ -256,9 +256,9 @@ button[role="switch"][aria-checked="true"] {
   background-color: #1d4ed8 !important;
 }
 
-/* Éxito */
+/* Éxito (WCAG AA >= 4.5:1 con texto blanco) */
 .fi-btn-color-success {
-  background-color: #10b981 !important;
+  background-color: #047857 !important;
   color: #ffffff !important;
   border: none !important;
 }
@@ -268,13 +268,13 @@ button[role="switch"][aria-checked="true"] {
 }
 
 .fi-btn-color-success:hover {
-  background-color: #059669 !important;
+  background-color: #065f46 !important;
 }
 
-/* Peligro */
+/* Peligro (WCAG AA >= 4.5:1 con texto blanco) */
 .fi-btn-color-danger,
 .btn-danger {
-  background-color: #ef4444 !important;
+  background-color: #b91c1c !important;
   color: #ffffff !important;
   border: none !important;
 }
@@ -286,12 +286,12 @@ button[role="switch"][aria-checked="true"] {
 
 .fi-btn-color-danger:hover,
 .btn-danger:hover {
-  background-color: #dc2626 !important;
+  background-color: #991b1b !important;
 }
 
-/* Advertencia */
+/* Advertencia (WCAG AA >= 4.5:1 con texto blanco) */
 .fi-btn-color-warning {
-  background-color: #f59e0b !important;
+  background-color: #b45309 !important;
   color: #ffffff !important;
   border: none !important;
 }
@@ -301,12 +301,12 @@ button[role="switch"][aria-checked="true"] {
 }
 
 .fi-btn-color-warning:hover {
-  background-color: #d97706 !important;
+  background-color: #92400e !important;
 }
 
-/* Info */
+/* Info (WCAG AA >= 4.5:1 con texto blanco) */
 .fi-btn-color-info {
-  background-color: #3b82f6 !important;
+  background-color: #1d4ed8 !important;
   color: #ffffff !important;
   border: none !important;
 }
@@ -316,7 +316,7 @@ button[role="switch"][aria-checked="true"] {
 }
 
 .fi-btn-color-info:hover {
-  background-color: #2563eb !important;
+  background-color: #1e40af !important;
 }
 
 /* Secundario / Gris */
@@ -337,35 +337,10 @@ button[role="switch"][aria-checked="true"] {
   background-color: #f1f5f9 !important;
 }
 
-/* ===== 8. BADGES Y ETIQUETAS ===== */
+/* ===== 8. BADGES Y ETIQUETAS (paleta WCAG AA consolidada en _filament-overrides.scss) ===== */
 .fi-badge {
   border-radius: 999px !important;
   font-weight: 500 !important;
-}
-
-.fi-badge-color-success {
-  background-color: #d1fae5 !important;
-  color: #059669 !important;
-}
-
-.fi-badge-color-warning {
-  background-color: #fef3c7 !important;
-  color: #d97706 !important;
-}
-
-.fi-badge-color-danger {
-  background-color: #fee2e2 !important;
-  color: #dc2626 !important;
-}
-
-.fi-badge-color-info {
-  background-color: #dbeafe !important;
-  color: #2563eb !important;
-}
-
-.fi-badge-color-gray {
-  background-color: #f1f5f9 !important;
-  color: #475569 !important;
 }
 
 /* ===== 9. BREADCRUMBS INTERNOS (OCULTOS — se usa "SIGEM › Sección" en topbar) ===== */

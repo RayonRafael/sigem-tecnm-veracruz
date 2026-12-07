@@ -20,7 +20,7 @@ class SigemPdfGenerator
             $config['pdf']['tamaño'] ?? 'letter',
             $config['pdf']['orientacion'] ?? 'portrait'
         );
-        $pdf->setOption('isRemoteEnabled', true);
+        $pdf->setOption('isRemoteEnabled', false);
         $pdf->setOption('enable_font_subsetting', true);
 
         return $pdf;
@@ -417,11 +417,15 @@ class SigemPdfGenerator
         if ($registros instanceof \Illuminate\Database\Eloquent\Collection) {
             $registros->loadMissing(['departamento', 'area.departamento', 'material.marca']);
         } else {
-            $registros->each(function ($item): void {
-                if ($item instanceof \App\Models\Inventario) {
-                    $item->loadMissing(['departamento', 'area.departamento', 'material.marca']);
-                }
-            });
+            $soloModelos = $registros
+                ->filter(fn ($item): bool => $item instanceof \App\Models\Inventario)
+                ->values()
+                ->all();
+
+            if (! empty($soloModelos)) {
+                \Illuminate\Database\Eloquent\Collection::make($soloModelos)
+                    ->loadMissing(['departamento', 'area.departamento', 'material.marca']);
+            }
         }
 
         $config = self::datosInstitucionales();

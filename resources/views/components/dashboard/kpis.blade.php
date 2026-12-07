@@ -34,6 +34,8 @@
                  role="button"
                  tabindex="0"
                  wire:click="filtrarKPI('todos')"
+                 @keydown.enter.prevent="$wire.filtrarKPI('todos')"
+                 @keydown.space.prevent="$wire.filtrarKPI('todos')"
                  title="Ver todos los equipos">
                 <div class="sigem-stat-ico sigem-i-primary">📦</div>
                 <div class="sigem-stat-val">{{ $totalActivos ?? 0 }}</div>
@@ -46,6 +48,8 @@
                  role="button"
                  tabindex="0"
                  wire:click="filtrarKPI('Disponible')"
+                 @keydown.enter.prevent="$wire.filtrarKPI('Disponible')"
+                 @keydown.space.prevent="$wire.filtrarKPI('Disponible')"
                  title="Ver equipos disponibles">
                 <div class="sigem-stat-ico sigem-i-success">✓</div>
                 <div class="sigem-stat-val">{{ $inventarioDisponibles ?? 0 }}</div>
@@ -58,6 +62,8 @@
                  role="button"
                  tabindex="0"
                  wire:click="filtrarKPI('En Mantenimiento')"
+                 @keydown.enter.prevent="$wire.filtrarKPI('En Mantenimiento')"
+                 @keydown.space.prevent="$wire.filtrarKPI('En Mantenimiento')"
                  title="Ver equipos en mantenimiento">
                 <div class="sigem-stat-ico sigem-i-warning">🔧</div>
                 <div class="sigem-stat-val">{{ $inventarioEnMantenimiento ?? 0 }}</div>
@@ -70,6 +76,8 @@
                  role="button"
                  tabindex="0"
                  wire:click="filtrarRequierenAtencionDirecto()"
+                 @keydown.enter.prevent="$wire.filtrarRequierenAtencionDirecto()"
+                 @keydown.space.prevent="$wire.filtrarRequierenAtencionDirecto()"
                  title="Ver equipos que requieren atención">
                 <div class="sigem-stat-ico sigem-i-danger">⚠️</div>
                 <div class="sigem-stat-val">{{ $requierenAtencion }}</div>
