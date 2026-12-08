@@ -16,13 +16,15 @@ class AdminUserSeeder extends Seeder
         }
 
         $defaultPassword = app()->environment('local', 'testing') ? 'admin123' : Str::random(24);
+        $envPassword = env('SEED_ADMIN_PASSWORD');
+        $password = filled($envPassword) ? $envPassword : $defaultPassword;
 
         // Solo crear si NO existe — nunca sobrescribir
         $admin = User::firstOrCreate(
             ['email' => 'admin@tecnm.edu.mx'],
             [
                 'name' => 'Administrador',
-                'password' => Hash::make(env('SEED_ADMIN_PASSWORD', $defaultPassword)),
+                'password' => Hash::make($password),
                 'tipo_usuario' => 'Administrador',
                 'activo' => true,
             ]
