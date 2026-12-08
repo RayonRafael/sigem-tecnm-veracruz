@@ -15,6 +15,7 @@ Este documento describe el procedimiento oficial para consultar, descargar y pro
 | **Frecuencia automática** | Cada **24 horas** (gestionada por TiDB Cloud; fija en plan free) |
 | **Retención** | Según la ventana vigente del plan gratuito de TiDB Cloud (consultar fecha del snapshot más antiguo en consola) |
 | **Ubicación en consola** | `TiDB Cloud Console` → seleccionar proyecto/clúster SIGEM → **Data Service** / **Backups** |
+| **Paridad de pruebas automatizadas** | Suite PHPUnit (482+ tests) ejecutada contra **MySQL** (`sigem_test` en local y servicio `mysql:8.0` en GitHub Actions CI), validando migraciones, restricciones FK y modo estricto sobre el mismo motor compatible con TiDB Cloud antes de cada despliegue |
 
 ---
 

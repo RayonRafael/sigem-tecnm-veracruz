@@ -21,7 +21,7 @@ Sistema integral para el control de inventario, gestión de préstamos, rentas y
 - **Roles y Permisos:** Spatie Laravel Permission
 - **Auditoría y Bitácora:** Spatie ActivityLog
 - **Frontend y Diseño:** Blade + SCSS modular + Tailwind CSS
-- **Bases de Datos:** MySQL 8 (Producción) / SQLite (Desarrollo y Testing automatizado)
+- **Bases de Datos:** TiDB Cloud / MySQL 8+ (Producción y Testing automatizado) / SQLite (Desarrollo local y fallback rápido de tests)
 - **Contenedor y Despliegue:** Docker en Render (Apache + PHP 8.4)
 
 ---
@@ -90,7 +90,7 @@ Sistema integral para el control de inventario, gestión de préstamos, rentas y
 ## Suite de Pruebas Automatizadas
 
 El proyecto cuenta con una cobertura integral de pruebas de integración, seguridad, arquitectura y regresión visual:
-- **482 tests automatizados (4,750 assertions)** pasando en verde con `BCRYPT_ROUNDS=4` en `phpunit.xml`.
+- **482 tests automatizados (4,750 assertions)** ejecutados por defecto sobre **MySQL** (`sigem_test`, mismo motor compatible con TiDB Cloud en producción, y servicio `mysql:8.0` en GitHub Actions CI) con `BCRYPT_ROUNDS=4` en `phpunit.xml`.
 - **38 capturas de regresión visual BackstopJS** (19 escenarios × escritorio `1366×900` y móvil `390×844`).
 - Cobertura de flujos críticos:
   - Autenticación, políticas granulares y aislamiento de paneles (Admin vs Servicio Social).
@@ -103,9 +103,25 @@ El proyecto cuenta con una cobertura integral de pruebas de integración, seguri
   - Paleta de comandos con tolerancia a acentos y navegación rápida.
   - Catálogos en modo solo lectura para roles restringidos.
 
-Para ejecutar toda la suite de pruebas PHP:
+#### Preparación y ejecución en MySQL (default)
+1. Asegúrate de tener MySQL corriendo localmente (por ejemplo con DBngin en `127.0.0.1:3306`) y crea una base dedicada **separada** de desarrollo (una sola vez):
+   ```sql
+   CREATE DATABASE sigem_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+2. Ejecuta toda la suite de pruebas PHP sobre MySQL:
+   ```bash
+   php artisan test
+   ```
+
+#### Fallback rápido en SQLite (sin MySQL local)
+Si necesitas ejecutar pruebas en un entorno sin servidor MySQL activo, puedes sobrescribir las variables de conexión en tiempo de ejecución:
 ```bash
-php artisan test
+# Linux / macOS / Git Bash
+DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
+```
+```powershell
+# Windows PowerShell
+$env:DB_CONNECTION='sqlite'; $env:DB_DATABASE=':memory:'; php artisan test
 ```
 
 Para ejecutar las pruebas de regresión visual (con el servidor local activo en `127.0.0.1:8010`):
