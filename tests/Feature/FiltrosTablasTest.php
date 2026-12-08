@@ -1,0 +1,523 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\EstadoInventario;
+use App\Enums\EstadoMantenimiento;
+use App\Enums\EstadoSolicitud;
+use App\Enums\RoleEnum;
+use App\Filament\Pages\ConfiguracionPage;
+use App\Filament\Pages\ReportesPage;
+use App\Filament\ServicioSocial\Pages\CatalogosPage as SSCatalogosPage;
+use App\Models\Area;
+use App\Models\Departamento;
+use App\Models\HistorialEstado;
+use App\Models\Inventario;
+use App\Models\Mantenimiento;
+use App\Models\MarcaMaterial;
+use App\Models\Material;
+use App\Models\Proveedor;
+use App\Models\Receptor;
+use App\Models\Solicitud;
+use App\Models\TipoMaterial;
+use App\Models\UnidadMedida;
+use App\Models\User;
+use App\Support\SigemReportExporter;
+use Carbon\Carbon;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
+use Tests\TestCase;
+
+class FiltrosTablasTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+
+    protected User $ss;
+
+    protected Departamento $deptoSistemas;
+
+    protected Departamento $deptoIndustrial;
+
+    protected Area $areaRedes;
+
+    protected Area $areaLab;
+
+    protected TipoMaterial $tipoPc;
+
+    protected TipoMaterial $tipoImpresora;
+
+    protected MarcaMaterial $marcaDell;
+
+    protected MarcaMaterial $marcaHp;
+
+    protected UnidadMedida $unidadPieza;
+
+    protected Material $matDellPc;
+
+    protected Material $matHpImp;
+
+    protected Receptor $receptorSistemas;
+
+    protected Receptor $receptorIndustrial;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $this->admin = User::factory()->create([
+            'name' => 'Admin Filtros',
+            'email' => 'admin.filtros@tecnm.edu.mx',
+            'tipo_usuario' => RoleEnum::ADMIN->value,
+            'activo' => true,
+        ]);
+        $this->admin->assignRole(RoleEnum::ADMIN->value);
+
+        $this->ss = User::factory()->create([
+            'name' => 'Servicio Filtros',
+            'email' => 'ss.filtros@tecnm.edu.mx',
+            'tipo_usuario' => RoleEnum::SERVICIO_TIPO->value,
+            'activo' => true,
+        ]);
+        $this->ss->assignRole(RoleEnum::SERVICIO_SOCIAL->value);
+
+        $this->deptoSistemas = Departamento::create(['nombre' => 'Depto Sistemas Filtros', 'encargado' => 'Jefe Sistemas']);
+        $this->deptoIndustrial = Departamento::create(['nombre' => 'Depto Industrial Filtros', 'encargado' => 'Jefe Industrial']);
+
+        $this->areaRedes = Area::create(['nombre' => 'Área Redes Filtros', 'id_departamento' => $this->deptoSistemas->id_departamento]);
+        $this->areaLab = Area::create(['nombre' => 'Área Lab Industrial', 'id_departamento' => $this->deptoIndustrial->id_departamento]);
+
+        $this->tipoPc = TipoMaterial::create(['nombre' => 'Computadora Filtro', 'familia' => 'Cómputo']);
+        $this->tipoImpresora = TipoMaterial::create(['nombre' => 'Impresora Filtro', 'familia' => 'Periféricos']);
+
+        $this->marcaDell = MarcaMaterial::create(['nombre' => 'DellFiltro']);
+        $this->marcaHp = MarcaMaterial::create(['nombre' => 'HPFiltro']);
+        $this->unidadPieza = UnidadMedida::create(['nombre' => 'PiezaFiltro']);
+
+        $this->matDellPc = Material::create([
+            'nombre' => 'OptiPlex Filtro 7090',
+            'modelo' => 'OPT-7090',
+            'id_marca' => $this->marcaDell->id_marca,
+            'id_tipodematerial' => $this->tipoPc->id_tipodematerial,
+            'id_unidad' => $this->unidadPieza->id_unidad,
+            'stock_minimo' => 2,
+        ]);
+
+        $this->matHpImp = Material::create([
+            'nombre' => 'LaserJet Filtro 400',
+            'modelo' => 'LJ-400',
+            'id_marca' => $this->marcaHp->id_marca,
+            'id_tipodematerial' => $this->tipoImpresora->id_tipodematerial,
+            'id_unidad' => $this->unidadPieza->id_unidad,
+            'stock_minimo' => 5,
+        ]);
+
+        $this->receptorSistemas = Receptor::create([
+            'nombre' => 'Carlos',
+            'apellido_paterno' => 'Mendoza',
+            'tipo' => 'Docente',
+            'id_area' => $this->areaRedes->id_area,
+        ]);
+
+        $this->receptorIndustrial = Receptor::create([
+            'nombre' => 'Laura',
+            'apellido_paterno' => 'Salinas',
+            'tipo' => 'Administrativo',
+            'id_area' => $this->areaLab->id_area,
+        ]);
+
+        SigemReportExporter::clearCache();
+    }
+
+    protected function crearEquipo(array $attrs = []): Inventario
+    {
+        return Inventario::create(array_merge([
+            'codigo' => 'FIL-' . strtoupper(uniqid()),
+            'num_serie' => 'SN-' . strtoupper(uniqid()),
+            'id_producto' => $this->matDellPc->id_producto,
+            'id_usuario' => $this->admin->id,
+            'departamento_id' => $this->deptoSistemas->id_departamento,
+            'area_id' => $this->areaRedes->id_area,
+            'estado' => EstadoInventario::Disponible->value,
+            'estado_registro' => 'Aprobado',
+            'tipo_propiedad' => 'Propio',
+            'fecha_registro' => '2026-06-10',
+        ], $attrs));
+    }
+
+    public function test_reportes_principales_filtran_por_texto_depto_estado_y_limpian_filtros(): void
+    {
+        $eq1 = $this->crearEquipo([
+            'codigo' => 'EQ-SIS-001',
+            'estado' => EstadoInventario::Disponible->value,
+            'departamento_id' => $this->deptoSistemas->id_departamento,
+            'area_id' => $this->areaRedes->id_area,
+        ]);
+        $eq2 = $this->crearEquipo([
+            'codigo' => 'EQ-IND-002',
+            'id_producto' => $this->matHpImp->id_producto,
+            'estado' => EstadoInventario::Disponible->value,
+            'departamento_id' => $this->deptoIndustrial->id_departamento,
+            'area_id' => $this->areaLab->id_area,
+        ]);
+        $this->crearEquipo([
+            'codigo' => 'EQ-DAN-003',
+            'estado' => EstadoInventario::Danado->value,
+            'departamento_id' => $this->deptoIndustrial->id_departamento,
+            'area_id' => $this->areaLab->id_area,
+        ]);
+
+        Mantenimiento::create([
+            'id_inventario' => $eq1->id_inventario,
+            'id_usuario_solicita' => $this->admin->id,
+            'tipo_servicio' => 'Personal Técnico',
+            'tipo_mantenimiento' => 'Preventivo',
+            'nombre_tecnico' => 'Técnico Alfa',
+            'descripcion_falla' => 'Limpieza preventiva',
+            'fecha_solicitud' => '2026-06-05',
+            'estado' => EstadoMantenimiento::PendienteRevisionAdmin->value,
+        ]);
+        Mantenimiento::create([
+            'id_inventario' => $eq2->id_inventario,
+            'id_usuario_solicita' => $this->admin->id,
+            'tipo_servicio' => 'Personal Técnico',
+            'tipo_mantenimiento' => 'Correctivo',
+            'nombre_tecnico' => 'Técnico Beta',
+            'descripcion_falla' => 'Fuente dañada',
+            'fecha_solicitud' => '2026-06-15',
+            'estado' => EstadoMantenimiento::EnProceso->value,
+        ]);
+
+        SigemReportExporter::clearCache();
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $lw = Livewire::test(ReportesPage::class)
+            ->call('cambiarReportePrincipal', 'equipos_mantenimiento');
+
+        // Sin filtros: ambos equipos visibles
+        $lw->assertSee('EQ-SIS-001')->assertSee('EQ-IND-002');
+
+        // Filtrar por tipo Correctivo -> solo EQ-IND-002 y muestra contador "Mostrando 1 de 2 resultados"
+        $lw->set('filtroTipo', 'Correctivo')
+            ->assertSee('EQ-IND-002')
+            ->assertDontSee('EQ-SIS-001')
+            ->assertSee('Mostrando 1 de 2 resultados')
+            ->assertSee('Limpiar filtros');
+
+        // Limpiar filtros restaura ambos registros
+        $lw->call('limpiarFiltrosNuevosReportes')
+            ->assertSet('filtroTipo', '')
+            ->assertSee('EQ-SIS-001')
+            ->assertSee('EQ-IND-002');
+
+        // Filtrar por búsqueda de texto en solicitudes de baja/dañados
+        $lw->call('cambiarReportePrincipal', 'equipos_baja_danados')
+            ->set('filtroSearch', 'EQ-DAN-003')
+            ->assertSee('EQ-DAN-003')
+            ->assertSee('Mostrando 1 de 1 resultados');
+    }
+
+    public function test_reportes_nuevos_filtran_antes_de_paginar_y_resetean_pagina(): void
+    {
+        // Crear 12 equipos en Sistemas (para forzar 2 páginas de 10) + 1 en Industrial
+        for ($i = 1; $i <= 12; $i++) {
+            $this->crearEquipo([
+                'codigo' => sprintf('BULK-SIS-%02d', $i),
+                'estado' => $i <= 2 ? EstadoInventario::Asignado->value : EstadoInventario::Disponible->value,
+                'departamento_id' => $this->deptoSistemas->id_departamento,
+                'area_id' => $this->areaRedes->id_area,
+            ]);
+        }
+        $this->crearEquipo([
+            'codigo' => 'UNICO-IND-99',
+            'id_producto' => $this->matHpImp->id_producto,
+            'estado' => EstadoInventario::Asignado->value,
+            'departamento_id' => $this->deptoIndustrial->id_departamento,
+            'area_id' => $this->areaLab->id_area,
+        ]);
+
+        // Rentas: 1 Vigente y 1 Vencida
+        $this->crearEquipo([
+            'codigo' => 'RENT-VIG-01',
+            'tipo_propiedad' => 'Rentado',
+            'fecha_fin_renta' => Carbon::now()->addYear(),
+        ]);
+        $this->crearEquipo([
+            'codigo' => 'RENT-VENC-02',
+            'tipo_propiedad' => 'Rentado',
+            'fecha_fin_renta' => Carbon::now()->subDays(15),
+        ]);
+
+        // Baja para histórico
+        $baja = $this->crearEquipo([
+            'codigo' => 'BAJA-FIL-01',
+            'estado' => EstadoInventario::DadoDeBaja->value,
+            'motivo_baja' => 'Obsolescencia programada',
+            'fecha_baja' => Carbon::create(2026, 6, 12, 10, 0, 0),
+        ]);
+
+        HistorialEstado::create([
+            'id_inventario' => $baja->id_inventario,
+            'id_usuario' => $this->admin->id,
+            'estado_anterior' => EstadoInventario::Disponible->value,
+            'estado_nuevo' => EstadoInventario::DadoDeBaja->value,
+            'motivo_cambio' => 'Cambio de área: Bodega → Soporte',
+            'fecha_cambio' => Carbon::create(2026, 6, 12, 10, 0, 0),
+        ]);
+
+        SigemReportExporter::clearCache();
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        // 1. Inventario General: navegar a página 2 y luego filtrar -> resetea paginación y filtra antes de paginar
+        $lw = Livewire::test(ReportesPage::class)
+            ->call('cambiarPestanaPrincipal', 'inventario')
+            ->call('cambiarReporteActivo', 'inventario_general')
+            ->call('cambiarPaginaNuevoReporte', 'inventario_general', 2)
+            ->set('filtroDepartamentoId', (string) $this->deptoIndustrial->id_departamento)
+            ->set('filtroTipo', (string) $this->tipoImpresora->id_tipodematerial)
+            ->assertSee('UNICO-IND-99')
+            ->assertDontSee('BULK-SIS-01');
+
+        $this->assertSame(1, $lw->instance()->getPaginaNuevoReporte('inventario_general'));
+
+        // Limpiar filtros restaura los equipos de página 1
+        $lw->call('limpiarFiltrosNuevosReportes')
+            ->assertSee('BULK-SIS-01');
+
+        // 2. Rentas: filtrar por estado Vencida
+        $lw->call('cambiarPestanaPrincipal', 'rentas')
+            ->call('cambiarReporteActivo', 'rent_seguimiento')
+            ->set('filtroEstado', 'Vencida')
+            ->assertSee('RENT-VENC-02')
+            ->assertDontSee('RENT-VIG-01');
+
+        // 3. Histórico de bajas: filtrar por texto de motivo
+        $lw->call('limpiarFiltrosNuevosReportes')
+            ->call('cambiarPestanaPrincipal', 'historico')
+            ->call('cambiarReporteActivo', 'historico_bajas')
+            ->set('filtroSearch', 'Obsolescencia')
+            ->assertSee('BAJA-FIL-01');
+    }
+
+    public function test_reportes_formatos_pdf_filtran_por_texto_depto_y_fechas(): void
+    {
+        $sol1 = Solicitud::create([
+            'id_usuario' => $this->admin->id,
+            'id_receptor' => $this->receptorSistemas->id_receptor,
+            'tipo_movimiento' => 'Asignacion Permanente',
+            'estado' => EstadoSolicitud::Autorizado->value,
+            'fecha_solicitud' => '2026-03-10',
+            'observaciones' => 'Entrega sala redes',
+        ]);
+        $sol2 = Solicitud::create([
+            'id_usuario' => $this->admin->id,
+            'id_receptor' => $this->receptorIndustrial->id_receptor,
+            'tipo_movimiento' => 'Asignacion Temporal',
+            'estado' => EstadoSolicitud::Pendiente->value,
+            'fecha_solicitud' => '2026-07-20',
+            'observaciones' => 'Entrega industrial',
+        ]);
+
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $lw = Livewire::test(ReportesPage::class)
+            ->call('cambiarPestanaPrincipal', 'formatos')
+            ->call('cambiarPestanaFormato', 'entrega')
+            ->set('formatoSearch', 'Carlos');
+
+        $solicitudes = $lw->instance()->getSolicitudesParaFormato();
+        $this->assertCount(1, $solicitudes);
+        $this->assertSame($sol1->id_solicitud, $solicitudes->first()->id_solicitud);
+
+        // Filtrar por rango de fecha que solo incluya sol2
+        $lw->call('limpiarFiltrosFormatos')
+            ->set('formatoFechaDesde', '2026-07-01')
+            ->set('formatoFechaHasta', '2026-07-31');
+
+        $solicitudesFecha = $lw->instance()->getSolicitudesParaFormato();
+        $this->assertCount(1, $solicitudesFecha);
+        $this->assertSame($sol2->id_solicitud, $solicitudesFecha->first()->id_solicitud);
+
+        // Limpiar restaura ambas
+        $lw->call('limpiarFiltrosFormatos');
+        $this->assertCount(2, $lw->instance()->getSolicitudesParaFormato());
+    }
+
+    public function test_configuracion_bitacora_filtra_por_fecha_usuario_accion_modelo_texto_y_pagina(): void
+    {
+        Activity::query()->delete();
+
+        // Crear 12 eventos para probar paginación + filtros combinados
+        for ($i = 1; $i <= 11; $i++) {
+            Activity::create([
+                'log_name' => 'default',
+                'description' => "Evento masivo {$i}",
+                'subject_type' => Inventario::class,
+                'subject_id' => $i,
+                'causer_type' => User::class,
+                'causer_id' => $this->admin->id,
+                'event' => 'created',
+                'properties' => ['equipo_codigo' => "BIT-{$i}"],
+                'created_at' => Carbon::create(2026, 2, 10, 10, $i, 0),
+                'updated_at' => Carbon::create(2026, 2, 10, 10, $i, 0),
+            ]);
+        }
+
+        Activity::create([
+            'log_name' => 'default',
+            'description' => 'Actualizacion especial de material',
+            'subject_type' => Material::class,
+            'subject_id' => $this->matDellPc->id_producto,
+            'causer_type' => User::class,
+            'causer_id' => $this->ss->id,
+            'event' => 'updated',
+            'properties' => [],
+            'created_at' => Carbon::create(2026, 8, 15, 14, 0, 0),
+            'updated_at' => Carbon::create(2026, 8, 15, 14, 0, 0),
+        ]);
+
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $lw = Livewire::test(ConfiguracionPage::class)
+            ->call('setTab', 'bitacora')
+            ->set('bitacoraPerPage', 10);
+
+        // Página 1 tiene 10 filas de 12 totales; avanzar a página 2 tiene 2 filas
+        $resP1 = $lw->instance()->getBitacoraResumen();
+        $this->assertSame(12, $resP1['total']);
+        $this->assertCount(10, $resP1['rows']);
+        $this->assertSame(2, $resP1['last_page']);
+
+        $lw->call('nextBitacoraPage', 2);
+        $this->assertCount(2, $lw->instance()->getBitacoraResumen()['rows']);
+
+        // Filtrar por fecha + modelo + usuario + acción + texto -> resetea a página 1 y deja exactamente 1 fila
+        $lw->set('bitacoraFechaDesde', '2026-08-01')
+            ->set('bitacoraFechaHasta', '2026-08-31')
+            ->set('bitacoraModelo', Material::class)
+            ->set('bitacoraUsuario', (string) $this->ss->id)
+            ->set('bitacoraAccion', 'updated')
+            ->set('bitacoraSearch', 'especial');
+
+        $resFilt = $lw->instance()->getBitacoraResumen();
+        $this->assertSame(1, $resFilt['total']);
+        $this->assertSame(12, $resFilt['total_base']);
+        $this->assertSame(1, $resFilt['page']);
+        $lw->assertSee('Mostrando 1 de 12 resultados')
+            ->assertSee('Limpiar filtros');
+
+        // Limpiar restaura todos los eventos
+        $lw->call('limpiarFiltrosBitacora');
+        $this->assertSame(12, $lw->instance()->getBitacoraResumen()['total']);
+        $this->assertFalse($lw->instance()->tieneFiltrosBitacoraActivos());
+    }
+
+    public function test_configuracion_catalogos_filtra_por_stock_estado_familia_y_pagina(): void
+    {
+        // Dar stock disponible suficiente solo a matDellPc (3 >= stock_minimo 2); matHpImp queda en stock bajo (0 < 5)
+        for ($i = 1; $i <= 3; $i++) {
+            $this->crearEquipo(['id_producto' => $this->matDellPc->id_producto]);
+        }
+
+        Proveedor::create(['nombre_empresa' => 'Proveedor Activo SA', 'activo' => true]);
+        Proveedor::create(['nombre_empresa' => 'Proveedor Inactivo SA', 'activo' => false]);
+
+        SigemReportExporter::clearCache();
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        // 1. Materiales: filtro Stock bajo -> solo matHpImp
+        $lw = Livewire::test(ConfiguracionPage::class)
+            ->call('setCatalogo', 'materiales')
+            ->set('filtroStockMaterial', 'bajo')
+            ->assertSee('LaserJet Filtro 400')
+            ->assertDontSee('OptiPlex Filtro 7090')
+            ->assertSee('Limpiar filtros');
+
+        // Con stock -> solo matDellPc
+        $lw->set('filtroStockMaterial', 'con_stock')
+            ->assertSee('OptiPlex Filtro 7090')
+            ->assertDontSee('LaserJet Filtro 400');
+
+        // Limpiar filtros restaura ambos
+        $lw->call('limpiarFiltrosCatalogo')
+            ->assertSee('OptiPlex Filtro 7090')
+            ->assertSee('LaserJet Filtro 400');
+
+        // 2. Proveedores: filtro estado Activo / Inactivo
+        $lw->call('setCatalogo', 'proveedores')
+            ->set('filtroEstadoProveedor', '0')
+            ->assertSee('Proveedor Inactivo SA')
+            ->assertDontSee('Proveedor Activo SA');
+
+        // 3. Tipos: filtro por familia
+        $lw->call('setCatalogo', 'tipos')
+            ->set('filtroFamiliaTipo', 'Periféricos')
+            ->assertSee('Impresora Filtro')
+            ->assertDontSee('Computadora Filtro');
+
+        // 4. Receptores: filtro por tipo de receptor
+        $lw->call('setCatalogo', 'receptores')
+            ->set('filtroTipoReceptor', 'Administrativo')
+            ->assertSee('Laura Salinas')
+            ->assertDontSee('Carlos Mendoza');
+    }
+
+    public function test_catalogos_ss_filtra_y_busca_en_modo_solo_lectura_sin_acciones_escritura(): void
+    {
+        for ($i = 1; $i <= 3; $i++) {
+            $this->crearEquipo(['id_producto' => $this->matDellPc->id_producto]);
+        }
+
+        SigemReportExporter::clearCache();
+        $this->actingAs($this->ss);
+        Filament::setCurrentPanel(Filament::getPanel('servicio-social'));
+
+        $lw = Livewire::test(SSCatalogosPage::class)
+            ->assertSee('Solo lectura')
+            ->assertDontSee('＋ Nuevo')
+            ->assertDontSee('editarDepartamento')
+            ->assertDontSee('eliminarDepartamento');
+
+        // Filtrar áreas por departamento
+        $lw->call('setCatalogo', 'areas')
+            ->set('filtroDepartamento', (string) $this->deptoIndustrial->id_departamento)
+            ->assertSee('Área Lab Industrial')
+            ->assertDontSee('Área Redes Filtros')
+            ->assertSee('Limpiar filtros');
+
+        // Limpiar filtros restaura todas las áreas
+        $lw->call('limpiarFiltros')
+            ->assertSee('Área Redes Filtros')
+            ->assertSee('Área Lab Industrial');
+
+        // Filtrar materiales por tipo, marca y stock bajo (sin botones de editar/eliminar)
+        $lw->call('setCatalogo', 'materiales')
+            ->set('filtroStockMaterial', 'bajo')
+            ->assertSee('LaserJet Filtro 400')
+            ->assertDontSee('OptiPlex Filtro 7090')
+            ->assertDontSee('editarMaterial')
+            ->assertDontSee('eliminarMaterial');
+
+        // Búsqueda por texto en receptores + filtro por tipo
+        $lw->call('setCatalogo', 'receptores')
+            ->set('filtroTipoReceptor', 'Docente')
+            ->set('search', 'Carlos')
+            ->assertSee('Carlos Mendoza')
+            ->assertDontSee('Laura Salinas');
+
+        // SS NO puede acceder a proveedores (403)
+        $lw->call('setCatalogo', 'proveedores')
+            ->assertForbidden();
+    }
+}
