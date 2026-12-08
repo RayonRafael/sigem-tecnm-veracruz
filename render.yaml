@@ -20,7 +20,52 @@ services:
       - key: APP_KEY
         sync: false
       - key: APP_URL
-        value: https://sigem-tecnm-veracruz.onrender.com
+        value: https://sigem-tecnm-veracruz-1.onrender.com
+      - key: APP_TIMEZONE
+        value: America/Mexico_City
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MYSQL_ATTR_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: APP_LOCALE
+        value: es
+
+  - type: cron
+    name: sigem-scheduler
+    runtime: docker
+    plan: free
+    schedule: "0 3 * * *"  # 3 AM UTC = 9 PM hora México (America/Mexico_City)
+    dockerfilePath: ./Dockerfile
+    dockerCommand: php artisan schedule:run
+    envVars:
+      - key: APP_ENV
+        value: "production"
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        value: https://sigem-tecnm-veracruz-1.onrender.com
       - key: APP_TIMEZONE
         value: America/Mexico_City
       - key: DB_CONNECTION
