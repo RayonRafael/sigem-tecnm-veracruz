@@ -890,6 +890,104 @@ div:has(> .sigem-bitacora-filters) p {
   outline-offset: 1px;
 }
 
+.sigem-bitacora-filters select.is-active,
+.sigem-filter-input.is-active {
+  border-color: var(--sig-primary);
+  background: var(--sig-primary-light, #eff6ff);
+  color: var(--sig-primary-dark, #1d4ed8);
+  font-weight: 600;
+}
+
+/* Shell responsivo de filtros (colapsable en móvil, siempre abierto en escritorio) */
+.sigem-filters-shell {
+  width: 100%;
+}
+
+.sigem-filters-shell--embedded .sigem-bitacora-filters {
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+}
+
+.sigem-filters-mobile-toggle {
+  display: none;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--sig-border);
+  background: var(--sig-surface);
+  color: var(--sig-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sigem-filters-shell--embedded .sigem-filters-mobile-toggle {
+  margin-bottom: 0;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+}
+
+.sigem-filters-active-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sig-primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sigem-filters-chevron {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--sig-muted);
+}
+
+.sigem-filter-search-group {
+  flex: 1 1 220px;
+  min-width: 200px;
+}
+
+.sigem-filter-search-input {
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  .sigem-filters-mobile-toggle {
+    display: flex;
+  }
+
+  .sigem-filters-collapsible {
+    display: none;
+  }
+
+  .sigem-filters-collapsible.is-open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sigem-filters-collapsible.is-open .sigem-filter-group,
+  .sigem-filters-collapsible.is-open .sigem-config-search,
+  .sigem-filters-collapsible.is-open select,
+  .sigem-filters-collapsible.is-open input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
 /* Tablas de reportes: layout libre sin restricciones de Filament (Consolidado desde _animations.scss — CSS-02) */
 .sigem-rep-table {
   width: 100% !important;
