@@ -9,7 +9,8 @@ return new class extends Migration
 {
     /**
      * PER-10: Elimina el índice secundario redundante `inventario_id_usuario_baja_idx`
-     * en MySQL/MariaDB/TiDB donde la FK ya genera automáticamente un índice sobre la columna.
+     * en MySQL/MariaDB/TiDB SOLO cuando existe otro índice independiente cubriendo
+     * `id_usuario_baja` (evita MySQL Error 1553 cuando InnoDB reutilizó ese índice para la FK).
      * En SQLite se omite porque SQLite no crea índices implícitos en FKs.
      */
     public function up(): void
@@ -19,11 +20,15 @@ return new class extends Migration
             return;
         }
 
-        $exists = DB::selectOne(
+        $targetExists = DB::selectOne(
             "SELECT 1 FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'inventario' AND index_name = 'inventario_id_usuario_baja_idx' LIMIT 1"
         );
 
-        if ($exists) {
+        $otherIndexExists = DB::selectOne(
+            "SELECT 1 FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'inventario' AND column_name = 'id_usuario_baja' AND seq_in_index = 1 AND index_name <> 'inventario_id_usuario_baja_idx' LIMIT 1"
+        );
+
+        if ($targetExists && $otherIndexExists) {
             Schema::table('inventario', function (Blueprint $table) {
                 $table->dropIndex('inventario_id_usuario_baja_idx');
             });
