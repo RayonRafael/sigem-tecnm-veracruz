@@ -2,6 +2,7 @@
 
 namespace App\Support\Reports;
 
+use App\Enums\EstadoInventario;
 use App\Models\Inventario;
 use Carbon\Carbon;
 
@@ -32,6 +33,34 @@ class SigemReportRowResolver
             $query->where(function ($q) use ($aulaVal) {
                 $q->where('inventario.aula', $aulaVal)
                     ->orWhereHas('salon', fn ($sq) => $sq->where('nombre', $aulaVal));
+            });
+        }
+
+        if (! empty($filtros['estado']) && strtoupper((string) $filtros['estado']) !== 'TODOS') {
+            $estadoNorm = EstadoInventario::normalize((string) $filtros['estado']);
+            if ($estadoNorm !== null && EstadoInventario::tryFrom($estadoNorm) !== null) {
+                $query->where('inventario.estado', $estadoNorm);
+            }
+        }
+
+        if (! empty($filtros['tipo']) && is_numeric($filtros['tipo'])) {
+            $tipoId = (int) $filtros['tipo'];
+            $query->whereHas('material', fn ($mq) => $mq->where('id_tipodematerial', $tipoId));
+        }
+
+        if (! empty($filtros['search'])) {
+            $term = trim((string) $filtros['search']);
+            $query->where(function ($q) use ($term): void {
+                $q->where('inventario.codigo', 'like', "%{$term}%")
+                    ->orWhere('inventario.num_serie', 'like', "%{$term}%")
+                    ->orWhere('inventario.modelo', 'like', "%{$term}%")
+                    ->orWhere('inventario.subtipo', 'like', "%{$term}%")
+                    ->orWhere('inventario.motivo_baja', 'like', "%{$term}%")
+                    ->orWhere('inventario.estado', 'like', "%{$term}%")
+                    ->orWhereHas('material', fn ($mq) => $mq->where('nombre', 'like', "%{$term}%"))
+                    ->orWhereHas('area', fn ($aq) => $aq->where('nombre', 'like', "%{$term}%"))
+                    ->orWhereHas('departamento', fn ($dq) => $dq->where('nombre', 'like', "%{$term}%"))
+                    ->orWhereHas('proveedor', fn ($pq) => $pq->where('nombre_empresa', 'like', "%{$term}%"));
             });
         }
 

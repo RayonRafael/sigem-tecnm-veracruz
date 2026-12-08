@@ -92,7 +92,179 @@
             $descCorta = $datos['descripcion_corta'] ?? ($repActivo['descripcion_corta'] ?? ($repActivo['descripcion'] ?? ''));
             $emptyState = $datos['empty_state'] ?? \App\Support\SigemLegacyReportBuilder::getEmptyStatePrincipales($repId);
             $esTablaVacia = $totalFilas === 0;
+            $tieneFiltrosPrinc = $livewire->tieneFiltrosReportesActivos();
+            $totalBasePrinc = $tieneFiltrosPrinc ? $livewire->getTotalSinFiltrosReportePrincipal($repId) : $totalFilas;
+            $deptosPrinc = $livewire->departamentosParaFiltros;
+            $conteoFiltrosPrinc = collect([
+                $livewire->filtroSearch ?? '',
+                $livewire->filtroDepartamentoId ?? '',
+                $livewire->filtroAreaId ?? '',
+                $livewire->filtroEstado ?? '',
+                $livewire->filtroTipo ?? '',
+                $livewire->filtroFechaDesde ?? '',
+                $livewire->filtroFechaHasta ?? '',
+            ])->filter(fn ($v) => filled($v))->count();
         @endphp
+
+        {{-- Barra de filtros contextuales para Reportes Principales --}}
+        <div class="sigem-filters-shell" x-data="{ filtersOpen: false }">
+            <button type="button"
+                    class="sigem-filters-mobile-toggle"
+                    @click="filtersOpen = !filtersOpen"
+                    :aria-expanded="filtersOpen ? 'true' : 'false'">
+                <span>🔍 Filtros</span>
+                @if ($conteoFiltrosPrinc > 0)
+                    <span class="sigem-filters-active-count">{{ $conteoFiltrosPrinc }}</span>
+                @endif
+                <span class="sigem-filters-chevron" x-text="filtersOpen ? '▲' : '▼'">▼</span>
+            </button>
+
+            <div class="sigem-filter-toolbar sigem-filters-collapsible" :class="{ 'is-open': filtersOpen }">
+                <div class="sigem-filter-group sigem-filter-search-group">
+                    <input id="sigem-princ-search"
+                           type="text"
+                           wire:model.live.debounce.300ms="filtroSearch"
+                           placeholder="🔍 Buscar en {{ mb_strtolower($tituloUi, 'UTF-8') }}..."
+                           aria-label="Buscar en reporte principal"
+                           class="sigem-filter-input sigem-filter-search-input">
+                </div>
+
+                @if ($repId !== 'movimientos_recientes')
+                    <div class="sigem-filter-group">
+                        <label for="sigem-princ-depto" class="sigem-filter-label">🏢 Depto:</label>
+                        <select id="sigem-princ-depto"
+                                wire:model.live="filtroDepartamentoId"
+                                aria-label="Filtrar reporte principal por departamento"
+                                class="sigem-filter-input {{ filled($livewire->filtroDepartamentoId) ? 'is-active' : '' }}"
+                                style="min-width: 165px;">
+                            <option value="">Todos los departamentos</option>
+                            @foreach ($deptosPrinc as $idDepto => $nombreDepto)
+                                <option value="{{ $idDepto }}">{{ $nombreDepto }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
+
+                @if (in_array($repId, ['inventario_categoria', 'equipos_area'], true))
+                    <div class="sigem-filter-group">
+                        <label for="sigem-princ-estado" class="sigem-filter-label">📌 Estado:</label>
+                        <select id="sigem-princ-estado"
+                                wire:model.live="filtroEstado"
+                                aria-label="Filtrar por estado de inventario"
+                                class="sigem-filter-input {{ filled($livewire->filtroEstado) ? 'is-active' : '' }}"
+                                style="min-width: 150px;">
+                            <option value="">Todos los estados</option>
+                            @foreach (\App\Enums\EstadoInventario::options() as $ev => $el)
+                                <option value="{{ $ev }}">{{ $el }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @elseif ($repId === 'equipos_mantenimiento')
+                    <div class="sigem-filter-group">
+                        <label for="sigem-princ-estado-mant" class="sigem-filter-label">📌 Estado:</label>
+                        <select id="sigem-princ-estado-mant"
+                                wire:model.live="filtroEstado"
+                                aria-label="Filtrar por estado de mantenimiento"
+                                class="sigem-filter-input {{ filled($livewire->filtroEstado) ? 'is-active' : '' }}"
+                                style="min-width: 145px;">
+                            <option value="">Todos los estados</option>
+                            @foreach (\App\Enums\EstadoMantenimiento::options() as $ev => $el)
+                                <option value="{{ $ev }}">{{ $el }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="sigem-filter-group">
+                        <label for="sigem-princ-tipo-mant" class="sigem-filter-label">🔧 Tipo:</label>
+                        <select id="sigem-princ-tipo-mant"
+                                wire:model.live="filtroTipo"
+                                aria-label="Filtrar por tipo de mantenimiento"
+                                class="sigem-filter-input {{ filled($livewire->filtroTipo) ? 'is-active' : '' }}"
+                                style="min-width: 135px;">
+                            <option value="">Todos los tipos</option>
+                            <option value="Preventivo">Preventivo</option>
+                            <option value="Correctivo">Correctivo</option>
+                            <option value="Mejora">Mejora</option>
+                        </select>
+                    </div>
+                @elseif ($repId === 'equipos_baja_danados')
+                    <div class="sigem-filter-group">
+                        <label for="sigem-princ-estado-baja" class="sigem-filter-label">📌 Estado:</label>
+                        <select id="sigem-princ-estado-baja"
+                                wire:model.live="filtroEstado"
+                                aria-label="Filtrar por estado de baja o daño"
+                                class="sigem-filter-input {{ filled($livewire->filtroEstado) ? 'is-active' : '' }}"
+                                style="min-width: 150px;">
+                            <option value="">Todos</option>
+                            <option value="Solicitud de baja">Solicitud de baja</option>
+                            <option value="Dado de baja">Dado de baja</option>
+                            <option value="Dañado">Dañado</option>
+                        </select>
+                    </div>
+                @elseif ($repId === 'solicitudes_tipo_estado')
+                    <div class="sigem-filter-group">
+                        <label for="sigem-princ-estado-sol" class="sigem-filter-label">📌 Estado:</label>
+                        <select id="sigem-princ-estado-sol"
+                                wire:model.live="filtroEstado"
+                                aria-label="Filtrar por estado de solicitud"
+                                class="sigem-filter-input {{ filled($livewire->filtroEstado) ? 'is-active' : '' }}"
+                                style="min-width: 140px;">
+                            <option value="">Todos los estados</option>
+                            @foreach (\App\Enums\EstadoSolicitud::options() as $ev => $el)
+                                <option value="{{ $ev }}">{{ $el }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="sigem-filter-group">
+                        <label for="sigem-princ-tipo-sol" class="sigem-filter-label">📋 Movimiento:</label>
+                        <select id="sigem-princ-tipo-sol"
+                                wire:model.live="filtroTipo"
+                                aria-label="Filtrar por tipo de movimiento"
+                                class="sigem-filter-input {{ filled($livewire->filtroTipo) ? 'is-active' : '' }}"
+                                style="min-width: 165px;">
+                            <option value="">Todos los tipos</option>
+                            <option value="Asignacion Permanente">Asignación Permanente</option>
+                            <option value="Asignacion Temporal">Asignación Temporal</option>
+                            <option value="Renta Externa">Renta Externa</option>
+                        </select>
+                    </div>
+                @elseif ($repId === 'movimientos_recientes')
+                    <div class="sigem-filter-group">
+                        <label for="sigem-princ-accion" class="sigem-filter-label">⚡ Acción:</label>
+                        <select id="sigem-princ-accion"
+                                wire:model.live="filtroEstado"
+                                aria-label="Filtrar por tipo de acción"
+                                class="sigem-filter-input {{ filled($livewire->filtroEstado) ? 'is-active' : '' }}"
+                                style="min-width: 145px;">
+                            <option value="">Todas las acciones</option>
+                            <option value="created">Creación</option>
+                            <option value="updated">Actualización</option>
+                            <option value="deleted">Eliminación</option>
+                        </select>
+                    </div>
+                @endif
+
+                @if (in_array($repId, ['equipos_mantenimiento', 'equipos_baja_danados', 'solicitudes_tipo_estado', 'movimientos_recientes'], true))
+                    <div class="sigem-filter-group sigem-filter-fecha">
+                        <label for="sigem-princ-desde" class="sigem-filter-label">📅 Desde:</label>
+                        <input id="sigem-princ-desde" type="date" wire:model.live="filtroFechaDesde" aria-label="Fecha desde" class="sigem-filter-input">
+                    </div>
+                    <div class="sigem-filter-group sigem-filter-fecha">
+                        <label for="sigem-princ-hasta" class="sigem-filter-label">📅 Hasta:</label>
+                        <input id="sigem-princ-hasta" type="date" wire:model.live="filtroFechaHasta" aria-label="Fecha hasta" class="sigem-filter-input">
+                    </div>
+                @endif
+
+                @if ($tieneFiltrosPrinc)
+                    <span class="sigem-config-counter-badge">Mostrando {{ $totalFilas }} de {{ $totalBasePrinc }} resultados</span>
+                    <button type="button"
+                            wire:click="limpiarFiltrosNuevosReportes"
+                            class="sigem-btn-export-csv"
+                            style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;">
+                        ✕ Limpiar filtros
+                    </button>
+                @endif
+            </div>
+        </div>
 
         <div class="sigem-rep-card sigem-principal-panel"
              role="tabpanel"
@@ -182,7 +354,9 @@
             {{-- Pie del reporte: conteo y paginación (10 por tabla) --}}
             <div class="sigem-rep-principal-footer">
                 <div class="sigem-rep-meta">
-                    @if ($totalFilas === 0)
+                    @if ($tieneFiltrosPrinc)
+                        Mostrando {{ $totalFilas }} de {{ $totalBasePrinc }} resultados
+                    @elseif ($totalFilas === 0)
                         Mostrando 0 de 0 registros
                     @elseif ($totalFilas <= $porPagina)
                         Mostrando {{ $totalFilas }} de {{ $totalFilas }} {{ $totalFilas === 1 ? 'registro' : 'registros' }}

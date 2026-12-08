@@ -13,11 +13,16 @@ use App\Support\SigemLegacyReportBuilder;
  */
 class LegacyInventarioReportsBuilder
 {
-    public static function inventarioCategoria(string $fecha, string $formato): array
+    public static function inventarioCategoria(string $fecha, string $formato, array $filtros = []): array
     {
-        $tipos = TipoMaterial::orderBy('nombre')->get();
+        $tiposQ = TipoMaterial::orderBy('nombre');
+        if (! empty($filtros['search'])) {
+            $term = trim((string) $filtros['search']);
+            $tiposQ->where('nombre', 'like', "%{$term}%");
+        }
+        $tipos = $tiposQ->get();
 
-        $stats = Inventario::query()
+        $statsQ = Inventario::query()
             ->join('material', 'inventario.id_producto', '=', 'material.id_producto')
             ->selectRaw("
                 material.id_tipodematerial as tipo_id,
@@ -31,7 +36,26 @@ class LegacyInventarioReportsBuilder
                 SUM(CASE WHEN inventario.estado IN ('Dañado', 'Dado de baja', 'Solicitud de baja') THEN 1 ELSE 0 END) as danados_baja,
                 SUM(CASE WHEN inventario.estado IN ('Solicitud de baja', 'Dañado', 'Dado de baja') OR inventario.estado_registro = 'Rechazado' THEN 1 ELSE 0 END) as solicitud_baja
             ")
-            ->groupBy('material.id_tipodematerial')
+            ->groupBy('material.id_tipodematerial');
+
+        if (! empty($filtros['departamento_id'])) {
+            $deptoId = (int) $filtros['departamento_id'];
+            $statsQ->where(function ($q) use ($deptoId): void {
+                $q->where('inventario.departamento_id', $deptoId)
+                    ->orWhereHas('area', fn ($aq) => $aq->where('id_departamento', $deptoId));
+            });
+        }
+        if (! empty($filtros['area_id'])) {
+            $statsQ->where('inventario.area_id', (int) $filtros['area_id']);
+        }
+        if (! empty($filtros['estado'])) {
+            $estadoNorm = EstadoInventario::normalize((string) $filtros['estado']);
+            if ($estadoNorm !== null && EstadoInventario::tryFrom($estadoNorm) !== null) {
+                $statsQ->where('inventario.estado', $estadoNorm);
+            }
+        }
+
+        $stats = $statsQ
             ->get()
             ->keyBy('tipo_id');
 
@@ -119,10 +143,31 @@ class LegacyInventarioReportsBuilder
         ];
     }
 
-    public static function equiposArea(string $fecha, string $formato): array
+    public static function equiposArea(string $fecha, string $formato, array $filtros = []): array
     {
-        $areas = Area::with('departamento')->orderBy('nombre')->get();
-        $inventarios = Inventario::select(['id_inventario', 'area_id', 'ubicacion_fisica', 'especificaciones', 'tipo_propiedad', 'estado', 'estado_registro'])->get();
+        $areasQ = Area::with('departamento')->orderBy('nombre');
+        if (! empty($filtros['departamento_id'])) {
+            $areasQ->where('id_departamento', (int) $filtros['departamento_id']);
+        }
+        if (! empty($filtros['area_id'])) {
+            $areasQ->where('id_area', (int) $filtros['area_id']);
+        }
+        if (! empty($filtros['search'])) {
+            $term = trim((string) $filtros['search']);
+            $areasQ->where(function ($q) use ($term): void {
+                $q->where('nombre', 'like', "%{$term}%")
+                    ->orWhereHas('departamento', fn ($dq) => $dq->where('nombre', 'like', "%{$term}%"));
+            });
+        }
+        $areas = $areasQ->get();
+        $invQ = Inventario::select(['id_inventario', 'area_id', 'ubicacion_fisica', 'especificaciones', 'tipo_propiedad', 'estado', 'estado_registro']);
+        if (! empty($filtros['estado'])) {
+            $estadoNorm = EstadoInventario::normalize((string) $filtros['estado']);
+            if ($estadoNorm !== null && EstadoInventario::tryFrom($estadoNorm) !== null) {
+                $invQ->where('estado', $estadoNorm);
+            }
+        }
+        $inventarios = $invQ->get();
 
         $areasById = $areas->keyBy(fn ($a) => (string) $a->id_area);
         $asignadosPorArea = [];

@@ -3,19 +3,61 @@
 namespace App\Support\Reports\Legacy;
 
 use App\Enums\EstadoInventario;
+use App\Enums\EstadoMantenimiento;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
+use Carbon\Carbon;
 
 /**
  * Reportes principales legacy de Equipos en mantenimiento y Solicitudes de baja/dañados (COD-02).
  */
 class LegacyOperacionReportsBuilder
 {
-    public static function equiposMantenimiento(string $fecha, string $formato): array
+    public static function equiposMantenimiento(string $fecha, string $formato, array $filtros = []): array
     {
-        $mantenimientos = Mantenimiento::with(['inventario.material.tipo', 'inventario.area.departamento', 'inventario.departamento', 'inventario.salon'])
-            ->latest('fecha_solicitud')
-            ->get();
+        $mantsQ = Mantenimiento::with(['inventario.material.tipo', 'inventario.area.departamento', 'inventario.departamento', 'inventario.salon'])
+            ->latest('fecha_solicitud');
+
+        if (! empty($filtros['estado'])) {
+            $estadoNorm = EstadoMantenimiento::normalize((string) $filtros['estado']);
+            if ($estadoNorm !== null && EstadoMantenimiento::tryFrom($estadoNorm) !== null) {
+                $mantsQ->where('estado', $estadoNorm);
+            }
+        }
+        if (! empty($filtros['tipo']) && in_array((string) $filtros['tipo'], ['Preventivo', 'Correctivo', 'Mejora'], true)) {
+            $mantsQ->where('tipo_mantenimiento', (string) $filtros['tipo']);
+        }
+        if (! empty($filtros['fecha_desde'])) {
+            $mantsQ->where('fecha_solicitud', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
+        }
+        if (! empty($filtros['fecha_hasta'])) {
+            $mantsQ->where('fecha_solicitud', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
+        }
+        if (! empty($filtros['departamento_id'])) {
+            $deptoId = (int) $filtros['departamento_id'];
+            $mantsQ->whereHas('inventario', function ($inv) use ($deptoId): void {
+                $inv->where('departamento_id', $deptoId)
+                    ->orWhereHas('area', fn ($aq) => $aq->where('id_departamento', $deptoId));
+            });
+        }
+        if (! empty($filtros['area_id'])) {
+            $mantsQ->whereHas('inventario', fn ($inv) => $inv->where('area_id', (int) $filtros['area_id']));
+        }
+        if (! empty($filtros['search'])) {
+            $term = trim((string) $filtros['search']);
+            $mantsQ->where(function ($q) use ($term): void {
+                $q->where('nombre_tecnico', 'like', "%{$term}%")
+                    ->orWhere('descripcion_falla', 'like', "%{$term}%")
+                    ->orWhere('tipo_mantenimiento', 'like', "%{$term}%")
+                    ->orWhereHas('inventario', function ($inv) use ($term): void {
+                        $inv->where('codigo', 'like', "%{$term}%")
+                            ->orWhere('num_serie', 'like', "%{$term}%")
+                            ->orWhereHas('material', fn ($mq) => $mq->where('nombre', 'like', "%{$term}%"));
+                    });
+            });
+        }
+
+        $mantenimientos = $mantsQ->get();
         $rows = [];
 
         if ($formato === 'csv') {
@@ -97,9 +139,9 @@ class LegacyOperacionReportsBuilder
         ];
     }
 
-    public static function equiposBajaDanados(string $fecha, string $formato): array
+    public static function equiposBajaDanados(string $fecha, string $formato, array $filtros = []): array
     {
-        $inventarios = Inventario::with(['material.tipo', 'area.departamento', 'departamento'])
+        $invQ = Inventario::with(['material.tipo', 'area.departamento', 'departamento'])
             ->where(function ($q) {
                 $q->whereIn('estado', [
                     EstadoInventario::SolicitudDeBaja->value,
@@ -107,7 +149,50 @@ class LegacyOperacionReportsBuilder
                     EstadoInventario::DadoDeBaja->value,
                 ])
                     ->orWhere('estado_registro', 'Rechazado');
-            })
+            });
+
+        if (! empty($filtros['estado'])) {
+            $estadoNorm = EstadoInventario::normalize((string) $filtros['estado']);
+            if ($estadoNorm !== null && EstadoInventario::tryFrom($estadoNorm) !== null) {
+                $invQ->where('estado', $estadoNorm);
+            }
+        }
+        if (! empty($filtros['departamento_id'])) {
+            $deptoId = (int) $filtros['departamento_id'];
+            $invQ->where(function ($q) use ($deptoId): void {
+                $q->where('departamento_id', $deptoId)
+                    ->orWhereHas('area', fn ($aq) => $aq->where('id_departamento', $deptoId));
+            });
+        }
+        if (! empty($filtros['area_id'])) {
+            $invQ->where('area_id', (int) $filtros['area_id']);
+        }
+        if (! empty($filtros['fecha_desde'])) {
+            $desde = Carbon::parse($filtros['fecha_desde'])->startOfDay();
+            $invQ->where(function ($q) use ($desde): void {
+                $q->where('fecha_baja', '>=', $desde)
+                    ->orWhere(fn ($sub) => $sub->whereNull('fecha_baja')->where('updated_at', '>=', $desde));
+            });
+        }
+        if (! empty($filtros['fecha_hasta'])) {
+            $hasta = Carbon::parse($filtros['fecha_hasta'])->endOfDay();
+            $invQ->where(function ($q) use ($hasta): void {
+                $q->where('fecha_baja', '<=', $hasta)
+                    ->orWhere(fn ($sub) => $sub->whereNull('fecha_baja')->where('updated_at', '<=', $hasta));
+            });
+        }
+        if (! empty($filtros['search'])) {
+            $term = trim((string) $filtros['search']);
+            $invQ->where(function ($q) use ($term): void {
+                $q->where('codigo', 'like', "%{$term}%")
+                    ->orWhere('num_serie', 'like', "%{$term}%")
+                    ->orWhere('motivo_baja', 'like', "%{$term}%")
+                    ->orWhereHas('material', fn ($mq) => $mq->where('nombre', 'like', "%{$term}%"))
+                    ->orWhereHas('area', fn ($aq) => $aq->where('nombre', 'like', "%{$term}%"));
+            });
+        }
+
+        $inventarios = $invQ
             ->latest('updated_at')
             ->get();
 

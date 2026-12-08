@@ -85,6 +85,77 @@
         </div>
     </div>
 
+    {{-- Barra de filtros unificada para TODAS las sub-pestañas de Formatos PDF --}}
+    @if ($pestanaFormatoActiva !== 'filtrar')
+        @php
+            $deptosFormatos = $livewire->departamentosParaFiltros;
+            $tieneFiltrosFmt = $livewire->tieneFiltrosFormatosActivos();
+            $conteoFmtActivos = collect([
+                $livewire->formatoSearch ?? '',
+                $livewire->formatoDepartamentoId ?? '',
+                $livewire->formatoFechaDesde ?? '',
+                $livewire->formatoFechaHasta ?? '',
+                $livewire->formatoEstado ?? '',
+            ])->filter(fn ($v) => filled($v))->count();
+        @endphp
+        <div class="sigem-filters-shell" x-data="{ filtersOpen: false }">
+            <button type="button"
+                    class="sigem-filters-mobile-toggle"
+                    @click="filtersOpen = !filtersOpen"
+                    :aria-expanded="filtersOpen ? 'true' : 'false'">
+                <span>🔍 Filtros</span>
+                @if ($conteoFmtActivos > 0)
+                    <span class="sigem-filters-active-count">{{ $conteoFmtActivos }}</span>
+                @endif
+                <span class="sigem-filters-chevron" x-text="filtersOpen ? '▲' : '▼'">▼</span>
+            </button>
+
+            <div class="sigem-filter-toolbar sigem-filters-collapsible" :class="{ 'is-open': filtersOpen }">
+                <div class="sigem-filter-group sigem-filter-search-group">
+                    <input id="sigem-fmt-search"
+                           type="text"
+                           wire:model.live.debounce.300ms="formatoSearch"
+                           placeholder="🔍 Buscar folio, código, equipo, receptor o técnico..."
+                           aria-label="Buscar en formatos PDF"
+                           class="sigem-filter-input sigem-filter-search-input">
+                </div>
+
+                <div class="sigem-filter-group">
+                    <label for="sigem-fmt-depto" class="sigem-filter-label">🏢 Depto:</label>
+                    <select id="sigem-fmt-depto"
+                            wire:model.live="formatoDepartamentoId"
+                            aria-label="Filtrar formatos por departamento"
+                            class="sigem-filter-input {{ filled($livewire->formatoDepartamentoId) ? 'is-active' : '' }}"
+                            style="min-width: 165px;">
+                        <option value="">Todos los departamentos</option>
+                        @foreach ($deptosFormatos as $idDepto => $nombreDepto)
+                            <option value="{{ $idDepto }}">{{ $nombreDepto }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="sigem-filter-group sigem-filter-fecha">
+                    <label for="sigem-fmt-desde" class="sigem-filter-label">📅 Desde:</label>
+                    <input id="sigem-fmt-desde" type="date" wire:model.live="formatoFechaDesde" aria-label="Formatos desde fecha" class="sigem-filter-input">
+                </div>
+
+                <div class="sigem-filter-group sigem-filter-fecha">
+                    <label for="sigem-fmt-hasta" class="sigem-filter-label">📅 Hasta:</label>
+                    <input id="sigem-fmt-hasta" type="date" wire:model.live="formatoFechaHasta" aria-label="Formatos hasta fecha" class="sigem-filter-input">
+                </div>
+
+                @if ($tieneFiltrosFmt)
+                    <button type="button"
+                            wire:click="limpiarFiltrosFormatos"
+                            class="sigem-btn-export-csv"
+                            style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;">
+                        ✕ Limpiar filtros
+                    </button>
+                @endif
+            </div>
+        </div>
+    @endif
+
     {{-- Tablas Desglosadas (carga perezosa: SOLO consulta la sub-pestaña activa) --}}
     <div class="sigem-fmt-tab-content">
         {{-- TABLA 1: ENTREGA DE EQUIPO --}}

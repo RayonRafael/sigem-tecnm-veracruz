@@ -120,9 +120,17 @@
     @endif
 
     {{-- Pie de la tabla: conteo y paginación (10 por página) --}}
+    @php
+        $tieneFiltrosTabla = method_exists($livewire, 'tieneFiltrosReportesActivos') && $livewire->tieneFiltrosReportesActivos();
+        $totalSinFiltrosTabla = $tieneFiltrosTabla && method_exists($livewire, 'getTotalSinFiltrosNuevoReporte')
+            ? $livewire->getTotalSinFiltrosNuevoReporte($repId)
+            : $totalFilas;
+    @endphp
     <div class="sigem-rep-principal-footer">
         <div class="sigem-rep-meta">
-            @if ($totalFilas === 0)
+            @if ($tieneFiltrosTabla)
+                Mostrando {{ $totalFilas }} de {{ $totalSinFiltrosTabla }} resultados
+            @elseif ($totalFilas === 0)
                 Mostrando 0 de 0 registros
             @elseif ($totalFilas <= $porPagina)
                 Mostrando {{ $totalFilas }} de {{ $totalFilas }} {{ $totalFilas === 1 ? 'registro' : 'registros' }}

@@ -2,8 +2,11 @@
 
 namespace App\Support\Reports\Legacy;
 
+use App\Enums\EstadoSolicitud;
 use App\Models\Solicitud;
+use App\Models\User;
 use App\Support\SigemLegacyReportBuilder;
+use Carbon\Carbon;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -11,10 +14,43 @@ use Spatie\Activitylog\Models\Activity;
  */
 class LegacyActividadReportsBuilder
 {
-    public static function solicitudes(string $fecha, string $formato): array
+    public static function solicitudes(string $fecha, string $formato, array $filtros = []): array
     {
+        $aplicarFiltrosSol = static function ($q) use ($filtros): void {
+            if (! empty($filtros['estado'])) {
+                $estadoNorm = EstadoSolicitud::normalize((string) $filtros['estado']);
+                if ($estadoNorm !== null && EstadoSolicitud::tryFrom($estadoNorm) !== null) {
+                    $q->where('estado', $estadoNorm);
+                }
+            }
+            if (! empty($filtros['tipo']) && in_array((string) $filtros['tipo'], ['Asignacion Temporal', 'Asignacion Permanente', 'Renta Externa'], true)) {
+                $q->where('tipo_movimiento', (string) $filtros['tipo']);
+            }
+            if (! empty($filtros['fecha_desde'])) {
+                $q->where('fecha_solicitud', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
+            }
+            if (! empty($filtros['fecha_hasta'])) {
+                $q->where('fecha_solicitud', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
+            }
+            if (! empty($filtros['departamento_id'])) {
+                $deptoId = (int) $filtros['departamento_id'];
+                $q->whereHas('receptor.area', fn ($aq) => $aq->where('id_departamento', $deptoId));
+            }
+            if (! empty($filtros['search'])) {
+                $term = trim((string) $filtros['search']);
+                $q->where(function ($sub) use ($term): void {
+                    $sub->where('tipo_movimiento', 'like', "%{$term}%")
+                        ->orWhere('estado', 'like', "%{$term}%")
+                        ->orWhere('observaciones', 'like', "%{$term}%")
+                        ->orWhereHas('receptor', fn ($rq) => $rq->where('nombre', 'like', "%{$term}%")->orWhere('apellido_paterno', 'like', "%{$term}%"));
+                });
+            }
+        };
+
         if ($formato === 'csv') {
-            $solicitudes = Solicitud::with(['usuario', 'receptor.area.departamento'])->latest('fecha_solicitud')->get();
+            $solQ = Solicitud::with(['usuario', 'receptor.area.departamento'])->latest('fecha_solicitud');
+            $aplicarFiltrosSol($solQ);
+            $solicitudes = $solQ->get();
             $rows = [];
             foreach ($solicitudes as $s) {
                 $rows[] = [
@@ -40,7 +76,9 @@ class LegacyActividadReportsBuilder
             ];
         }
 
-        $stats = Solicitud::query()
+        $statsQ = Solicitud::query();
+        $aplicarFiltrosSol($statsQ);
+        $stats = $statsQ
             ->selectRaw("
                 tipo_movimiento,
                 COUNT(*) as total,
@@ -122,9 +160,28 @@ class LegacyActividadReportsBuilder
         ];
     }
 
-    public static function movimientos(string $fecha, string $formato): array
+    public static function movimientos(string $fecha, string $formato, array $filtros = []): array
     {
-        $activities = Activity::with('causer')->latest()->limit(50)->get();
+        $actQ = Activity::with('causer')->latest();
+        if (! empty($filtros['fecha_desde'])) {
+            $actQ->where('created_at', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
+        }
+        if (! empty($filtros['fecha_hasta'])) {
+            $actQ->where('created_at', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
+        }
+        if (! empty($filtros['estado']) && in_array((string) $filtros['estado'], ['created', 'updated', 'deleted'], true)) {
+            $actQ->where('event', (string) $filtros['estado']);
+        }
+        if (! empty($filtros['search'])) {
+            $term = trim((string) $filtros['search']);
+            $actQ->where(function ($q) use ($term): void {
+                $q->where('description', 'like', "%{$term}%")
+                    ->orWhere('event', 'like', "%{$term}%")
+                    ->orWhere('subject_type', 'like', "%{$term}%")
+                    ->orWhereHasMorph('causer', [User::class], fn ($uq) => $uq->where('name', 'like', "%{$term}%"));
+            });
+        }
+        $activities = $actQ->limit(50)->get();
         $rows = [];
 
         if ($formato === 'csv') {

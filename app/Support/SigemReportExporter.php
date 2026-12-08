@@ -125,11 +125,14 @@ class SigemReportExporter
     {
         $canonical = self::$aliasMap[$tipo] ?? $tipo;
         $filtrosNorm = [
+            'search' => ! empty($filtros['search']) ? trim((string) $filtros['search']) : '',
             'fecha_desde' => ! empty($filtros['fecha_desde']) ? (string) $filtros['fecha_desde'] : '',
             'fecha_hasta' => ! empty($filtros['fecha_hasta']) ? (string) $filtros['fecha_hasta'] : '',
             'departamento_id' => ! empty($filtros['departamento_id']) ? (string) $filtros['departamento_id'] : '',
             'area_id' => ! empty($filtros['area_id']) ? (string) $filtros['area_id'] : '',
             'aula' => ! empty($filtros['aula']) ? (string) $filtros['aula'] : '',
+            'estado' => ! empty($filtros['estado']) ? trim((string) $filtros['estado']) : '',
+            'tipo' => ! empty($filtros['tipo']) ? trim((string) $filtros['tipo']) : '',
         ];
 
         $ver = self::cacheVersion();

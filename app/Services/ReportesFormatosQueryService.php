@@ -119,6 +119,24 @@ class ReportesFormatosQueryService
             $query->whereHas('receptor.area', fn ($a) => $a->where('id_departamento', $deptoId));
         }
 
+        if (filled($filtros['estado'] ?? null)) {
+            $query->where('estado', (string) $filtros['estado']);
+        }
+
+        if (filled($filtros['search'] ?? null)) {
+            $term = trim((string) $filtros['search']);
+            $num = preg_replace('/[^0-9]/', '', $term);
+            $query->where(function ($q) use ($term, $num): void {
+                $q->where('observaciones', 'like', "%{$term}%")
+                    ->orWhere('tipo_movimiento', 'like', "%{$term}%")
+                    ->orWhereHas('receptor', fn ($rq) => $rq->where('nombre', 'like', "%{$term}%")->orWhere('apellido_paterno', 'like', "%{$term}%"))
+                    ->orWhereHas('detalles.material', fn ($mq) => $mq->where('nombre', 'like', "%{$term}%"));
+                if ($num !== '') {
+                    $q->orWhere('id_solicitud', (int) $num);
+                }
+            });
+        }
+
         return $query;
     }
 
@@ -141,6 +159,28 @@ class ReportesFormatosQueryService
             $query->whereHas('inventario', fn ($inv) => self::aplicarFiltroDeptoInventario($inv, $deptoId));
         }
 
+        if (filled($filtros['estado'] ?? null)) {
+            $query->where('estado', \App\Enums\EstadoMantenimiento::normalize((string) $filtros['estado']));
+        }
+
+        if (filled($filtros['search'] ?? null)) {
+            $term = trim((string) $filtros['search']);
+            $num = preg_replace('/[^0-9]/', '', $term);
+            $query->where(function ($q) use ($term, $num): void {
+                $q->where('nombre_tecnico', 'like', "%{$term}%")
+                    ->orWhere('descripcion_falla', 'like', "%{$term}%")
+                    ->orWhere('tipo_mantenimiento', 'like', "%{$term}%")
+                    ->orWhereHas('inventario', function ($inv) use ($term): void {
+                        $inv->where('codigo', 'like', "%{$term}%")
+                            ->orWhere('num_serie', 'like', "%{$term}%")
+                            ->orWhereHas('material', fn ($mq) => $mq->where('nombre', 'like', "%{$term}%"));
+                    });
+                if ($num !== '') {
+                    $q->orWhere('id_mantenimiento', (int) $num);
+                }
+            });
+        }
+
         return $query;
     }
 
@@ -149,6 +189,20 @@ class ReportesFormatosQueryService
         $query = Inventario::query()->whereIn('estado', SigemBajaFormatHelper::ESTADOS_BAJA);
         self::aplicarFiltroFecha($query, 'fecha_baja', $filtros['desde'] ?? null, $filtros['hasta'] ?? null);
         self::aplicarFiltroDeptoInventario($query, filled($filtros['depto_id'] ?? null) ? (int) $filtros['depto_id'] : null);
+
+        if (filled($filtros['estado'] ?? null)) {
+            $query->where('estado', \App\Enums\EstadoInventario::normalize((string) $filtros['estado']));
+        }
+
+        if (filled($filtros['search'] ?? null)) {
+            $term = trim((string) $filtros['search']);
+            $query->where(function ($q) use ($term): void {
+                $q->where('codigo', 'like', "%{$term}%")
+                    ->orWhere('num_serie', 'like', "%{$term}%")
+                    ->orWhere('motivo_baja', 'like', "%{$term}%")
+                    ->orWhereHas('material', fn ($mq) => $mq->where('nombre', 'like', "%{$term}%"));
+            });
+        }
 
         return $query;
     }
@@ -164,6 +218,16 @@ class ReportesFormatosQueryService
 
         self::aplicarFiltroFecha($query, 'fecha_cambio_area', $filtros['desde'] ?? null, $filtros['hasta'] ?? null);
         self::aplicarFiltroDeptoInventario($query, filled($filtros['depto_id'] ?? null) ? (int) $filtros['depto_id'] : null);
+
+        if (filled($filtros['search'] ?? null)) {
+            $term = trim((string) $filtros['search']);
+            $query->where(function ($q) use ($term): void {
+                $q->where('codigo', 'like', "%{$term}%")
+                    ->orWhere('num_serie', 'like', "%{$term}%")
+                    ->orWhereHas('material', fn ($mq) => $mq->where('nombre', 'like', "%{$term}%"))
+                    ->orWhereHas('area', fn ($aq) => $aq->where('nombre', 'like', "%{$term}%"));
+            });
+        }
 
         return $query;
     }
@@ -230,6 +294,8 @@ class ReportesFormatosQueryService
             (string) ($filtros['desde'] ?? ''),
             (string) ($filtros['hasta'] ?? ''),
             (string) ($filtros['depto_id'] ?? ''),
+            (string) ($filtros['search'] ?? ''),
+            (string) ($filtros['estado'] ?? ''),
         ]));
 
         return Cache::remember("sigem_fmt_cnt_v{$ver}_{$hash}", SigemReportExporter::CACHE_TTL_SECONDS, function () use ($filtros, $esAdmin, $userId) {

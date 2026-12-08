@@ -22,6 +22,8 @@ trait ConReportesFormatos
     public ?string $formatoFechaDesde = null;
     public ?string $formatoFechaHasta = null;
     public ?string $formatoDepartamentoId = '';
+    public string $formatoSearch = '';
+    public string $formatoEstado = '';
     public ?string $formatoSeleccionadoEntrega = '';
     public ?string $formatoSeleccionadoOrden = '';
     public ?string $formatoSeleccionadoVerificacion = '';
@@ -32,13 +34,15 @@ trait ConReportesFormatos
     public string $formatoFiltroTipo = 'baja';
     public string $pestanaFormatoActiva = 'entrega';
 
-    /** @return array{desde: ?string, hasta: ?string, depto_id: ?string} */
+    /** @return array{desde: ?string, hasta: ?string, depto_id: ?string, search: string, estado: string} */
     protected function obtenerFiltrosFormatoActuales(): array
     {
         return [
             'desde' => $this->formatoFechaDesde,
             'hasta' => $this->formatoFechaHasta,
             'depto_id' => $this->formatoDepartamentoId,
+            'search' => trim($this->formatoSearch),
+            'estado' => $this->formatoEstado,
         ];
     }
 
@@ -59,6 +63,17 @@ trait ConReportesFormatos
     public function updatedFormatoFechaDesde(): void { $this->reiniciarSeleccionesFormatos(); }
     public function updatedFormatoFechaHasta(): void { $this->reiniciarSeleccionesFormatos(); }
     public function updatedFormatoDepartamentoId(): void { $this->reiniciarSeleccionesFormatos(); }
+    public function updatedFormatoSearch(): void { $this->reiniciarSeleccionesFormatos(); }
+    public function updatedFormatoEstado(): void { $this->reiniciarSeleccionesFormatos(); }
+
+    public function tieneFiltrosFormatosActivos(): bool
+    {
+        return filled($this->formatoSearch)
+            || filled($this->formatoFechaDesde)
+            || filled($this->formatoFechaHasta)
+            || filled($this->formatoDepartamentoId)
+            || filled($this->formatoEstado);
+    }
 
     protected function reiniciarSeleccionesFormatos(): void
     {
@@ -74,6 +89,8 @@ trait ConReportesFormatos
         $this->formatoFechaDesde = null;
         $this->formatoFechaHasta = null;
         $this->formatoDepartamentoId = '';
+        $this->formatoSearch = '';
+        $this->formatoEstado = '';
         $this->reiniciarSeleccionesFormatos();
     }
 

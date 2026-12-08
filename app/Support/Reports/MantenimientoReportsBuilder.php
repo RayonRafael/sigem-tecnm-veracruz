@@ -13,13 +13,72 @@ class MantenimientoReportsBuilder
     {
         return match ($reporteId) {
             'mantenimiento_depto_pide_mas' => $this->mantenimientoDeptoPideMas($filtros),
-            'mantenimiento_tipo_mas_frecuente' => $this->mantenimientoTipoMasFrecuente(),
+            'mantenimiento_tipo_mas_frecuente' => $this->mantenimientoTipoMasFrecuente($filtros),
             'mantenimiento_por_mes' => $this->mantenimientoPorMes($filtros),
-            'mantenimiento_en_curso' => $this->mantenimientoEnCurso(),
-            'mantenimiento_tiempo_promedio' => $this->mantenimientoTiempoPromedio(),
+            'mantenimiento_en_curso' => $this->mantenimientoEnCurso($filtros),
+            'mantenimiento_tiempo_promedio' => $this->mantenimientoTiempoPromedio($filtros),
             'mantenimiento_historial_equipo' => $this->mantenimientoHistorialEquipo($filtros),
             default => [],
         };
+    }
+
+    /**
+     * Aplica filtros PHP/SQL comunes a consultas de la tabla `mantenimiento`.
+     */
+    protected function aplicarFiltrosMantenimiento($query, array $filtros, bool $usaJoinInventario = false): void
+    {
+        if (! empty($filtros['fecha_desde'])) {
+            $query->where('mantenimiento.fecha_solicitud', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
+        }
+        if (! empty($filtros['fecha_hasta'])) {
+            $query->where('mantenimiento.fecha_solicitud', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
+        }
+        if (! empty($filtros['estado'])) {
+            $estadoNorm = EstadoMantenimiento::normalize((string) $filtros['estado']);
+            if ($estadoNorm !== null && EstadoMantenimiento::tryFrom($estadoNorm) !== null) {
+                $query->where('mantenimiento.estado', $estadoNorm);
+            }
+        }
+        if (! empty($filtros['tipo']) && in_array((string) $filtros['tipo'], ['Preventivo', 'Correctivo', 'Mejora'], true)) {
+            $query->where('mantenimiento.tipo_mantenimiento', (string) $filtros['tipo']);
+        }
+        if (! empty($filtros['departamento_id']) && strtoupper((string) $filtros['departamento_id']) !== 'TODOS') {
+            $deptoId = (int) $filtros['departamento_id'];
+            if ($usaJoinInventario) {
+                $query->where(function ($q) use ($deptoId): void {
+                    $q->where('inventario.departamento_id', $deptoId)
+                        ->orWhere('area.id_departamento', $deptoId);
+                });
+            } else {
+                $query->whereHas('inventario', function ($inv) use ($deptoId): void {
+                    $inv->where('departamento_id', $deptoId)
+                        ->orWhereHas('area', fn ($aq) => $aq->where('id_departamento', $deptoId));
+                });
+            }
+        }
+        if (! empty($filtros['area_id']) && strtoupper((string) $filtros['area_id']) !== 'TODAS') {
+            $areaId = (int) $filtros['area_id'];
+            if ($usaJoinInventario) {
+                $query->where('inventario.area_id', $areaId);
+            } else {
+                $query->whereHas('inventario', fn ($inv) => $inv->where('area_id', $areaId));
+            }
+        }
+        if (! empty($filtros['search'])) {
+            $term = trim((string) $filtros['search']);
+            $query->where(function ($q) use ($term): void {
+                $q->where('mantenimiento.nombre_tecnico', 'like', "%{$term}%")
+                    ->orWhere('mantenimiento.descripcion_falla', 'like', "%{$term}%")
+                    ->orWhere('mantenimiento.tipo_mantenimiento', 'like', "%{$term}%")
+                    ->orWhere('mantenimiento.estado', 'like', "%{$term}%")
+                    ->orWhereHas('inventario', function ($inv) use ($term): void {
+                        $inv->where('codigo', 'like', "%{$term}%")
+                            ->orWhere('num_serie', 'like', "%{$term}%")
+                            ->orWhereHas('material', fn ($mq) => $mq->where('nombre', 'like', "%{$term}%"))
+                            ->orWhereHas('area', fn ($aq) => $aq->where('nombre', 'like', "%{$term}%"));
+                    });
+            });
+        }
     }
 
     protected function mantenimientoDeptoPideMas(array $filtros): array
@@ -30,12 +89,7 @@ class MantenimientoReportsBuilder
             ->leftJoin('area', 'inventario.area_id', '=', 'area.id_area')
             ->leftJoin('departamento as d_area', 'area.id_departamento', '=', 'd_area.id_departamento');
 
-        if (! empty($filtros['fecha_desde'])) {
-            $mantQ->where('mantenimiento.fecha_solicitud', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
-        }
-        if (! empty($filtros['fecha_hasta'])) {
-            $mantQ->where('mantenimiento.fecha_solicitud', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
-        }
+        $this->aplicarFiltrosMantenimiento($mantQ, $filtros, true);
 
         $rows = $mantQ
             ->selectRaw("
@@ -57,12 +111,15 @@ class MantenimientoReportsBuilder
         return $datos;
     }
 
-    protected function mantenimientoTipoMasFrecuente(): array
+    protected function mantenimientoTipoMasFrecuente(array $filtros = []): array
     {
-        $rows = Mantenimiento::query()
+        $q = Mantenimiento::query()
             ->leftJoin('inventario', 'mantenimiento.id_inventario', '=', 'inventario.id_inventario')
+            ->leftJoin('area', 'inventario.area_id', '=', 'area.id_area')
             ->leftJoin('material', 'inventario.id_producto', '=', 'material.id_producto')
-            ->leftJoin('tipo_material', 'material.id_tipodematerial', '=', 'tipo_material.id_tipodematerial')
+            ->leftJoin('tipo_material', 'material.id_tipodematerial', '=', 'tipo_material.id_tipodematerial');
+        $this->aplicarFiltrosMantenimiento($q, $filtros, true);
+        $rows = $q
             ->selectRaw("
                 COALESCE(tipo_material.nombre, inventario.subtipo, 'General') as tipo_nombre,
                 COUNT(*) as total
@@ -87,12 +144,7 @@ class MantenimientoReportsBuilder
     {
         $rows = [];
         $mantQ = Mantenimiento::query()->select(['id_mantenimiento', 'fecha_solicitud'])->whereNotNull('fecha_solicitud');
-        if (! empty($filtros['fecha_desde'])) {
-            $mantQ->where('fecha_solicitud', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
-        }
-        if (! empty($filtros['fecha_hasta'])) {
-            $mantQ->where('fecha_solicitud', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
-        }
+        $this->aplicarFiltrosMantenimiento($mantQ, $filtros);
         $mants = $mantQ->get();
 
         $agrupados = $mants->groupBy(fn ($m) => Carbon::parse($m->fecha_solicitud)->format('Y-m'))->sortKeysDesc();
@@ -112,13 +164,14 @@ class MantenimientoReportsBuilder
         return $rows;
     }
 
-    protected function mantenimientoEnCurso(): array
+    protected function mantenimientoEnCurso(array $filtros = []): array
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
-        $mants = Mantenimiento::with(['inventario.material', 'inventario.departamento', 'inventario.area.departamento'])
-            ->whereIn('estado', EstadoMantenimiento::activos())
-            ->get();
+        $mantsQ = Mantenimiento::with(['inventario.material', 'inventario.departamento', 'inventario.area.departamento'])
+            ->whereIn('estado', EstadoMantenimiento::activos());
+        $this->aplicarFiltrosMantenimiento($mantsQ, $filtros);
+        $mants = $mantsQ->get();
 
         foreach ($mants as $m) {
             $inv = $m->inventario;
@@ -138,14 +191,15 @@ class MantenimientoReportsBuilder
         return $rows;
     }
 
-    protected function mantenimientoTiempoPromedio(): array
+    protected function mantenimientoTiempoPromedio(array $filtros = []): array
     {
         $rows = [];
-        $mants = Mantenimiento::with(['inventario.material.tipo'])
+        $mantsQ = Mantenimiento::with(['inventario.material.tipo'])
             ->where('estado', 'Completado')
             ->whereNotNull('fecha_solicitud')
-            ->whereNotNull('fecha_fin')
-            ->get();
+            ->whereNotNull('fecha_fin');
+        $this->aplicarFiltrosMantenimiento($mantsQ, $filtros);
+        $mants = $mantsQ->get();
 
         $agrupados = $mants->groupBy(fn ($m) => $m->inventario?->material?->tipo?->nombre ?? $m->tipo_mantenimiento ?? 'General');
 
@@ -171,12 +225,7 @@ class MantenimientoReportsBuilder
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
         $mants = Mantenimiento::with(['inventario.material', 'inventario.area'])->orderBy('fecha_solicitud', 'desc');
-        if (! empty($filtros['fecha_desde'])) {
-            $mants->where('fecha_solicitud', '>=', $filtros['fecha_desde']);
-        }
-        if (! empty($filtros['fecha_hasta'])) {
-            $mants->where('fecha_solicitud', '<=', $filtros['fecha_hasta']);
-        }
+        $this->aplicarFiltrosMantenimiento($mants, $filtros);
 
         foreach ($mants->limit(200)->get() as $m) {
             $inv = $m->inventario;

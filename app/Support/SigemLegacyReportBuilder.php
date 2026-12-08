@@ -122,25 +122,38 @@ class SigemLegacyReportBuilder
         };
     }
 
-    public static function generar(string $reportId, string $formato = 'pantalla'): ?array
+    public static function generar(string $reportId, string $formato = 'pantalla', array $filtros = []): ?array
     {
         if (! array_key_exists($reportId, self::getMetadataPrincipales())) {
             return null;
         }
 
-        $ver = SigemReportExporter::cacheVersion();
-        $cacheKey = "sigem_legacy_rep_v{$ver}_{$reportId}_{$formato}";
+        $filtrosNorm = [
+            'search' => trim((string) ($filtros['search'] ?? '')),
+            'fecha_desde' => trim((string) ($filtros['fecha_desde'] ?? '')),
+            'fecha_hasta' => trim((string) ($filtros['fecha_hasta'] ?? '')),
+            'departamento_id' => trim((string) ($filtros['departamento_id'] ?? '')),
+            'area_id' => trim((string) ($filtros['area_id'] ?? '')),
+            'estado' => trim((string) ($filtros['estado'] ?? '')),
+            'tipo' => trim((string) ($filtros['tipo'] ?? '')),
+        ];
+        $tieneFiltros = array_filter($filtrosNorm, fn (string $v): bool => $v !== '') !== [];
 
-        return Cache::remember($cacheKey, SigemReportExporter::CACHE_TTL_SECONDS, function () use ($reportId, $formato): ?array {
+        $ver = SigemReportExporter::cacheVersion();
+        $cacheKey = $tieneFiltros
+            ? "sigem_legacy_rep_v{$ver}_{$reportId}_{$formato}_" . md5(json_encode($filtrosNorm))
+            : "sigem_legacy_rep_v{$ver}_{$reportId}_{$formato}";
+
+        return Cache::remember($cacheKey, SigemReportExporter::CACHE_TTL_SECONDS, function () use ($reportId, $formato, $filtrosNorm): ?array {
             $fecha = Carbon::now()->format('d/m/Y H:i');
 
             $reporte = match ($reportId) {
-                'inventario_categoria' => LegacyInventarioReportsBuilder::inventarioCategoria($fecha, $formato),
-                'equipos_area' => LegacyInventarioReportsBuilder::equiposArea($fecha, $formato),
-                'equipos_mantenimiento' => LegacyOperacionReportsBuilder::equiposMantenimiento($fecha, $formato),
-                'equipos_baja_danados' => LegacyOperacionReportsBuilder::equiposBajaDanados($fecha, $formato),
-                'solicitudes_tipo_estado' => LegacyActividadReportsBuilder::solicitudes($fecha, $formato),
-                'movimientos_recientes' => LegacyActividadReportsBuilder::movimientos($fecha, $formato),
+                'inventario_categoria' => LegacyInventarioReportsBuilder::inventarioCategoria($fecha, $formato, $filtrosNorm),
+                'equipos_area' => LegacyInventarioReportsBuilder::equiposArea($fecha, $formato, $filtrosNorm),
+                'equipos_mantenimiento' => LegacyOperacionReportsBuilder::equiposMantenimiento($fecha, $formato, $filtrosNorm),
+                'equipos_baja_danados' => LegacyOperacionReportsBuilder::equiposBajaDanados($fecha, $formato, $filtrosNorm),
+                'solicitudes_tipo_estado' => LegacyActividadReportsBuilder::solicitudes($fecha, $formato, $filtrosNorm),
+                'movimientos_recientes' => LegacyActividadReportsBuilder::movimientos($fecha, $formato, $filtrosNorm),
                 default => null,
             };
 

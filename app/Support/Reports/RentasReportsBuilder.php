@@ -20,13 +20,23 @@ class RentasReportsBuilder
     {
         return match ($reporteId) {
             'rentas_equipos' => $this->rentasEquipos($filtros),
-            'rentas_proximas_vencer' => $this->rentasProximasVencer(),
-            'rentas_vencidas' => $this->rentasVencidas(),
-            'rentas_gasto_mensual' => $this->rentasGastoMensual(),
-            'rentas_por_proveedor' => $this->rentasPorProveedor(),
+            'rentas_proximas_vencer' => $this->rentasProximasVencer($filtros),
+            'rentas_vencidas' => $this->rentasVencidas($filtros),
+            'rentas_gasto_mensual' => $this->rentasGastoMensual($filtros),
+            'rentas_por_proveedor' => $this->rentasPorProveedor($filtros),
             'rent_seguimiento' => $this->rentSeguimiento($filtros),
             default => [],
         };
+    }
+
+    protected function coincideEstadoRenta(Inventario $inv, array $filtros): bool
+    {
+        $estadoFiltro = trim((string) ($filtros['estado'] ?? ''));
+        if ($estadoFiltro === '' || ! in_array($estadoFiltro, ['Vigente', 'Por vencer', 'Vencida'], true)) {
+            return true;
+        }
+
+        return ($inv->renta_estado ?? 'Vigente') === $estadoFiltro;
     }
 
     protected function rentasEquipos(array $filtros): array
@@ -39,6 +49,9 @@ class RentasReportsBuilder
         SigemReportExporter::aplicarFiltrosInventario($q, $filtros);
 
         foreach ($q->get() as $inv) {
+            if (! $this->coincideEstadoRenta($inv, $filtros)) {
+                continue;
+            }
             $ini = $inv->fecha_inicio_renta?->format('d/m/Y')
                 ?? ($inv->especificaciones['fecha_inicio_renta'] ?? SigemReportExporter::resolverFechaRegistro($inv));
             $fin = $inv->renta_fecha_fin?->format('d/m/Y') ?? '—';
@@ -60,17 +73,18 @@ class RentasReportsBuilder
         return $rows;
     }
 
-    protected function rentasProximasVencer(): array
+    protected function rentasProximasVencer(array $filtros = []): array
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
         $hoy = Carbon::now()->startOfDay();
         $limite = $hoy->copy()->addMonths(6)->endOfDay();
 
-        $rentados = Inventario::where('tipo_propiedad', 'Rentado')
+        $q = Inventario::where('tipo_propiedad', 'Rentado')
             ->whereNotIn('estado', self::ESTADOS_EXCLUIDOS)
-            ->with(['material', 'proveedor', 'area'])
-            ->get();
+            ->with(['material', 'proveedor', 'area']);
+        SigemReportExporter::aplicarFiltrosInventario($q, $filtros);
+        $rentados = $q->get();
         foreach ($rentados as $inv) {
             $fechaFin = $inv->renta_fecha_fin;
             if ($fechaFin && $fechaFin->gte($hoy) && $fechaFin->lte($limite)) {
@@ -94,15 +108,16 @@ class RentasReportsBuilder
         return $rows;
     }
 
-    protected function rentasVencidas(): array
+    protected function rentasVencidas(array $filtros = []): array
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
         $hoy = Carbon::now()->startOfDay();
-        $rentados = Inventario::where('tipo_propiedad', 'Rentado')
+        $q = Inventario::where('tipo_propiedad', 'Rentado')
             ->whereNotIn('estado', self::ESTADOS_EXCLUIDOS)
-            ->with(['material', 'proveedor', 'area'])
-            ->get();
+            ->with(['material', 'proveedor', 'area']);
+        SigemReportExporter::aplicarFiltrosInventario($q, $filtros);
+        $rentados = $q->get();
 
         foreach ($rentados as $inv) {
             $fechaFin = $inv->renta_fecha_fin;
@@ -127,12 +142,13 @@ class RentasReportsBuilder
         return $rows;
     }
 
-    protected function rentasGastoMensual(): array
+    protected function rentasGastoMensual(array $filtros = []): array
     {
         $rows = [];
-        $rentados = Inventario::where('tipo_propiedad', 'Rentado')
-            ->whereNotIn('estado', self::ESTADOS_EXCLUIDOS)
-            ->get();
+        $q = Inventario::where('tipo_propiedad', 'Rentado')
+            ->whereNotIn('estado', self::ESTADOS_EXCLUIDOS);
+        SigemReportExporter::aplicarFiltrosInventario($q, $filtros);
+        $rentados = $q->get();
         $agrupados = $rentados->groupBy(function ($inv) {
             $fecha = $inv->fecha_inicio_renta ?? $inv->created_at ?? Carbon::now();
 
@@ -169,14 +185,16 @@ class RentasReportsBuilder
         return $rows;
     }
 
-    protected function rentasPorProveedor(): array
+    protected function rentasPorProveedor(array $filtros = []): array
     {
         $rows = [];
-        $agrupados = Inventario::query()
+        $q = Inventario::query()
             ->join('proveedores', 'inventario.id_proveedor', '=', 'proveedores.id_proveedor')
             ->whereNull('proveedores.deleted_at')
             ->where('inventario.tipo_propiedad', 'Rentado')
-            ->whereNotIn('inventario.estado', self::ESTADOS_EXCLUIDOS)
+            ->whereNotIn('inventario.estado', self::ESTADOS_EXCLUIDOS);
+        SigemReportExporter::aplicarFiltrosInventario($q, $filtros);
+        $agrupados = $q
             ->selectRaw('
                 proveedores.nombre_empresa as proveedor,
                 COUNT(*) as cant,
@@ -209,6 +227,9 @@ class RentasReportsBuilder
 
         $items = [];
         foreach ($q->get() as $inv) {
+            if (! $this->coincideEstadoRenta($inv, $filtros)) {
+                continue;
+            }
             $estado = $inv->renta_estado ?? 'Vigente';
             $dias = $inv->renta_dias_restantes;
             $prioridad = match ($estado) {

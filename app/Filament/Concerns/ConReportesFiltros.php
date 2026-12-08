@@ -4,12 +4,15 @@ namespace App\Filament\Concerns;
 
 use App\Models\Area;
 use App\Models\Departamento;
+use App\Models\TipoMaterial;
 use App\Support\SigemReportExporter;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
 
 trait ConReportesFiltros
 {
+    public string $filtroSearch = '';
+
     public ?string $filtroFechaDesde = null;
 
     public ?string $filtroFechaHasta = null;
@@ -18,34 +21,75 @@ trait ConReportesFiltros
 
     public ?string $filtroAreaId = '';
 
+    public string $filtroEstado = '';
+
+    public string $filtroTipo = '';
+
+    public function updatedFiltroSearch(): void
+    {
+        $this->reiniciarPaginacionReportes();
+    }
+
     public function updatedFiltroFechaDesde(): void
     {
-        $this->reiniciarPaginacionNuevosReportes();
+        $this->reiniciarPaginacionReportes();
     }
 
     public function updatedFiltroFechaHasta(): void
     {
-        $this->reiniciarPaginacionNuevosReportes();
+        $this->reiniciarPaginacionReportes();
     }
 
     public function updatedFiltroDepartamentoId(): void
     {
         $this->filtroAreaId = '';
-        $this->reiniciarPaginacionNuevosReportes();
+        $this->reiniciarPaginacionReportes();
     }
 
     public function updatedFiltroAreaId(): void
     {
+        $this->reiniciarPaginacionReportes();
+    }
+
+    public function updatedFiltroEstado(): void
+    {
+        $this->reiniciarPaginacionReportes();
+    }
+
+    public function updatedFiltroTipo(): void
+    {
+        $this->reiniciarPaginacionReportes();
+    }
+
+    protected function reiniciarPaginacionReportes(): void
+    {
         $this->reiniciarPaginacionNuevosReportes();
+        if (property_exists($this, 'paginasReportesPrincipales')) {
+            $this->paginasReportesPrincipales = [];
+        }
     }
 
     public function limpiarFiltrosNuevosReportes(): void
     {
+        $this->filtroSearch = '';
         $this->filtroFechaDesde = null;
         $this->filtroFechaHasta = null;
         $this->filtroDepartamentoId = '';
         $this->filtroAreaId = '';
-        $this->reiniciarPaginacionNuevosReportes();
+        $this->filtroEstado = '';
+        $this->filtroTipo = '';
+        $this->reiniciarPaginacionReportes();
+    }
+
+    public function tieneFiltrosReportesActivos(): bool
+    {
+        return filled($this->filtroSearch)
+            || filled($this->filtroFechaDesde)
+            || filled($this->filtroFechaHasta)
+            || filled($this->filtroDepartamentoId)
+            || filled($this->filtroAreaId)
+            || filled($this->filtroEstado)
+            || filled($this->filtroTipo);
     }
 
     #[Computed]
@@ -60,6 +104,16 @@ trait ConReportesFiltros
 
         return Cache::remember("sigem_rep_deptos_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function () {
             return Departamento::orderBy('nombre')->pluck('nombre', 'id_departamento')->toArray();
+        });
+    }
+
+    #[Computed]
+    public function tiposEquipoParaFiltros(): array
+    {
+        $ver = SigemReportExporter::cacheVersion();
+
+        return Cache::remember("sigem_rep_tipos_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function () {
+            return TipoMaterial::orderBy('nombre')->pluck('nombre', 'id_tipodematerial')->toArray();
         });
     }
 
@@ -79,10 +133,13 @@ trait ConReportesFiltros
     protected function obtenerFiltrosNuevosReportes(): array
     {
         return [
+            'search' => trim($this->filtroSearch),
             'fecha_desde' => $this->filtroFechaDesde,
             'fecha_hasta' => $this->filtroFechaHasta,
             'departamento_id' => $this->filtroDepartamentoId,
             'area_id' => $this->filtroAreaId,
+            'estado' => $this->filtroEstado,
+            'tipo' => $this->filtroTipo,
         ];
     }
 

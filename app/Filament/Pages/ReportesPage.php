@@ -135,6 +135,10 @@ class ReportesPage extends Page
     {
         $validos = array_column($this->getReportes(), 'id');
         if (in_array($reportId, $validos, true)) {
+            if ($this->reportePrincipalActivo !== $reportId) {
+                $this->filtroEstado = '';
+                $this->filtroTipo = '';
+            }
             $this->reportePrincipalActivo = $reportId;
         }
     }
@@ -279,6 +283,10 @@ class ReportesPage extends Page
         }
 
         if (in_array($pestana, self::PESTANAS_PRINCIPALES, true)) {
+            if ($this->pestanaPrincipal !== $pestana) {
+                $this->filtroEstado = '';
+                $this->filtroTipo = '';
+            }
             $this->pestanaPrincipal = $pestana;
             if (in_array($pestana, self::SECCIONES_REPORTES, true)) {
                 $this->subpestanaReportes = $pestana;
@@ -291,6 +299,10 @@ class ReportesPage extends Page
     public function cambiarSubpestanaReportes(string $subpestana): void
     {
         if (in_array($subpestana, self::SECCIONES_REPORTES, true)) {
+            if ($this->subpestanaReportes !== $subpestana) {
+                $this->filtroEstado = '';
+                $this->filtroTipo = '';
+            }
             $this->pestanaPrincipal = $subpestana;
             $this->subpestanaReportes = $subpestana;
             $this->nuevoReporteActivo = null;
@@ -552,6 +564,28 @@ class ReportesPage extends Page
             return null;
         }
 
-        return SigemLegacyReportBuilder::generar($reportId, $formato);
+        return SigemLegacyReportBuilder::generar($reportId, $formato, $this->obtenerFiltrosNuevosReportes());
+    }
+
+    public function getTotalSinFiltrosReportePrincipal(string $reportId): int
+    {
+        if (! $this->puedeVerReporte($reportId)) {
+            return 0;
+        }
+
+        $base = SigemLegacyReportBuilder::generar($reportId, 'pantalla', []);
+
+        return count($base['rows'] ?? []);
+    }
+
+    public function getTotalSinFiltrosNuevoReporte(string $reportId): int
+    {
+        if (! $this->puedeVerReporte($reportId)) {
+            return 0;
+        }
+
+        $base = SigemReportExporter::getReportData($reportId, []);
+
+        return count($base['rows'] ?? []);
     }
 }

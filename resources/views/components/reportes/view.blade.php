@@ -178,11 +178,20 @@
                 </div>
 
                 {{-- Barra de Filtros contextuales DESPUÉS del sub-menú Nivel 2 --}}
+                @php
+                    $totalFiltAct = count($repActivo['rows'] ?? []);
+                    $totalBaseAct = $livewire->tieneFiltrosReportesActivos()
+                        ? $livewire->getTotalSinFiltrosNuevoReporte($repActivo['id'])
+                        : $totalFiltAct;
+                @endphp
                 <x-reportes.filtros
                     :livewire="$livewire"
                     :deptosFiltros="$deptosFiltros"
                     :mostrarControlesFecha="$mostrarControlesFecha"
                     :usaFechasInicial="$usaFechasInicial"
+                    :seccion="$seccionActiva"
+                    :totalFiltrado="$totalFiltAct"
+                    :totalBase="$totalBaseAct"
                 />
 
                 {{-- Panel único del reporte activo (sin acordeón vertical) --}}
@@ -208,6 +217,7 @@
                     :deptosFiltros="$deptosFiltros"
                     :mostrarControlesFecha="$mostrarControlesFecha"
                     :usaFechasInicial="$usaFechasInicial"
+                    :seccion="$seccionActiva"
                 />
 
                 <div style="padding: 24px; text-align: center; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; color: #64748b; margin-bottom: 32px;">

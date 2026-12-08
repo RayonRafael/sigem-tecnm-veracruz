@@ -18,10 +18,53 @@ class HistoricoReportsBuilder
             'historico_cambios_area' => $this->historicoCambiosArea($filtros),
             'historico_bajas' => $this->historicoBajas($filtros),
             'historico_entregas' => $this->historicoEntregas($filtros),
-            'historico_actividad_usuario' => $this->historicoActividadUsuario(),
+            'historico_actividad_usuario' => $this->historicoActividadUsuario($filtros),
             'historico_general' => $this->historicoGeneral($filtros),
             default => [],
         };
+    }
+
+    protected function aplicarFiltrosHistorial($query, array $filtros): void
+    {
+        if (! empty($filtros['fecha_desde'])) {
+            $query->where('fecha_cambio', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
+        }
+        if (! empty($filtros['fecha_hasta'])) {
+            $query->where('fecha_cambio', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
+        }
+        if (! empty($filtros['estado'])) {
+            $estadoNorm = EstadoInventario::normalize((string) $filtros['estado']);
+            if ($estadoNorm !== null && EstadoInventario::tryFrom($estadoNorm) !== null) {
+                $query->where('estado_nuevo', $estadoNorm);
+            }
+        }
+        if (! empty($filtros['departamento_id']) && strtoupper((string) $filtros['departamento_id']) !== 'TODOS') {
+            $deptoId = (int) $filtros['departamento_id'];
+            $query->whereHas('inventario', function ($inv) use ($deptoId): void {
+                $inv->where('departamento_id', $deptoId)
+                    ->orWhereHas('area', fn ($aq) => $aq->where('id_departamento', $deptoId));
+            });
+        }
+        if (! empty($filtros['area_id']) && strtoupper((string) $filtros['area_id']) !== 'TODAS') {
+            $areaId = (int) $filtros['area_id'];
+            $query->whereHas('inventario', fn ($inv) => $inv->where('area_id', $areaId));
+        }
+        if (! empty($filtros['search'])) {
+            $term = trim((string) $filtros['search']);
+            $query->where(function ($q) use ($term): void {
+                $q->where('motivo_cambio', 'like', "%{$term}%")
+                    ->orWhere('ubicacion_fisica', 'like', "%{$term}%")
+                    ->orWhere('estado_anterior', 'like', "%{$term}%")
+                    ->orWhere('estado_nuevo', 'like', "%{$term}%")
+                    ->orWhereHas('usuario', fn ($uq) => $uq->where('name', 'like', "%{$term}%"))
+                    ->orWhereHas('inventario', function ($inv) use ($term): void {
+                        $inv->where('codigo', 'like', "%{$term}%")
+                            ->orWhere('num_serie', 'like', "%{$term}%")
+                            ->orWhereHas('material', fn ($mq) => $mq->where('nombre', 'like', "%{$term}%"))
+                            ->orWhereHas('area', fn ($aq) => $aq->where('nombre', 'like', "%{$term}%"));
+                    });
+            });
+        }
     }
 
     protected function historicoCambiosArea(array $filtros): array
@@ -34,12 +77,7 @@ class HistoricoReportsBuilder
                 ->orWhere('motivo_cambio', 'like', '%Cambio%');
         })->with(['inventario.material', 'inventario.area', 'usuario'])->orderBy('fecha_cambio', 'desc');
 
-        if (! empty($filtros['fecha_desde'])) {
-            $historial->where('fecha_cambio', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
-        }
-        if (! empty($filtros['fecha_hasta'])) {
-            $historial->where('fecha_cambio', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
-        }
+        $this->aplicarFiltrosHistorial($historial, $filtros);
 
         foreach ($historial->limit(200)->get() as $h) {
             $inv = $h->inventario;
@@ -112,6 +150,23 @@ class HistoricoReportsBuilder
         if (! empty($filtros['fecha_hasta'])) {
             $solicitudes->where('fecha_solicitud', '<=', $filtros['fecha_hasta']);
         }
+        if (! empty($filtros['departamento_id']) && strtoupper((string) $filtros['departamento_id']) !== 'TODOS') {
+            $deptoId = (int) $filtros['departamento_id'];
+            $solicitudes->whereHas('receptor.area', fn ($aq) => $aq->where('id_departamento', $deptoId));
+        }
+        if (! empty($filtros['area_id']) && strtoupper((string) $filtros['area_id']) !== 'TODAS') {
+            $areaId = (int) $filtros['area_id'];
+            $solicitudes->whereHas('receptor', fn ($rq) => $rq->where('id_area', $areaId));
+        }
+        if (! empty($filtros['search'])) {
+            $term = trim((string) $filtros['search']);
+            $solicitudes->where(function ($q) use ($term): void {
+                $q->where('observaciones', 'like', "%{$term}%")
+                    ->orWhere('tipo_movimiento', 'like', "%{$term}%")
+                    ->orWhereHas('receptor', fn ($rq) => $rq->where('nombre', 'like', "%{$term}%")->orWhere('apellido_paterno', 'like', "%{$term}%"))
+                    ->orWhereHas('detalles.inventario', fn ($iq) => $iq->where('codigo', 'like', "%{$term}%")->orWhere('num_serie', 'like', "%{$term}%"));
+            });
+        }
 
         foreach ($solicitudes->limit(200)->get() as $sol) {
             $recNom = $sol->receptor ? trim("{$sol->receptor->nombre} {$sol->receptor->apellido_paterno}") : '—';
@@ -144,10 +199,12 @@ class HistoricoReportsBuilder
         return $rows;
     }
 
-    protected function historicoActividadUsuario(): array
+    protected function historicoActividadUsuario(array $filtros = []): array
     {
         $rows = [];
-        $agg = HistorialEstado::query()
+        $q = HistorialEstado::query();
+        $this->aplicarFiltrosHistorial($q, $filtros);
+        $agg = $q
             ->selectRaw('id_usuario, COUNT(*) as cant, MAX(fecha_cambio) as ultima_fecha')
             ->groupBy('id_usuario')
             ->orderByDesc('cant')
@@ -175,12 +232,7 @@ class HistoricoReportsBuilder
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
         $historial = HistorialEstado::with(['inventario.material', 'inventario.area', 'usuario'])->orderBy('fecha_cambio', 'desc');
-        if (! empty($filtros['fecha_desde'])) {
-            $historial->where('fecha_cambio', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
-        }
-        if (! empty($filtros['fecha_hasta'])) {
-            $historial->where('fecha_cambio', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
-        }
+        $this->aplicarFiltrosHistorial($historial, $filtros);
 
         foreach ($historial->limit(500)->get() as $h) {
             $inv = $h->inventario;
