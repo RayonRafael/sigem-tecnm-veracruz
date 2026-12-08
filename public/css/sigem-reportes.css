@@ -712,6 +712,14 @@ select.sigem-filter-input::-ms-expand,
     }
 }
 
+.sigem-filter-search-group {
+    flex: 1 1 220px;
+    min-width: 200px;
+}
+.sigem-filter-search-input {
+    width: 100%;
+}
+
 /* Móvil (< 768px): breadcrumb arriba + scroll horizontal táctil */
 @media (max-width: 767px) {
     .sigem-level1-tabs {
@@ -758,6 +766,7 @@ select.sigem-filter-input::-ms-expand,
     .sigem-filter-toolbar .sigem-filter-group {
         flex-direction: column;
         align-items: stretch;
+        flex: 0 0 auto;
         width: 100%;
     }
     .sigem-filter-toolbar select,
