@@ -198,11 +198,9 @@
         @else
             <div class="sigem-empty-state">
                 <div class="sigem-empty-state-icon">{{ $tieneFiltrosActivos ? '🔍' : '📉' }}</div>
-                <div class="sigem-empty-state-title">
-                    {{ $tieneFiltrosActivos ? 'Sin coincidencias para los filtros actuales' : 'No hay movimientos registrados' }}
-                </div>
+                <div class="sigem-empty-state-title">No hay movimientos registrados</div>
                 <div class="sigem-empty-state-desc">
-                    {{ $tieneFiltrosActivos ? 'Ajusta los filtros o pulsa "Limpiar filtros".' : 'Los movimientos aparecerán cronológicamente' }}
+                    {{ $tieneFiltrosActivos ? 'Los movimientos aparecerán cronológicamente. Ajusta los filtros o pulsa "Limpiar filtros".' : 'Los movimientos aparecerán cronológicamente' }}
                 </div>
             </div>
         @endif

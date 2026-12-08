@@ -40,7 +40,6 @@
 
     $mostrarTipoEquipo = in_array($seccion, ['inventario', 'estadisticas'], true);
     $mostrarTipoMant = $seccion === 'mantenimiento';
-    $mostrarFechasSiempre = in_array($seccion, ['mantenimiento', 'rentas', 'historico'], true);
 @endphp
 
 <div class="sigem-filters-shell" x-data="{ filtersOpen: false }">
@@ -67,13 +66,11 @@
         </div>
 
         {{-- Fechas (Desde / Hasta) --}}
-        @if ($mostrarControlesFecha || $mostrarFechasSiempre)
+        @if ($mostrarControlesFecha)
             <div class="sigem-filter-group sigem-filter-fecha"
-                 @if (! $mostrarFechasSiempre)
-                     x-show="openId && reportesConFechas.includes(openId)"
-                     @if (! $usaFechasInicial) style="display: none;" @endif
-                 @endif
-                 title="Filtrar desde esta fecha">
+                 x-show="openId && reportesConFechas.includes(openId)"
+                 @if (! $usaFechasInicial) style="display: none;" @endif
+                 title="Los filtros de fecha aplican solo a reportes históricos y cronológicos">
                 <label for="sigem-rep-fecha-desde" class="sigem-filter-label">📅 Desde:</label>
                 <input id="sigem-rep-fecha-desde"
                        type="date"
@@ -83,11 +80,9 @@
             </div>
 
             <div class="sigem-filter-group sigem-filter-fecha"
-                 @if (! $mostrarFechasSiempre)
-                     x-show="openId && reportesConFechas.includes(openId)"
-                     @if (! $usaFechasInicial) style="display: none;" @endif
-                 @endif
-                 title="Filtrar hasta esta fecha">
+                 x-show="openId && reportesConFechas.includes(openId)"
+                 @if (! $usaFechasInicial) style="display: none;" @endif
+                 title="Los filtros de fecha aplican solo a reportes históricos y cronológicos">
                 <label for="sigem-rep-fecha-hasta" class="sigem-filter-label">📅 Hasta:</label>
                 <input id="sigem-rep-fecha-hasta"
                        type="date"

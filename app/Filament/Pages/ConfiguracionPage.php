@@ -54,7 +54,7 @@ class ConfiguracionPage extends Page
     public string $bitacoraModelo = '';
     public ?string $bitacoraFechaDesde = null;
     public ?string $bitacoraFechaHasta = null;
-    public int $bitacoraPerPage = 20;
+    public int $bitacoraPerPage = 50;
     public int $bitacoraPage = 1;
 
     // Preferencias
@@ -178,7 +178,7 @@ class ConfiguracionPage extends Page
     public function updatedBitacoraPerPage(): void
     {
         if (! in_array($this->bitacoraPerPage, [10, 20, 50, 100], true)) {
-            $this->bitacoraPerPage = 20;
+            $this->bitacoraPerPage = 50;
         }
         $this->bitacoraPage = 1;
     }
