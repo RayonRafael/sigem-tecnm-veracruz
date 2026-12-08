@@ -134,8 +134,8 @@
                 <table class="fi-ta-table sigem-table-modern sigem-table">
                     <thead>
                         <tr>
-                            <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
-                            <th><span class="sigem-th-label">Fecha</span></th>
+                            <th class="sigem-col-id">#</th>
+                            <th>Fecha</th>
                             <th class="sigem-th-filterable">
                                 <span class="sigem-th-label">Usuario</span>
                                 <select class="sigem-col-filter {{ filled($this->bitacoraUsuario ?? null) ? 'is-active' : '' }}"
@@ -169,17 +169,17 @@
                                 </select>
                             </th>
                             <th class="sigem-th-filterable">
-                                <span class="sigem-th-label">Equipo / Módulo</span>
+                                <span class="sigem-th-label">Equipo</span>
                                 <select class="sigem-col-filter {{ filled($this->bitacoraModelo ?? null) ? 'is-active' : '' }}"
                                         wire:model.live="bitacoraModelo"
                                         aria-label="Filtrar bitácora por módulo afectado">
-                                    <option value="">Todos</option>
+                                    <option value="">Todos los módulos</option>
                                     @foreach ($modelos as $modeloClass => $modeloLabel)
                                         <option value="{{ $modeloClass }}">{{ $modeloLabel }}</option>
                                     @endforeach
                                 </select>
                             </th>
-                            <th><span class="sigem-th-label">Detalle</span></th>
+                            <th>Detalle</th>
                         </tr>
                     </thead>
                     <tbody>

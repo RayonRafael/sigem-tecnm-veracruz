@@ -135,11 +135,17 @@ class Fase4ReportesBitacoraTest extends TestCase
             ->assertSee('SN-SOLO-999');
 
         $html = $cfg->html();
-        $cols = ['<th>Fecha</th>', '<th>Usuario</th>', '<th>Rol</th>', '<th>Acción</th>', '<th>Equipo</th>', '<th>Detalle</th>'];
+        preg_match('/<thead>.*?<\/thead>/s', $html, $theadMatch);
+        $thead = $theadMatch[0] ?? '';
+        $this->assertNotEmpty($thead, 'Falta <thead> en la tabla de Bitácora.');
+
+        $cols = ['Fecha', 'Usuario', 'Rol', 'Acción', 'Equipo', 'Detalle'];
         $prevPos = -1;
         foreach ($cols as $col) {
-            $pos = strpos($html, $col);
-            $this->assertNotFalse($pos, "Falta encabezado {$col} en Bitácora.");
+            $pattern = '/<th[^>]*>(?:\s*<span class="sigem-th-label">)?' . preg_quote($col, '/') . '(?:<\/span>|\s*<\/th>)/u';
+            $matched = preg_match($pattern, $thead, $m, PREG_OFFSET_CAPTURE);
+            $this->assertSame(1, $matched, "Falta encabezado {$col} en Bitácora.");
+            $pos = $m[0][1];
             $this->assertGreaterThan($prevPos, $pos, "Orden incorrecto de columna {$col} en Bitácora.");
             $prevPos = $pos;
         }

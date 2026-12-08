@@ -234,7 +234,7 @@
                                 class="sigem-config-filter-select {{ $fCfg['active'] ? 'is-active' : '' }}">
                             <option value="">{{ ucfirst($colKey) }}: {{ $fCfg['all'] }}</option>
                             @foreach ($fCfg['options'] as $optVal => $optLbl)
-                                <option value="{{ $optVal }}">{{ $optLbl }}</option>
+                                <option value="{{ $optVal }}" title="{{ $optLbl }}">{{ $optLbl }}</option>
                             @endforeach
                         </select>
                     @endforeach
@@ -265,7 +265,7 @@
                                             aria-label="{{ $colFilter['aria'] }}">
                                         <option value="">{{ $colFilter['all'] }}</option>
                                         @foreach ($colFilter['options'] as $optVal => $optLbl)
-                                            <option value="{{ $optVal }}">{{ $optLbl }}</option>
+                                            <option value="{{ $optVal }}" title="{{ $optLbl }}">{{ $optLbl }}</option>
                                         @endforeach
                                     </select>
                                 @endif

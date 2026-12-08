@@ -184,7 +184,7 @@
             <table class="sigem-rep-table sigem-rep-principal-table sigem-table">
                 <thead>
                     <tr>
-                        <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
+                        <th class="sigem-col-id">#</th>
                         @foreach ($headers as $header)
                             @php $colFilter = $resolverFiltroColumna((string) $header); @endphp
                             <th class="{{ $esColNum($header) ? 'sigem-col-num' : '' }} {{ $colFilter ? 'sigem-th-filterable' : '' }}">

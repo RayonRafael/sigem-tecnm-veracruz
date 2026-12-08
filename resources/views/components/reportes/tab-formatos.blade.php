@@ -183,7 +183,7 @@
                 <table class="sigem-fmt-table sigem-table">
                     <thead>
                         <tr>
-                            <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
+                            <th class="sigem-col-id">#</th>
                             <th><span class="sigem-th-label">Folio</span></th>
                             <th><span class="sigem-th-label">Equipo</span></th>
                             <th><span class="sigem-th-label">Receptor</span></th>
@@ -316,7 +316,7 @@
                 <table class="sigem-fmt-table sigem-table">
                     <thead>
                         <tr>
-                            <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
+                            <th class="sigem-col-id">#</th>
                             <th><span class="sigem-th-label">Folio</span></th>
                             <th><span class="sigem-th-label">Equipo</span></th>
                             <th class="sigem-th-filterable">
@@ -391,7 +391,7 @@
                 <table class="sigem-fmt-table sigem-table">
                     <thead>
                         <tr>
-                            <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
+                            <th class="sigem-col-id">#</th>
                             <th><span class="sigem-th-label">Código</span></th>
                             <th><span class="sigem-th-label">Equipo</span></th>
                             <th><span class="sigem-th-label">Motivo</span></th>
@@ -462,7 +462,7 @@
                 <table class="sigem-fmt-table sigem-table">
                     <thead>
                         <tr>
-                            <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
+                            <th class="sigem-col-id">#</th>
                             <th><span class="sigem-th-label">Código</span></th>
                             <th><span class="sigem-th-label">Equipo</span></th>
                             <th><span class="sigem-th-label">Origen</span></th>
