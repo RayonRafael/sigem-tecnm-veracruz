@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MantenimientoResource\Actions;
 
 use App\Enums\EstadoInventario;
+use App\Enums\EstadoMantenimiento;
 use App\Filament\Resources\MantenimientoResource\Schemas\MantenimientoFormSchema;
 use App\Models\HistorialEstado;
 use App\Models\Mantenimiento;
@@ -51,7 +52,7 @@ class MantenimientoAcciones
                     ->label('✓ Autorizar servicio')
                     ->color('primary')
                     ->icon('heroicon-m-check')
-                    ->visible(fn (?Mantenimiento $record): bool => in_array($record?->estado, ['Pendiente Revision Admin', 'En revisión', 'Solicitado']))
+                    ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
                     ->requiresConfirmation()
                     ->modalHeading('Autorizar mantenimiento')
                     ->modalDescription('El reporte pasará a En proceso y el equipo pasará a estado En mantenimiento.')
@@ -61,7 +62,7 @@ class MantenimientoAcciones
                     ->label('✕ Rechazar')
                     ->color('danger')
                     ->icon('heroicon-m-x-mark')
-                    ->visible(fn (?Mantenimiento $record): bool => in_array($record?->estado, ['Pendiente Revision Admin', 'En revisión', 'Solicitado']))
+                    ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
                     ->requiresConfirmation()
                     ->modalHeading('Rechazar mantenimiento')
                     ->modalDescription('El reporte quedará marcado como rechazado y el estado del equipo no cambiará.')
@@ -71,7 +72,7 @@ class MantenimientoAcciones
                     ->label('Completar')
                     ->color('success')
                     ->icon('heroicon-m-check-badge')
-                    ->visible(fn (?Mantenimiento $record): bool => $record?->estado === 'En proceso')
+                    ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::EnProceso->value)
                     ->modalHeading('Completar mantenimiento')
                     ->modalDescription('Se marcará el servicio como finalizado y el equipo volverá a Disponible.')
                     ->form(MantenimientoFormSchema::getCompletarFormSchema())
@@ -112,7 +113,7 @@ class MantenimientoAcciones
             ->icon('heroicon-m-check')
             ->tooltip('Autorizar')
             ->extraAttributes(['title' => 'Autorizar'])
-            ->visible(fn (Mantenimiento $record): bool => in_array($record->estado, ['Pendiente Revision Admin', 'En revisión', 'Solicitado']))
+            ->visible(fn (Mantenimiento $record): bool => $record->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
             ->requiresConfirmation()
             ->modalHeading(fn (Mantenimiento $record) => 'Autorizar mantenimiento #' . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
             ->modalDescription('El reporte pasará a En proceso y el equipo pasará a estado En mantenimiento.')
@@ -128,7 +129,7 @@ class MantenimientoAcciones
             ->icon('heroicon-m-check-badge')
             ->tooltip('Completar')
             ->extraAttributes(['title' => 'Completar'])
-            ->visible(fn (Mantenimiento $record): bool => $record->estado === 'En proceso')
+            ->visible(fn (Mantenimiento $record): bool => $record->estado === EstadoMantenimiento::EnProceso->value)
             ->modalHeading(fn (Mantenimiento $record) => 'Completar mantenimiento #' . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
             ->modalDescription('Se marcará el servicio como finalizado y el equipo volverá a Disponible.')
             ->form(MantenimientoFormSchema::getCompletarFormSchema())
@@ -139,14 +140,14 @@ class MantenimientoAcciones
     public static function autorizarMantenimiento(Mantenimiento $record): void
     {
         // MantenimientoObserver::updated() sincroniza el estado del inventario.
-        $record->update(['estado' => 'En proceso', 'fecha_inicio' => now()]);
+        $record->update(['estado' => EstadoMantenimiento::EnProceso->value, 'fecha_inicio' => now()]);
         Notification::make()->title('Mantenimiento autorizado correctamente')->success()->send();
     }
 
     public static function rechazarMantenimiento(Mantenimiento $record): void
     {
         // MantenimientoObserver::updated() restaura el inventario a Disponible y registra un único HistorialEstado.
-        $record->update(['estado' => 'Cancelado']);
+        $record->update(['estado' => EstadoMantenimiento::Cancelado->value]);
 
         Notification::make()->title('Mantenimiento rechazado')->danger()->send();
     }
@@ -154,7 +155,7 @@ class MantenimientoAcciones
     public static function completarMantenimiento(Mantenimiento $record, array $data = []): void
     {
         $update = [
-            'estado' => 'Completado',
+            'estado' => EstadoMantenimiento::Completado->value,
             'fecha_fin' => now(),
         ];
 
@@ -171,19 +172,15 @@ class MantenimientoAcciones
     public static function puedeDescargarOrdenTrabajo(?Mantenimiento $record): bool
     {
         return $record !== null && in_array($record->estado, [
-            'Pendiente Revision Admin',
-            'Pendiente',
-            'Solicitado',
-            'En revisión',
-            'En proceso',
-            'Completado',
-            'Terminado',
+            EstadoMantenimiento::PendienteRevisionAdmin->value,
+            EstadoMantenimiento::EnProceso->value,
+            EstadoMantenimiento::Completado->value,
         ], true);
     }
 
     public static function puedeDescargarListaVerificacion(?Mantenimiento $record): bool
     {
-        return $record !== null && in_array($record->estado, ['Completado', 'Terminado'], true);
+        return $record !== null && $record->estado === EstadoMantenimiento::Completado->value;
     }
 
     /**

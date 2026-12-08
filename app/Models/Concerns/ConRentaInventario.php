@@ -88,7 +88,10 @@ trait ConRentaInventario
             $rentados = static::query()
                 ->select(['id_inventario', 'estado', 'tipo_propiedad', 'fecha_registro', 'fecha_fin_renta', 'especificaciones'])
                 ->where('tipo_propiedad', 'Rentado')
-                ->whereNotIn('estado', ['Dado de baja', 'Baja', 'Devuelto a Proveedor'])
+                ->whereNotIn('estado', [
+                    \App\Enums\EstadoInventario::DadoDeBaja->value,
+                    \App\Enums\EstadoInventario::DevueltoAProveedor->value,
+                ])
                 ->get();
 
             $vigentes = 0;

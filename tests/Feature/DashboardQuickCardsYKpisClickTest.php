@@ -86,7 +86,7 @@ class DashboardQuickCardsYKpisClickTest extends TestCase
             'nombre_tecnico' => 'Técnico 2',
             'descripcion_falla' => 'Falla 2',
             'fecha_solicitud' => now(),
-            'estado' => 'Solicitado',
+            'estado' => \App\Enums\EstadoMantenimiento::PendienteRevisionAdmin->value,
         ]);
         Mantenimiento::create([
             'id_inventario' => $inv->id_inventario,

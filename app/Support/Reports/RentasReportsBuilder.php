@@ -2,6 +2,7 @@
 
 namespace App\Support\Reports;
 
+use App\Enums\EstadoInventario;
 use App\Models\Inventario;
 use App\Models\Proveedor;
 use App\Support\SigemReportExporter;
@@ -10,7 +11,10 @@ use Carbon\Carbon;
 class RentasReportsBuilder
 {
     /** Estados inactivos que no deben contarse en reportes de rentas activas. */
-    private const ESTADOS_EXCLUIDOS = ['Dado de baja', 'Baja', 'Devuelto a Proveedor'];
+    private const ESTADOS_EXCLUIDOS = [
+        EstadoInventario::DadoDeBaja->value,
+        EstadoInventario::DevueltoAProveedor->value,
+    ];
 
     public function getDatos(string $reporteId, array $filtros = []): array
     {

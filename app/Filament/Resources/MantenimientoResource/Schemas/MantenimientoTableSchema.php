@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MantenimientoResource\Schemas;
 
+use App\Enums\EstadoMantenimiento;
 use App\Filament\Resources\MantenimientoResource\Actions\MantenimientoAcciones;
 use App\Filament\Schemas\CatalogoBaseTableSchema;
 use App\Models\Mantenimiento;
@@ -96,25 +97,12 @@ class MantenimientoTableSchema
             ->label('Estado')
             ->html()
             ->formatStateUsing(function (?string $state): string {
-                $label = match ($state) {
-                    'Pendiente Revision Admin', 'Solicitado' => 'En revisión',
-                    'Completado' => 'Terminado',
-                    'Cancelado' => 'Rechazado',
-                    default => $state ?? 'En revisión',
-                };
-                $cls = match ($state) {
-                    'En revisión', 'Pendiente Revision Admin', 'Solicitado' => 'sigem-badge-pill--yellow sigem-badge-mant--pendiente',
-                    'Autorizado' => 'sigem-badge-pill--green sigem-badge-mant--autorizado',
-                    'En proceso' => 'sigem-badge-pill--blue sigem-badge-mant--en-proceso',
-                    'Terminado', 'Completado' => 'sigem-badge-pill--green sigem-badge-mant--completado',
-                    'Rechazado' => 'sigem-badge-pill--red sigem-badge-mant--rechazado',
-                    'Cancelado' => 'sigem-badge-pill--gray sigem-badge-mant--cancelado',
-                    default => 'sigem-badge-pill--gray sigem-badge-mant--cancelado',
-                };
+                $label = EstadoMantenimiento::labelFor($state);
+                $cls = EstadoMantenimiento::badgeClassFor($state);
 
                 return '<span class="sigem-badge sigem-badge-pill ' . $cls . '">' . e($label) . '</span>';
             })
-            ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('estado', $search), isIndividual: true)
+            ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('estado', EstadoMantenimiento::normalize($search)), isIndividual: true)
             ->sortable();
 
         $columns[] = Tables\Columns\TextColumn::make('fecha_solicitud')

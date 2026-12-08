@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MantenimientoResource\Schemas;
 
+use App\Enums\EstadoMantenimiento;
 use App\Models\Mantenimiento;
 use Filament\Infolists\Components\Section;
 use Filament\Infolists\Components\Tabs;
@@ -57,20 +58,8 @@ class MantenimientoInfolistSchema
                                         TextEntry::make('estado')
                                             ->label('Estado actual')
                                             ->badge()
-                                            ->formatStateUsing(fn ($state) => match ($state) {
-                                                'Pendiente Revision Admin' => '● En revisión',
-                                                'Completado' => '● Terminado',
-                                                'Cancelado' => '● Rechazado',
-                                                'Solicitado' => '● En revisión',
-                                                default => '● ' . $state,
-                                            })
-                                            ->colors([
-                                                'info' => ['En revisión', 'Pendiente Revision Admin', 'Solicitado'],
-                                                'warning' => 'En proceso',
-                                                'success' => ['Terminado', 'Completado'],
-                                                'danger' => ['Rechazado', 'Cancelado'],
-                                                'gray' => 'otros',
-                                            ]),
+                                            ->formatStateUsing(fn (?string $state): string => '● ' . EstadoMantenimiento::labelFor($state))
+                                            ->color(fn (?string $state): string => EstadoMantenimiento::colorFor($state)),
                                         TextEntry::make('descripcion_falla')
                                             ->label('Descripción de la falla')
                                             ->default('Sin descripción registrada.')

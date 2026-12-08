@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Enums\EstadoInventario;
+use App\Enums\EstadoRegistroInventario;
 use Illuminate\Database\Seeder;
 
 class InventarioTableSeeder extends Seeder
@@ -27,8 +29,8 @@ class InventarioTableSeeder extends Seeder
                 'id_producto' => 2,
                 'id_usuario' => 1,
                 'id_proveedor' => 1,
-                'estado' => 'Disponible',
-                'estado_registro' => 'Aprobado',
+                'estado' => EstadoInventario::Disponible->value,
+                'estado_registro' => EstadoRegistroInventario::Aprobado->value,
                 'tipo_propiedad' => 'Rentado',
                 'ubicacion_fisica' => null,
                 'fecha_registro' => '2026-08-10',
@@ -54,8 +56,8 @@ class InventarioTableSeeder extends Seeder
                 'id_producto' => 3,
                 'id_usuario' => 1,
                 'id_proveedor' => null,
-                'estado' => 'En Mantenimiento',
-                'estado_registro' => 'Aprobado',
+                'estado' => EstadoInventario::EnMantenimiento->value,
+                'estado_registro' => EstadoRegistroInventario::Aprobado->value,
                 'tipo_propiedad' => 'Propio',
                 'ubicacion_fisica' => 'Computo',
                 'fecha_registro' => '2026-08-14',
@@ -81,8 +83,8 @@ class InventarioTableSeeder extends Seeder
                 'id_producto' => 4,
                 'id_usuario' => 1,
                 'id_proveedor' => null,
-                'estado' => 'Disponible',
-                'estado_registro' => 'Aprobado',
+                'estado' => EstadoInventario::Disponible->value,
+                'estado_registro' => EstadoRegistroInventario::Aprobado->value,
                 'tipo_propiedad' => 'Propio',
                 'ubicacion_fisica' => 'Computo',
                 'fecha_registro' => '2026-08-14',

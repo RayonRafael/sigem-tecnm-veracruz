@@ -2,6 +2,7 @@
 
 namespace App\Support\Reports;
 
+use App\Enums\EstadoMantenimiento;
 use App\Models\Mantenimiento;
 use App\Support\SigemReportExporter;
 use Carbon\Carbon;
@@ -116,7 +117,7 @@ class MantenimientoReportsBuilder
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
         $mants = Mantenimiento::with(['inventario.material', 'inventario.departamento', 'inventario.area.departamento'])
-            ->whereIn('estado', ['Pendiente Revision Admin', 'Solicitado', 'En proceso'])
+            ->whereIn('estado', EstadoMantenimiento::activos())
             ->get();
 
         foreach ($mants as $m) {

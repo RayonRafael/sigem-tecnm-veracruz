@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InventarioResource\Schemas;
 
+use App\Enums\EstadoInventario;
 use App\Models\HistorialEstado;
 use App\Models\Inventario;
 use App\Support\SigemBajaFormatHelper;
@@ -109,15 +110,7 @@ class InfolistSchema
                                             ->label('Estado')
                                             ->badge()
                                             ->formatStateUsing(fn (?string $state): string => $state ? '● ' . $state : 'Por capturar')
-                                            ->color(fn (?string $state): string => match ($state) {
-                                                'Disponible' => 'success',
-                                                'Asignado' => 'info',
-                                                'Reasignado' => 'reassign',
-                                                'En Mantenimiento', 'En mantenimiento' => 'warning',
-                                                'Solicitud de baja' => 'warning',
-                                                'Dado de baja', 'Dañado', 'Baja' => 'danger',
-                                                default => 'gray',
-                                            }),
+                                            ->color(fn (?string $state): string => EstadoInventario::infolistColorFor($state)),
                                         Infolists\Components\TextEntry::make('sistema_operativo_display')
                                             ->label('Sistema operativo')
                                             ->getStateUsing(fn (Inventario $record): string => $record->sistema_operativo ?? ($record->especificaciones['sistema_operativo'] ?? null) ?? 'No aplica / Sin SO')

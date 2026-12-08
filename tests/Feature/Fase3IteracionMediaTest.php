@@ -244,7 +244,7 @@ class Fase3IteracionMediaTest extends TestCase
             'tipo_servicio' => 'Personal Técnico',
             'descripcion_falla' => 'Limpieza',
             'fecha_solicitud' => now()->toDateString(),
-            'estado' => 'Solicitado',
+            'estado' => \App\Enums\EstadoMantenimiento::PendienteRevisionAdmin->value,
         ]);
 
         // BD-06: relaciones inversas

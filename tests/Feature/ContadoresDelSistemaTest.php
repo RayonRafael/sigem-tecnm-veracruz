@@ -161,7 +161,7 @@ class ContadoresDelSistemaTest extends TestCase
 
         preg_match('/<div class="sigem-stat-label">En mantenimiento<\/div>\s*<div class="sigem-stat-hint sigem-h-warn">(\d+)\s+pendientes<\/div>/s', $html, $mPend);
         $this->assertNotEmpty($mPend);
-        $pendReal = Mantenimiento::whereIn('estado', ['Pendiente Revision Admin', 'Solicitado'])->count();
+        $pendReal = Mantenimiento::where('estado', \App\Enums\EstadoMantenimiento::PendienteRevisionAdmin->value)->count();
         $this->assertSame($pendReal, (int) $mPend[1]);
     }
 
@@ -232,8 +232,8 @@ class ContadoresDelSistemaTest extends TestCase
         $this->assertNotEmpty($mPend);
         $this->assertNotEmpty($mProc);
 
-        $realPend = Mantenimiento::whereIn('estado', ['Pendiente Revision Admin', 'Solicitado'])->count();
-        $realProc = Mantenimiento::whereIn('estado', ['En proceso', 'En Proceso'])->count();
+        $realPend = Mantenimiento::where('estado', \App\Enums\EstadoMantenimiento::PendienteRevisionAdmin->value)->count();
+        $realProc = Mantenimiento::where('estado', \App\Enums\EstadoMantenimiento::EnProceso->value)->count();
 
         $this->assertSame($realPend, (int) $mPend[1]);
         $this->assertSame($realProc, (int) $mProc[1]);
@@ -309,7 +309,10 @@ class ContadoresDelSistemaTest extends TestCase
         $this->assertNotEmpty($mRent);
 
         $activas = Inventario::where('tipo_propiedad', 'Rentado')
-            ->whereNotIn('estado', ['Dado de baja', 'Baja', 'Devuelto a Proveedor'])
+            ->whereNotIn('estado', [
+                \App\Enums\EstadoInventario::DadoDeBaja->value,
+                \App\Enums\EstadoInventario::DevueltoAProveedor->value,
+            ])
             ->get();
 
         $realVig = $activas->filter(fn ($i) => $i->renta_estado === 'Vigente')->count();
@@ -393,7 +396,11 @@ class ContadoresDelSistemaTest extends TestCase
         }
 
         // Verificar que equipos_baja_danados incluye 'Solicitud de baja'
-        $bajasReal = Inventario::where(fn ($q) => $q->whereIn('estado', ['Solicitud de baja', 'Dañado', 'Baja'])->orWhere('estado_registro', 'Rechazado'))->count();
+        $bajasReal = Inventario::where(fn ($q) => $q->whereIn('estado', [
+            \App\Enums\EstadoInventario::SolicitudDeBaja->value,
+            \App\Enums\EstadoInventario::Danado->value,
+            \App\Enums\EstadoInventario::DadoDeBaja->value,
+        ])->orWhere('estado_registro', 'Rechazado'))->count();
         $this->assertSame($bajasReal, count(SigemLegacyReportBuilder::generar('equipos_baja_danados')['rows']));
         $this->assertNotNull($eqBaja);
 
@@ -401,7 +408,7 @@ class ContadoresDelSistemaTest extends TestCase
         $htmlMant = Livewire::test(ReportesPage::class)
             ->call('cambiarPestanaPrincipal', 'mantenimiento')
             ->html();
-        $mantCursoReal = Mantenimiento::whereIn('estado', ['Pendiente Revision Admin', 'Solicitado', 'En proceso', 'En Proceso', 'Pendiente', 'En Mantenimiento'])->count();
+        $mantCursoReal = Mantenimiento::whereIn('estado', \App\Enums\EstadoMantenimiento::activos())->count();
         $datosMantCurso = SigemReportExporter::getReportData('mantenimiento_en_curso');
         $this->assertSame($mantCursoReal, count($datosMantCurso['rows']));
         preg_match('/wire:key="sigem-level2-tab-mantenimiento_en_curso".*?<span class="sigem-subtab-count">\((\d+)\)<\/span>/s', $htmlMant, $mMantTab);

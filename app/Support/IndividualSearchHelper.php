@@ -164,18 +164,7 @@ class IndividualSearchHelper
 
     private static function getEstadosInventario(): array
     {
-        return [
-            '' => 'Todos',
-            'Disponible' => 'Disponible',
-            'Asignado' => 'Asignado',
-            'Reasignado' => 'Reasignado',
-            'En Mantenimiento' => 'En Mantenimiento',
-            'Dañado' => 'Dañado',
-            'Cambio de área' => 'Cambio de área',
-            'Solicitud de baja' => 'Solicitud de baja',
-            'Dado de baja' => 'Dado de baja',
-            'Baja' => 'Baja',
-        ];
+        return ['' => 'Todos'] + \App\Enums\EstadoInventario::options();
     }
 
     private static function getTiposPropiedad(): array
@@ -212,15 +201,7 @@ class IndividualSearchHelper
 
     private static function getEstadosSolicitud(): array
     {
-        return [
-            '' => 'Todos',
-            'Pendiente' => 'Pendiente',
-            'Autorizado' => 'Autorizado',
-            'Rechazado' => 'Rechazado',
-            'Entregado' => 'Entregado',
-            'Completado' => 'Completado',
-            'Cancelado' => 'Cancelado',
-        ];
+        return ['' => 'Todos'] + \App\Enums\EstadoSolicitud::options();
     }
 
     private static function getDepartamentos(): array
@@ -248,13 +229,6 @@ class IndividualSearchHelper
 
     private static function getEstadosMantenimiento(): array
     {
-        return [
-            '' => 'Todos',
-            'Solicitado' => 'Solicitado',
-            'En proceso' => 'En proceso',
-            'Pendiente Revision Admin' => 'En revisión',
-            'Completado' => 'Completado',
-            'Cancelado' => 'Cancelado',
-        ];
+        return ['' => 'Todos'] + \App\Enums\EstadoMantenimiento::options();
     }
 }

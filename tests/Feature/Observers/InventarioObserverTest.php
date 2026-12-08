@@ -148,7 +148,7 @@ class InventarioObserverTest extends TestCase
 
         $this->assertNull($inventario->fecha_baja);
 
-        $inventario->update(['estado' => 'Baja']);
+        $inventario->update(['estado' => \App\Enums\EstadoInventario::DadoDeBaja->value]);
 
         $this->assertNotNull($inventario->fecha_baja);
     }

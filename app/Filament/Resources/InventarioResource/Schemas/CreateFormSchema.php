@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InventarioResource\Schemas;
 
+use App\Enums\EstadoInventario;
 use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\Proveedor;
@@ -71,12 +72,12 @@ class CreateFormSchema
                                 ->label('Estado')
                                 ->options(function (): array {
                                     $opciones = [
-                                        'Disponible' => 'Disponible',
-                                        'Asignado' => 'Asignado',
-                                        'Reasignado' => 'Reasignado',
-                                        'En Mantenimiento' => 'En Mantenimiento',
-                                        'Dañado' => 'Dañado',
-                                        'Baja' => 'Baja',
+                                        EstadoInventario::Disponible->value => EstadoInventario::Disponible->value,
+                                        EstadoInventario::Asignado->value => EstadoInventario::Asignado->value,
+                                        EstadoInventario::Reasignado->value => EstadoInventario::Reasignado->value,
+                                        EstadoInventario::EnMantenimiento->value => EstadoInventario::EnMantenimiento->value,
+                                        EstadoInventario::Danado->value => EstadoInventario::Danado->value,
+                                        EstadoInventario::DadoDeBaja->value => EstadoInventario::DadoDeBaja->value,
                                     ];
 
                                     $user = auth()->user();
@@ -87,7 +88,7 @@ class CreateFormSchema
                                     );
 
                                     if (! $esAdmin) {
-                                        unset($opciones['Baja']);
+                                        unset($opciones[EstadoInventario::DadoDeBaja->value]);
                                     }
 
                                     return $opciones;

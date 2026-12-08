@@ -20,12 +20,11 @@ class ValidacionCambioService
         EstadoInventario::DadoDeBaja->value,
         EstadoInventario::SolicitudDeBaja->value,
         EstadoInventario::CambioDeArea->value,
-        'Baja',
     ];
 
     public static function esEstadoBloqueado(?string $estado): bool
     {
-        return in_array($estado, self::ESTADOS_BLOQUEADOS, true);
+        return in_array(EstadoInventario::normalize($estado), self::ESTADOS_BLOQUEADOS, true);
     }
 
     /**
@@ -35,10 +34,9 @@ class ValidacionCambioService
      */
     public static function prepararContextoCambioMasivo(array $data, bool $esAdmin, ?int $userId): array
     {
-        $nuevoEstado = ! empty($data['nuevo_estado']) ? trim((string) $data['nuevo_estado']) : null;
-        if ($nuevoEstado === 'Daño') {
-            $nuevoEstado = EstadoInventario::Danado->value;
-        }
+        $nuevoEstado = ! empty($data['nuevo_estado'])
+            ? EstadoInventario::normalize((string) $data['nuevo_estado'])
+            : null;
 
         $estadosPermitidos = array_merge(
             array_keys(EstadoInventario::options()),
@@ -75,8 +73,6 @@ class ValidacionCambioService
             EstadoInventario::EnMantenimiento->value,
             EstadoInventario::Danado->value,
             EstadoInventario::DevueltoAProveedor->value,
-            'Baja',
-            'Daño',
         ];
         if (($nuevoEstado && in_array($nuevoEstado, $estadosSinTipoPropiedad, true)) || ! $esAdmin) {
             $nuevoTipoPropiedad = null;

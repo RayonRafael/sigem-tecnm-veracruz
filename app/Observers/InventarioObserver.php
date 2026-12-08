@@ -89,7 +89,7 @@ class InventarioObserver
 
     public function updating(Inventario $inventario): void
     {
-        if ($inventario->isDirty('estado') && in_array($inventario->estado, ['Baja', EstadoInventario::DadoDeBaja->value], true) && empty($inventario->fecha_baja)) {
+        if ($inventario->isDirty('estado') && $inventario->estado === EstadoInventario::DadoDeBaja->value && empty($inventario->fecha_baja)) {
             $inventario->fecha_baja = now();
         }
 

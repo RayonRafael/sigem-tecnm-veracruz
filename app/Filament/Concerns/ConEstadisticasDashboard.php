@@ -85,8 +85,8 @@ trait ConEstadisticasDashboard
 
             $pendientesStats = DB::selectOne("
                 SELECT
-                    (SELECT COUNT(*) FROM mantenimiento WHERE estado IN ('Pendiente Revision Admin', 'Solicitado')) as mant_pendientes,
-                    (SELECT COUNT(*) FROM mantenimiento WHERE estado IN ('En proceso', 'En Proceso')) as mant_en_proceso,
+                    (SELECT COUNT(*) FROM mantenimiento WHERE estado = 'Pendiente Revision Admin') as mant_pendientes,
+                    (SELECT COUNT(*) FROM mantenimiento WHERE estado = 'En proceso') as mant_en_proceso,
                     (SELECT COUNT(*) FROM solicitud WHERE estado = 'Pendiente') as sol_pendientes,
                     (SELECT COUNT(*) FROM solicitud WHERE estado = 'Autorizado' AND ((fecha_autorizacion BETWEEN ? AND ?) OR (fecha_autorizacion IS NULL AND updated_at BETWEEN ? AND ?))) as sol_autorizadas_hoy
             ", [$startOfToday, $endOfToday, $startOfToday, $endOfToday]);
@@ -143,7 +143,7 @@ trait ConEstadisticasDashboard
                 ->where('id_usuario_solicita', $userId)
                 ->selectRaw("
                     COUNT(*) as total,
-                    COUNT(CASE WHEN estado IN ('Pendiente Revision Admin', 'Solicitado') THEN 1 END) as en_revision
+                    COUNT(CASE WHEN estado = 'Pendiente Revision Admin' THEN 1 END) as en_revision
                 ")
                 ->first();
 

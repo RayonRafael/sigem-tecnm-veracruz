@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\EstadoMantenimiento;
 use App\Models\Mantenimiento;
 use App\Models\User;
 
@@ -29,11 +30,9 @@ class MantenimientoPolicy
             return true;
         }
 
-        $estadosEditables = ['Solicitado', 'Pendiente Revision Admin'];
-
         return $user->hasPermissionTo('mantenimiento.editar')
             && (int) $mantenimiento->id_usuario_solicita === (int) $user->id
-            && in_array($mantenimiento->estado, $estadosEditables, true);
+            && $mantenimiento->estado === EstadoMantenimiento::PendienteRevisionAdmin->value;
     }
 
     public function delete(User $user, Mantenimiento $mantenimiento): bool

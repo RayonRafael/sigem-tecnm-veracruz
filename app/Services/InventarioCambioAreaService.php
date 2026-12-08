@@ -82,7 +82,6 @@ class InventarioCambioAreaService
             EstadoInventario::DadoDeBaja->value,
             EstadoInventario::SolicitudDeBaja->value,
             EstadoInventario::CambioDeArea->value,
-            'Baja',
         ], true)) {
             throw new \Illuminate\Auth\Access\AuthorizationException('El equipo ya se encuentra en baja o con un trámite pendiente.');
         }

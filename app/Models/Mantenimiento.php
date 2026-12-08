@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoMantenimiento;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
@@ -59,6 +60,11 @@ class Mantenimiento extends Model
         'fecha_inicio' => 'date',
         'fecha_fin' => 'date',
     ];
+
+    public function setEstadoAttribute(?string $value): void
+    {
+        $this->attributes['estado'] = EstadoMantenimiento::normalize($value);
+    }
 
     public function inventario()
     {

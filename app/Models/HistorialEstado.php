@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoInventario;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -28,6 +29,16 @@ class HistorialEstado extends Model
     protected $casts = [
         'fecha_cambio' => 'datetime',
     ];
+
+    public function setEstadoAnteriorAttribute(?string $value): void
+    {
+        $this->attributes['estado_anterior'] = EstadoInventario::normalize($value);
+    }
+
+    public function setEstadoNuevoAttribute(?string $value): void
+    {
+        $this->attributes['estado_nuevo'] = EstadoInventario::normalize($value);
+    }
 
     public function inventario()
     {

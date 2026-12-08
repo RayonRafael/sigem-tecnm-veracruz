@@ -46,9 +46,9 @@ class Fase5HigieneFinalTest extends TestCase
         $this->assertStringContainsString("Hidden::make('tipo_usuario')", $userRes);
         $this->assertStringContainsString('->dehydrated(false)', $userRes);
 
-        // SEG-13b: CreateFormSchema oculta estado 'Baja' para Servicio Social
+        // SEG-13b: CreateFormSchema oculta estado 'Dado de baja' para Servicio Social
         $createSchema = File::get(app_path('Filament/Resources/InventarioResource/Schemas/CreateFormSchema.php'));
-        $this->assertStringContainsString("unset(\$opciones['Baja'])", $createSchema);
+        $this->assertStringContainsString('unset($opciones[EstadoInventario::DadoDeBaja->value])', $createSchema);
 
         // SEG-13c: 4 policies alineadas con lectura SS de Catálogos
         $this->seed(RolesAndPermissionsSeeder::class);

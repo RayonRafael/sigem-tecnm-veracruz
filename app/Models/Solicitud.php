@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoSolicitud;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
@@ -57,6 +58,11 @@ class Solicitud extends Model
         'fecha_devolucion_estimada' => 'date',
         'fecha_devolucion_real' => 'date',
     ];
+
+    public function setEstadoAttribute(?string $value): void
+    {
+        $this->attributes['estado'] = EstadoSolicitud::normalize($value);
+    }
 
     public function usuario()
     {

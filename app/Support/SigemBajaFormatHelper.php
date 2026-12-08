@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Enums\EstadoInventario;
+
 class SigemBajaFormatHelper
 {
     /**
@@ -15,9 +17,8 @@ class SigemBajaFormatHelper
      * @var list<string>
      */
     public const ESTADOS_BAJA = [
-        'Dado de baja',
-        'Solicitud de baja',
-        'Baja',
+        EstadoInventario::DadoDeBaja->value,
+        EstadoInventario::SolicitudDeBaja->value,
     ];
 
     /**
@@ -25,7 +26,9 @@ class SigemBajaFormatHelper
      */
     public static function esEstadoBaja(?string $estado): bool
     {
-        return $estado !== null && in_array($estado, self::ESTADOS_BAJA, true);
+        $normalizado = EstadoInventario::normalize($estado);
+
+        return $normalizado !== null && in_array($normalizado, self::ESTADOS_BAJA, true);
     }
 
     /**

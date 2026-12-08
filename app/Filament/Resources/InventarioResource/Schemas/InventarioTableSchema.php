@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InventarioResource\Schemas;
 
+use App\Enums\EstadoInventario;
 use App\Filament\Resources\InventarioResource;
 use App\Filament\Resources\InventarioResource\Actions\EditarEquipoAction;
 use App\Filament\Resources\InventarioResource\Actions\VerDetalleAction;
@@ -112,17 +113,8 @@ class InventarioTableSchema
                 ->extraHeaderAttributes(['style' => 'min-width: 130px;'])
                 ->extraCellAttributes(['style' => 'min-width: 130px;'])
                 ->getStateUsing(function (Inventario $record): string {
-                    $estado = $record->estado ?? 'Disponible';
-                    $badgeCls = match ($estado) {
-                        'Disponible' => 'sigem-badge-inv--disponible',
-                        'Asignado' => 'sigem-badge-inv--asignado',
-                        'En mantenimiento', 'En Mantenimiento' => 'sigem-badge-inv--mantenimiento',
-                        'Reasignado' => 'sigem-badge-inv--reasignado',
-                        'Solicitud de baja' => 'sigem-badge-inv--solicitud-baja',
-                        'Cambio de área' => 'sigem-badge-inv--cambio-area',
-                        'Dado de baja', 'Dañado', 'Baja' => 'sigem-badge-inv--baja',
-                        default => 'sigem-badge-sol--cancelado',
-                    };
+                    $estado = EstadoInventario::normalize($record->estado ?? EstadoInventario::Disponible->value) ?? EstadoInventario::Disponible->value;
+                    $badgeCls = EstadoInventario::badgeClassFor($estado);
 
                     return '<span class="sigem-badge sigem-badge-pill ' . $badgeCls . '">'
                         . '<span class="sigem-dot" style="margin-right:0;"></span>'

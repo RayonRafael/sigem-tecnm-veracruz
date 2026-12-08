@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Enums\EstadoInventario;
+use App\Enums\EstadoMantenimiento;
 use App\Models\HistorialEstado;
 use App\Models\Mantenimiento;
 use App\Models\User;
@@ -13,7 +14,7 @@ class MantenimientoObserver
     // Cuando se CREA un nuevo mantenimiento
     public function created(Mantenimiento $mantenimiento): void
     {
-        if ($mantenimiento->estado === 'En proceso') {
+        if ($mantenimiento->estado === EstadoMantenimiento::EnProceso->value) {
             DB::transaction(function () use ($mantenimiento) {
                 $mantenimiento->inventario?->update([
                     'estado' => EstadoInventario::EnMantenimiento->value,
@@ -29,20 +30,20 @@ class MantenimientoObserver
             DB::transaction(function () use ($mantenimiento) {
                 $estadoNuevo = $mantenimiento->estado;
 
-                if ($estadoNuevo === 'En proceso') {
+                if ($estadoNuevo === EstadoMantenimiento::EnProceso->value) {
                     $mantenimiento->inventario?->update([
                         'estado' => EstadoInventario::EnMantenimiento->value,
                     ]);
-                } elseif ($estadoNuevo === 'Completado') {
+                } elseif ($estadoNuevo === EstadoMantenimiento::Completado->value) {
                     $inventario = $mantenimiento->inventario;
                     if ($inventario) {
                         $inventario->update([
                             'estado' => EstadoInventario::Disponible->value,
                         ]);
                     }
-                } elseif ($estadoNuevo === 'Cancelado') {
+                } elseif ($estadoNuevo === EstadoMantenimiento::Cancelado->value) {
                     $inventario = $mantenimiento->inventario;
-                    if ($inventario && in_array($inventario->estado, [EstadoInventario::EnMantenimiento->value, 'En Mantenimiento'], true)) {
+                    if ($inventario && $inventario->estado === EstadoInventario::EnMantenimiento->value) {
                         $estadoAnterior = $inventario->estado;
                         $inventario->skipHistorialObserver = true;
                         $inventario->update([

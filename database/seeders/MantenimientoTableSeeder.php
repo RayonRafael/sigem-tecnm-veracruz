@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\EstadoMantenimiento;
 use Illuminate\Database\Seeder;
 
 class MantenimientoTableSeeder extends Seeder
@@ -34,7 +35,7 @@ class MantenimientoTableSeeder extends Seeder
                 'fecha_solicitud' => '2026-08-14',
                 'fecha_inicio' => null,
                 'fecha_fin' => null,
-                'estado' => 'Pendiente Revision Admin',
+                'estado' => EstadoMantenimiento::PendienteRevisionAdmin->value,
                 'observaciones' => 'Equipo recibido con daño físico reportado durante su uso en laboratorio',
                 'created_at' => '2026-08-14 17:21:40',
                 'updated_at' => '2026-08-14 17:21:40',

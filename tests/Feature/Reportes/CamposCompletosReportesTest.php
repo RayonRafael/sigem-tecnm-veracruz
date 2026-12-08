@@ -165,7 +165,7 @@ class CamposCompletosReportesTest extends TestCase
         $baja = $this->crearEquipo([
             'codigo' => 'DELL-BAJA-03',
             'num_serie' => 'SN-BAJA-03',
-            'estado' => 'Baja',
+            'estado' => \App\Enums\EstadoInventario::DadoDeBaja->value,
             'fecha_baja' => Carbon::create(2026, 8, 18, 13, 5, 0),
             'motivo_baja' => 'Obsolescencia',
         ]);
@@ -249,7 +249,7 @@ class CamposCompletosReportesTest extends TestCase
             'id_inventario' => $inv->id_inventario,
             'tipo_servicio' => 'Servicio Social',
             'tipo_mantenimiento' => 'Preventivo',
-            'estado' => 'Solicitado',
+            'estado' => \App\Enums\EstadoMantenimiento::PendienteRevisionAdmin->value,
             'fecha_solicitud' => '2026-08-19',
             'descripcion_falla' => 'Limpieza interna',
             'nombre_tecnico' => 'Téc. Vega',

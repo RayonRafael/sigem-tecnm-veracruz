@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\EstadoInventario;
+use App\Enums\EstadoRegistroInventario;
 use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\Inventario;
@@ -65,8 +67,8 @@ class InventarioFactory extends Factory
             'modelo' => 'OptiPlex 7040',
             'especificacion_texto' => 'Windows 10, 1Tb Disco Duro, Core i7, 16Gb RAM DDR4',
             'tipo_propiedad' => 'Propio',
-            'estado' => 'Disponible',
-            'estado_registro' => 'Aprobado',
+            'estado' => EstadoInventario::Disponible->value,
+            'estado_registro' => EstadoRegistroInventario::Aprobado->value,
             'aprobado' => true,
             'departamento_id' => $depto->id_departamento,
             'area_id' => $area->id_area,

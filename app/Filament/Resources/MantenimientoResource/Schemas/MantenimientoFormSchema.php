@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MantenimientoResource\Schemas;
 
+use App\Enums\EstadoMantenimiento;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
 use Filament\Forms;
@@ -85,7 +86,7 @@ class MantenimientoFormSchema
 
                         Forms\Components\Hidden::make('estado')
                             ->dehydrated(false)
-                            ->default('Pendiente Revision Admin'),
+                            ->default(EstadoMantenimiento::PendienteRevisionAdmin->value),
 
                         Forms\Components\Hidden::make('fecha_solicitud')
                             ->dehydrated(false)

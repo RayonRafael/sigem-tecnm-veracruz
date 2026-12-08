@@ -2,6 +2,7 @@
 
 namespace App\Support\Reports;
 
+use App\Enums\EstadoInventario;
 use App\Models\HistorialEstado;
 use App\Models\Inventario;
 use App\Models\Solicitud;
@@ -69,7 +70,7 @@ class HistoricoReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
-        $bajas = Inventario::whereIn('estado', ['Dado de baja', 'Baja'])->with(['material', 'area', 'usuario'])->orderBy('fecha_baja', 'desc');
+        $bajas = Inventario::where('estado', EstadoInventario::DadoDeBaja->value)->with(['material', 'area', 'usuario'])->orderBy('fecha_baja', 'desc');
         SigemReportExporter::aplicarFiltrosInventario($bajas, $filtros);
 
         foreach ($bajas->get() as $inv) {

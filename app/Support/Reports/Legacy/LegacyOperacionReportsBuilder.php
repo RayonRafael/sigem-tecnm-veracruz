@@ -2,6 +2,7 @@
 
 namespace App\Support\Reports\Legacy;
 
+use App\Enums\EstadoInventario;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
 
@@ -100,7 +101,11 @@ class LegacyOperacionReportsBuilder
     {
         $inventarios = Inventario::with(['material.tipo', 'area.departamento', 'departamento'])
             ->where(function ($q) {
-                $q->whereIn('estado', ['Solicitud de baja', 'Dañado', 'Baja'])
+                $q->whereIn('estado', [
+                    EstadoInventario::SolicitudDeBaja->value,
+                    EstadoInventario::Danado->value,
+                    EstadoInventario::DadoDeBaja->value,
+                ])
                     ->orWhere('estado_registro', 'Rechazado');
             })
             ->latest('updated_at')

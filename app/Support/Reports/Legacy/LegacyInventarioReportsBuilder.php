@@ -2,6 +2,7 @@
 
 namespace App\Support\Reports\Legacy;
 
+use App\Enums\EstadoInventario;
 use App\Models\Area;
 use App\Models\Inventario;
 use App\Models\TipoMaterial;
@@ -27,8 +28,8 @@ class LegacyInventarioReportsBuilder
                 SUM(CASE WHEN inventario.estado = 'Asignado' THEN 1 ELSE 0 END) as asignados,
                 SUM(CASE WHEN inventario.estado = 'En Mantenimiento' THEN 1 ELSE 0 END) as mantenimiento,
                 SUM(CASE WHEN inventario.estado = 'Reasignado' THEN 1 ELSE 0 END) as reasignados,
-                SUM(CASE WHEN inventario.estado IN ('Dañado', 'Baja', 'Solicitud de baja') THEN 1 ELSE 0 END) as danados_baja,
-                SUM(CASE WHEN inventario.estado IN ('Solicitud de baja', 'Dañado', 'Baja') OR inventario.estado_registro = 'Rechazado' THEN 1 ELSE 0 END) as solicitud_baja
+                SUM(CASE WHEN inventario.estado IN ('Dañado', 'Dado de baja', 'Solicitud de baja') THEN 1 ELSE 0 END) as danados_baja,
+                SUM(CASE WHEN inventario.estado IN ('Solicitud de baja', 'Dañado', 'Dado de baja') OR inventario.estado_registro = 'Rechazado' THEN 1 ELSE 0 END) as solicitud_baja
             ")
             ->groupBy('material.id_tipodematerial')
             ->get()
@@ -194,7 +195,11 @@ class LegacyInventarioReportsBuilder
             $asig = $areaInventarios->where('estado', 'Asignado')->count();
             $cambio = $areaInventarios->where('estado', 'Reasignado')->count();
             $baja = $areaInventarios->where(function ($i) {
-                return in_array($i->estado, ['Solicitud de baja', 'Dañado', 'Baja']) || $i->estado_registro === 'Rechazado';
+                return in_array($i->estado, [
+                    EstadoInventario::SolicitudDeBaja->value,
+                    EstadoInventario::Danado->value,
+                    EstadoInventario::DadoDeBaja->value,
+                ], true) || $i->estado_registro === 'Rechazado';
             })->count();
             $propios = $areaInventarios->where('tipo_propiedad', 'Propio')->count();
             $rentados = $areaInventarios->where('tipo_propiedad', 'Rentado')->count();

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InventarioResource\Schemas;
 
+use App\Enums\EstadoInventario;
 use App\Filament\Resources\InventarioResource;
 use App\Filament\Schemas\CatalogoBaseFormSchema;
 use App\Models\Area;
@@ -119,18 +120,7 @@ class EditFormTabs
                             Forms\Components\Select::make('estado')
                                 ->label('Estado')
                                 ->options(function (): array {
-                                    $opciones = [
-                                        'Disponible' => 'Disponible',
-                                        'Asignado' => 'Asignado',
-                                        'Reasignado' => 'Reasignado',
-                                        'En Mantenimiento' => 'En Mantenimiento',
-                                        'Cambio de área' => 'Cambio de área',
-                                        'Solicitud de baja' => 'Solicitud de baja',
-                                        'Dañado' => 'Dañado',
-                                        'Dado de baja' => 'Dado de baja',
-                                        'Baja' => 'Baja',
-                                        'Devuelto a Proveedor' => 'Devuelto a Proveedor',
-                                    ];
+                                    $opciones = EstadoInventario::options();
 
                                     $user = auth()->user();
                                     $esAdmin = $user && $user->activo && (
@@ -144,9 +134,8 @@ class EditFormTabs
                                     }
 
                                     unset(
-                                        $opciones['Dado de baja'],
-                                        $opciones['Baja'],
-                                        $opciones['Devuelto a Proveedor']
+                                        $opciones[EstadoInventario::DadoDeBaja->value],
+                                        $opciones[EstadoInventario::DevueltoAProveedor->value]
                                     );
 
                                     return $opciones;

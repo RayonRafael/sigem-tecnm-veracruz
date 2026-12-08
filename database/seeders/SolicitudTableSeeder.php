@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\EstadoSolicitud;
 use Illuminate\Database\Seeder;
 
 class SolicitudTableSeeder extends Seeder
@@ -27,7 +28,7 @@ class SolicitudTableSeeder extends Seeder
                 'observaciones' => 'Mantenimiento preventivo e incremento de memoria en laboratorio de cómputo.',
                 'fecha_autorizacion' => '2026-08-10',
                 'autorizado_por' => 1,
-                'estado' => 'Autorizado',
+                'estado' => EstadoSolicitud::Autorizado->value,
                 'fecha_devolucion_estimada' => '2026-08-10',
                 'fecha_devolucion_real' => '2026-08-10',
                 'id_usuario' => 2,
@@ -42,7 +43,7 @@ class SolicitudTableSeeder extends Seeder
                 'observaciones' => 'Mantenimiento preventivo de gabinetes y periféricos en el centro de cómputo.',
                 'fecha_autorizacion' => '2026-08-10',
                 'autorizado_por' => 1,
-                'estado' => 'Autorizado',
+                'estado' => EstadoSolicitud::Autorizado->value,
                 'fecha_devolucion_estimada' => '2026-08-10',
                 'fecha_devolucion_real' => '2026-08-10',
                 'id_usuario' => 2,

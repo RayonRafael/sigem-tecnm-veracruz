@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoInventario;
+use App\Enums\EstadoRegistroInventario;
 use App\Models\Concerns\ConCodigoInventario;
 use App\Models\Concerns\ConRentaInventario;
 use App\Models\Concerns\ConUbicacionInventario;
@@ -111,6 +113,16 @@ class Inventario extends Model
         'especificaciones' => 'array',
         'ubicacion_solicitada' => 'array',
     ];
+
+    public function setEstadoAttribute(?string $value): void
+    {
+        $this->attributes['estado'] = EstadoInventario::normalize($value);
+    }
+
+    public function setEstadoRegistroAttribute(?string $value): void
+    {
+        $this->attributes['estado_registro'] = EstadoRegistroInventario::normalize($value);
+    }
 
     public function material()
     {

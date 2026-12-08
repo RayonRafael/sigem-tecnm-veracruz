@@ -10,6 +10,33 @@ enum EstadoSolicitud: string
     case Completado = 'Completado';
     case Cancelado = 'Cancelado';
 
+    /**
+     * Mapa de sinónimos históricos -> valor canónico válido en el ENUM de MySQL.
+     *
+     * @var array<string, string>
+     */
+    public const SYNONYM_MAP = [
+        'Solicitado' => 'Pendiente',
+        'En revisión' => 'Pendiente',
+        'Pendiente Revision Admin' => 'Pendiente',
+        'Pendiente de Revisión' => 'Pendiente',
+        'Terminado' => 'Completado',
+    ];
+
+    /**
+     * Normaliza cualquier sinónimo conocido al valor canónico del Enum.
+     */
+    public static function normalize(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return self::SYNONYM_MAP[$trimmed] ?? $trimmed;
+    }
+
     public function color(): string
     {
         return match ($this) {
@@ -20,12 +47,16 @@ enum EstadoSolicitud: string
         };
     }
 
+    /**
+     * @return array<string, string>
+     */
     public static function options(): array
     {
         $options = [];
         foreach (self::cases() as $case) {
             $options[$case->value] = $case->value;
         }
+
         return $options;
     }
 }

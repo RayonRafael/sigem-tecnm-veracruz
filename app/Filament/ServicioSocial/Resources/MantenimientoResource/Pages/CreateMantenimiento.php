@@ -2,6 +2,7 @@
 
 namespace App\Filament\ServicioSocial\Resources\MantenimientoResource\Pages;
 
+use App\Enums\EstadoMantenimiento;
 use App\Filament\Concerns\ConDashboardBreadcrumb;
 use App\Filament\ServicioSocial\Resources\MantenimientoResource;
 use Filament\Actions\Action;
@@ -51,7 +52,7 @@ class CreateMantenimiento extends CreateRecord
     {
         $data['id_usuario_solicita'] = auth()->id();
         $data['tipo_servicio'] = 'Servicio Social';
-        $data['estado'] = 'Pendiente Revision Admin';
+        $data['estado'] = EstadoMantenimiento::PendienteRevisionAdmin->value;
         $data['fecha_solicitud'] = now();
 
         return $data;

@@ -345,7 +345,7 @@ class CommandPalette extends Component
                 $equipo = $m->inventario?->material?->nombre ?? ($m->inventario?->num_serie ?? 'Equipo');
                 $folio = "#{$m->id_mantenimiento} · {$equipo}";
                 $tipo = $m->tipo_mantenimiento ?? 'Mantenimiento';
-                $estado = $m->estado === 'Pendiente Revision Admin' ? 'En revisión' : ($m->estado ?? 'Solicitado');
+                $estado = \App\Enums\EstadoMantenimiento::labelFor($m->estado);
 
                 $url = $isSS
                     ? \App\Filament\ServicioSocial\Resources\MantenimientoResource::getUrl('index')
