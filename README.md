@@ -4,10 +4,13 @@
 
 # SIGEM — Sistema de Gestión de Equipos y Materiales
 
+![CI](https://github.com/RayonRafael/sigem-tecnm-veracruz/actions/workflows/ci.yml/badge.svg)
+
 Sistema integral para el control de inventario, gestión de préstamos, rentas y seguimiento de mantenimiento para el equipamiento del **TecNM Campus Veracruz**. El sistema centraliza la operación de activos y proporciona interfaces distintas para administradores y prestadores de servicio social.
 
 - **Producción:** [https://sigem-tecnm-veracruz-1.onrender.com](https://sigem-tecnm-veracruz-1.onrender.com)
-- **Rama principal de desarrollo actual:** `diseno-v2`
+- **Ramas del repositorio:** `deploy-render` (producción), `refactor` (desarrollo), `main` (estable)
+- **Respaldos y recuperación:** ver [BACKUPS.md](BACKUPS.md)
 
 ---
 
@@ -86,22 +89,31 @@ Sistema integral para el control de inventario, gestión de préstamos, rentas y
 
 ## Suite de Pruebas Automatizadas
 
-El proyecto cuenta con una cobertura integral de pruebas de integración y features:
-- **130 tests automatizados (441 assertions)** pasando en verde.
+El proyecto cuenta con una cobertura integral de pruebas de integración, seguridad, arquitectura y regresión visual:
+- **482 tests automatizados (4,750 assertions)** pasando en verde con `BCRYPT_ROUNDS=4` en `phpunit.xml`.
+- **38 capturas de regresión visual BackstopJS** (19 escenarios × escritorio `1366×900` y móvil `390×844`).
 - Cobertura de flujos críticos:
-  - Autenticación y aislamiento de paneles (Admin vs Servicio Social).
+  - Autenticación, políticas granulares y aislamiento de paneles (Admin vs Servicio Social).
+  - Seguridad (XSS, CSV Formula Injection, bloqueo de usuarios inactivos, políticas globales de contraseñas).
   - Flujo de bajas y reactivación de inventario con historial atómico.
   - Flujo de cambios de área (solicitud por servicio social, aprobación/rechazo por administrador).
-  - Registro masivo (`MultiRegistro`) con generación única de códigos e integridad transaccional.
+  - Registro masivo (`MultiRegistro`) con generación única de códigos transaccional con reintentos.
   - Autorización y ciclo de vida de Solicitudes y Mantenimientos.
-  - Reportes tabulares y exportación a Excel (.xlsx) y CSV.
+  - 29 Nuevos Reportes + 6 Reportes Principales + Formatos Institucionales PDF + exportación XLSX/CSV.
   - Paleta de comandos con tolerancia a acentos y navegación rápida.
   - Catálogos en modo solo lectura para roles restringidos.
 
-Para ejecutar toda la suite de pruebas:
+Para ejecutar toda la suite de pruebas PHP:
 ```bash
 php artisan test
 ```
+
+Para ejecutar las pruebas de regresión visual (con el servidor local activo en `127.0.0.1:8010`):
+```bash
+npx backstop test
+```
+
+Para el procedimiento oficial de respaldos y pruebas mensuales de restauración en TiDB Cloud, consulta [BACKUPS.md](BACKUPS.md).
 
 ---
 
@@ -155,8 +167,18 @@ El despliegue está configurado mediante `Dockerfile` sobre Apache + PHP 8.4:
 - Variables de entorno configuradas en Render Dashboard:
   - `APP_ENV=production`
   - `APP_KEY=base64:...`
-  - `DB_CONNECTION=mysql` (o sqlite)
+  - `APP_URL=https://sigem-tecnm-veracruz-1.onrender.com`
+  - `DB_CONNECTION=mysql` (TiDB Cloud Serverless)
   - `PORT=10000` (Apache se ajusta automáticamente al puerto asignado)
+- **Cabeceras de seguridad HTTP verificadas activas en producción** (`public/.htaccess` + `docker/apache-security.conf`):
+  - `X-Frame-Options: SAMEORIGIN`
+  - `X-Content-Type-Options: nosniff`
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+  - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+  - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+  - `ServerTokens Prod` / `ServerSignature Off` / `expose_php = Off`
+- **Tareas programadas (`sigem-scheduler` en `render.yaml`)**: Cron diario a las `03:00 UTC` (`21:00 America/Mexico_City`) ejecutando `php artisan schedule:run` (`activitylog:clean`, `auth:clear-resets` y poda de tablas `sessions`/`cache`).
+- **Recuperación de contraseña (`passwordReset()`)**: desactivada mientras no existan credenciales SMTP en Render (ver instrucciones de activación en [BACKUPS.md](BACKUPS.md)).
 
 ---
 
