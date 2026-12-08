@@ -110,7 +110,11 @@ El proyecto cuenta con una cobertura integral de pruebas de integración, seguri
    ```
 2. Ejecuta toda la suite de pruebas PHP sobre MySQL:
    ```bash
+   # Ejecución secuencial estándar
    php artisan test
+
+   # Ejecución paralela rápida con ParaTest (4 procesos con bases aisladas sigem_test_test_1..4)
+   composer test:fast
    ```
 
 #### Fallback rápido en SQLite (sin MySQL local)
