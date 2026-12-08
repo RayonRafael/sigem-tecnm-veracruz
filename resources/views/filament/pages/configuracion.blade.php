@@ -49,7 +49,13 @@
             <x-configuracion.config-bitacora
                 :bitacora-rows="$bitacoraResumen['rows']"
                 :bitacora-total="$bitacoraResumen['total']"
+                :bitacora-total-base="$bitacoraResumen['total_base'] ?? $bitacoraResumen['total']"
+                :bitacora-page="$bitacoraResumen['page'] ?? $bitacoraPage"
+                :bitacora-per-page="$bitacoraResumen['per_page'] ?? $bitacoraPerPage"
+                :bitacora-last-page="$bitacoraResumen['last_page'] ?? 1"
+                :tiene-filtros-activos="$this->tieneFiltrosBitacoraActivos()"
                 :usuarios="$this->getBitacoraUsuarios()"
+                :modelos="$this->getBitacoraModelos()"
             />
         @elseif ($tabActiva === 'preferencias')
             <x-configuracion.config-preferencias

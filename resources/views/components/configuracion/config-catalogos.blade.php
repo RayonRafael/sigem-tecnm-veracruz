@@ -104,73 +104,134 @@
         </div>
     </div>
 
-    {{-- Barra de búsqueda y filtros contextuales estilo Reportes --}}
-    <div class="sigem-bitacora-filters" style="border-bottom: 1px solid var(--sig-border); margin-bottom: 0; padding: 10px 16px;">
-        <div class="sigem-config-search">
-            <span class="sigem-config-search-icon" aria-hidden="true">🔍</span>
-            <input type="text"
-                   wire:model.live.debounce.300ms="catalogoSearch"
-                   aria-label="Buscar en catálogo"
-                   placeholder="{{ $placeholder }}">
+    {{-- Barra de búsqueda y filtros contextuales estilo Dashboard (colapsable en móvil) --}}
+    <div class="sigem-filters-shell sigem-filters-shell--embedded" x-data="{ filtersOpen: false }">
+        <button type="button"
+                class="sigem-filters-mobile-toggle"
+                @click="filtersOpen = !filtersOpen"
+                :aria-expanded="filtersOpen ? 'true' : 'false'">
+            <span>🔍 Filtros</span>
+            @if ($tieneFiltrosActivos)
+                <span class="sigem-filters-active-count">●</span>
+            @endif
+            <span class="sigem-filters-chevron" x-text="filtersOpen ? '▲' : '▼'">▼</span>
+        </button>
+
+        <div class="sigem-bitacora-filters sigem-filters-collapsible" :class="{ 'is-open': filtersOpen }" style="border-bottom: 1px solid var(--sig-border); margin-bottom: 0; padding: 10px 16px;">
+            <div class="sigem-config-search">
+                <span class="sigem-config-search-icon" aria-hidden="true">🔍</span>
+                <input type="text"
+                       wire:model.live.debounce.300ms="catalogoSearch"
+                       aria-label="Buscar en catálogo"
+                       placeholder="{{ $placeholder }}">
+            </div>
+
+            @if ($catActivo['id'] === 'areas')
+                <select wire:model.live="filtroDepartamento"
+                        aria-label="Filtrar por departamento"
+                        class="sigem-config-filter-select {{ filled($this->filtroDepartamento ?? null) ? 'is-active' : '' }}"
+                        style="min-width: 180px;">
+                    <option value="">Todos los departamentos</option>
+                    @foreach (($opcionesFiltros['departamentos'] ?? []) as $depId => $depNom)
+                        <option value="{{ $depId }}" title="{{ $depNom }}">{{ $depNom }}</option>
+                    @endforeach
+                </select>
+            @elseif ($catActivo['id'] === 'receptores')
+                <select wire:model.live="filtroDepartamento"
+                        aria-label="Filtrar por departamento"
+                        class="sigem-config-filter-select {{ filled($this->filtroDepartamento ?? null) ? 'is-active' : '' }}"
+                        style="min-width: 180px;">
+                    <option value="">Todos los departamentos</option>
+                    @foreach (($opcionesFiltros['departamentos'] ?? []) as $depId => $depNom)
+                        <option value="{{ $depId }}" title="{{ $depNom }}">{{ $depNom }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="filtroTipoReceptor"
+                        aria-label="Filtrar por tipo de receptor"
+                        class="sigem-config-filter-select {{ filled($this->filtroTipoReceptor ?? null) ? 'is-active' : '' }}"
+                        style="min-width: 150px;">
+                    <option value="">Todos los tipos</option>
+                    @foreach (($opcionesFiltros['tipos_receptor'] ?? []) as $tRec)
+                        <option value="{{ $tRec }}" title="{{ $tRec }}">{{ $tRec }}</option>
+                    @endforeach
+                </select>
+            @elseif ($catActivo['id'] === 'materiales')
+                <select wire:model.live="filtroTipoMaterial"
+                        aria-label="Filtrar por tipo de material"
+                        class="sigem-config-filter-select {{ filled($this->filtroTipoMaterial ?? null) ? 'is-active' : '' }}"
+                        style="min-width: 170px;">
+                    <option value="">Todos los tipos</option>
+                    @foreach (($opcionesFiltros['tipos'] ?? []) as $tipoId => $tipoNom)
+                        <option value="{{ $tipoId }}" title="{{ $tipoNom }}">{{ $tipoNom }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="filtroMarca"
+                        aria-label="Filtrar por marca"
+                        class="sigem-config-filter-select {{ filled($this->filtroMarca ?? null) ? 'is-active' : '' }}"
+                        style="min-width: 150px;">
+                    <option value="">Todas las marcas</option>
+                    @foreach (($opcionesFiltros['marcas'] ?? []) as $marcaId => $marcaNom)
+                        <option value="{{ $marcaId }}" title="{{ $marcaNom }}">{{ $marcaNom }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="filtroStockMaterial"
+                        aria-label="Filtrar por disponibilidad de stock"
+                        class="sigem-config-filter-select {{ filled($this->filtroStockMaterial ?? null) ? 'is-active' : '' }}"
+                        style="min-width: 150px;">
+                    <option value="">Todo el stock</option>
+                    <option value="bajo">⚠️ Stock bajo</option>
+                    <option value="con_stock">🟢 Con stock</option>
+                    <option value="sin_stock">🔴 Sin stock</option>
+                </select>
+            @elseif ($catActivo['id'] === 'tipos')
+                <select wire:model.live="filtroFamiliaTipo"
+                        aria-label="Filtrar por familia de material"
+                        class="sigem-config-filter-select {{ filled($this->filtroFamiliaTipo ?? null) ? 'is-active' : '' }}"
+                        style="min-width: 170px;">
+                    <option value="">Todas las familias</option>
+                    @foreach (($opcionesFiltros['familias'] ?? []) as $fam)
+                        <option value="{{ $fam }}" title="{{ $fam }}">{{ $fam }}</option>
+                    @endforeach
+                </select>
+            @elseif ($catActivo['id'] === 'proveedores')
+                <select wire:model.live="filtroEstadoProveedor"
+                        aria-label="Filtrar por estado de proveedor"
+                        class="sigem-config-filter-select {{ ($this->filtroEstadoProveedor ?? '') !== '' ? 'is-active' : '' }}"
+                        style="min-width: 150px;">
+                    <option value="">Todos los estados</option>
+                    <option value="1">🟢 Activos</option>
+                    <option value="0">🔴 Inactivos</option>
+                </select>
+            @elseif ($catActivo['id'] === 'usuarios')
+                <select wire:model.live="filtroRol"
+                        aria-label="Filtrar por rol"
+                        class="sigem-config-filter-select {{ filled($this->filtroRol ?? null) ? 'is-active' : '' }}"
+                        style="min-width: 150px;">
+                    <option value="">Todos los roles</option>
+                    @foreach (($opcionesFiltros['roles'] ?? []) as $rolName)
+                        <option value="{{ $rolName }}" title="{{ $rolName }}">{{ $rolName }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="filtroEstadoUsuario"
+                        aria-label="Filtrar por estado de usuario"
+                        class="sigem-config-filter-select {{ ($this->filtroEstadoUsuario ?? '') !== '' ? 'is-active' : '' }}"
+                        style="min-width: 140px;">
+                    <option value="">Todos los estados</option>
+                    <option value="1">Activos</option>
+                    <option value="0">Inactivos</option>
+                </select>
+            @endif
+
+            @if ($tieneFiltrosActivos)
+                <button type="button"
+                        wire:click="limpiarFiltrosCatalogo"
+                        class="sigem-rep-btn-sec"
+                        style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;"
+                        title="Restablecer filtros">
+                    ✕ Limpiar filtros
+                </button>
+            @endif
         </div>
-
-        @if ($catActivo['id'] === 'areas' || $catActivo['id'] === 'receptores')
-            <select wire:model.live="filtroDepartamento"
-                    aria-label="Filtrar por departamento"
-                    class="sigem-config-filter-select {{ filled($this->filtroDepartamento ?? null) ? 'is-active' : '' }}"
-                    style="min-width: 180px;">
-                <option value="">Todos los departamentos</option>
-                @foreach (($opcionesFiltros['departamentos'] ?? []) as $depId => $depNom)
-                    <option value="{{ $depId }}" title="{{ $depNom }}">{{ $depNom }}</option>
-                @endforeach
-            </select>
-        @elseif ($catActivo['id'] === 'materiales')
-            <select wire:model.live="filtroTipoMaterial"
-                    aria-label="Filtrar por tipo de material"
-                    class="sigem-config-filter-select {{ filled($this->filtroTipoMaterial ?? null) ? 'is-active' : '' }}"
-                    style="min-width: 170px;">
-                <option value="">Todos los tipos</option>
-                @foreach (($opcionesFiltros['tipos'] ?? []) as $tipoId => $tipoNom)
-                    <option value="{{ $tipoId }}" title="{{ $tipoNom }}">{{ $tipoNom }}</option>
-                @endforeach
-            </select>
-            <select wire:model.live="filtroMarca"
-                    aria-label="Filtrar por marca"
-                    class="sigem-config-filter-select {{ filled($this->filtroMarca ?? null) ? 'is-active' : '' }}"
-                    style="min-width: 150px;">
-                <option value="">Todas las marcas</option>
-                @foreach (($opcionesFiltros['marcas'] ?? []) as $marcaId => $marcaNom)
-                    <option value="{{ $marcaId }}" title="{{ $marcaNom }}">{{ $marcaNom }}</option>
-                @endforeach
-            </select>
-        @elseif ($catActivo['id'] === 'usuarios')
-            <select wire:model.live="filtroRol"
-                    aria-label="Filtrar por rol"
-                    class="sigem-config-filter-select {{ filled($this->filtroRol ?? null) ? 'is-active' : '' }}"
-                    style="min-width: 150px;">
-                <option value="">Todos los roles</option>
-                @foreach (($opcionesFiltros['roles'] ?? []) as $rolName)
-                    <option value="{{ $rolName }}" title="{{ $rolName }}">{{ $rolName }}</option>
-                @endforeach
-            </select>
-            <select wire:model.live="filtroEstadoUsuario"
-                    aria-label="Filtrar por estado de usuario"
-                    class="sigem-config-filter-select {{ ($this->filtroEstadoUsuario ?? '') !== '' ? 'is-active' : '' }}"
-                    style="min-width: 140px;">
-                <option value="">Todos los estados</option>
-                <option value="1">Activos</option>
-                <option value="0">Inactivos</option>
-            </select>
-        @endif
-
-        @if ($tieneFiltrosActivos)
-            <button type="button"
-                    wire:click="limpiarFiltrosCatalogo"
-                    class="sigem-rep-btn-sec"
-                    title="Restablecer filtros">
-                ✕ Quitar filtros
-            </button>
-        @endif
     </div>
 
     @if ($mostrando > 0)

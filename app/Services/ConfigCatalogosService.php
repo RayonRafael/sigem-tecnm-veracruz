@@ -176,12 +176,31 @@ class ConfigCatalogosService
     public static function getOpcionesFiltros(string $catalogoId): array
     {
         return match ($catalogoId) {
-            'areas', 'receptores' => [
+            'areas' => [
                 'departamentos' => Departamento::orderBy('nombre')->pluck('nombre', 'id_departamento')->toArray(),
+            ],
+            'receptores' => [
+                'departamentos' => Departamento::orderBy('nombre')->pluck('nombre', 'id_departamento')->toArray(),
+                'tipos_receptor' => Receptor::query()
+                    ->whereNotNull('tipo')
+                    ->where('tipo', '!=', '')
+                    ->distinct()
+                    ->orderBy('tipo')
+                    ->pluck('tipo', 'tipo')
+                    ->toArray(),
             ],
             'materiales' => [
                 'tipos' => TipoMaterial::orderBy('nombre')->pluck('nombre', 'id_tipodematerial')->toArray(),
                 'marcas' => MarcaMaterial::orderBy('nombre')->pluck('nombre', 'id_marca')->toArray(),
+            ],
+            'tipos' => [
+                'familias' => TipoMaterial::query()
+                    ->whereNotNull('familia')
+                    ->where('familia', '!=', '')
+                    ->distinct()
+                    ->orderBy('familia')
+                    ->pluck('familia', 'familia')
+                    ->toArray(),
             ],
             'usuarios' => [
                 'roles' => Role::pluck('name', 'name')->toArray(),
@@ -205,6 +224,10 @@ class ConfigCatalogosService
         $filtroMarca = (string) ($filtros['marca'] ?? '');
         $filtroRol = (string) ($filtros['rol'] ?? '');
         $filtroEstadoUsuario = (string) ($filtros['estado_usuario'] ?? '');
+        $filtroStockMaterial = (string) ($filtros['stock_material'] ?? '');
+        $filtroEstadoProveedor = (string) ($filtros['estado_proveedor'] ?? '');
+        $filtroFamiliaTipo = (string) ($filtros['familia_tipo'] ?? '');
+        $filtroTipoReceptor = (string) ($filtros['tipo_receptor'] ?? '');
         $perPage = isset($filtros['per_page']) ? max(1, (int) $filtros['per_page']) : null;
         $requestedPage = isset($filtros['page']) ? max(1, (int) $filtros['page']) : 1;
         $filteredTotal = 0;
@@ -285,6 +308,13 @@ class ConfigCatalogosService
                 if ($filtroMarca !== '') {
                     $materialesQ->where('id_marca', $filtroMarca);
                 }
+                if ($filtroStockMaterial === 'bajo') {
+                    $materialesQ->stockBajo();
+                } elseif ($filtroStockMaterial === 'con_stock') {
+                    $materialesQ->whereRaw('(' . Material::stockDerivadoSql() . ') > 0');
+                } elseif ($filtroStockMaterial === 'sin_stock') {
+                    $materialesQ->whereRaw('(' . Material::stockDerivadoSql() . ') <= 0');
+                }
                 foreach ($paginar($materialesQ) as $m) {
                     $codigo = $m->modelo ?: ('#' . $m->id_producto);
                     $rows[] = [
@@ -321,6 +351,9 @@ class ConfigCatalogosService
                         $q->where('nombre', 'like', "%{$term}%")
                             ->orWhere('familia', 'like', "%{$term}%");
                     });
+                }
+                if ($filtroFamiliaTipo !== '') {
+                    $tiposQ->where('familia', $filtroFamiliaTipo);
                 }
                 foreach ($paginar($tiposQ) as $t) {
                     $familiaCell = $t->familia
@@ -362,6 +395,9 @@ class ConfigCatalogosService
                             ->orWhere('contacto_email', 'like', "%{$term}%");
                     });
                 }
+                if ($filtroEstadoProveedor !== '') {
+                    $proveedoresQ->where('activo', (bool) $filtroEstadoProveedor);
+                }
                 foreach ($paginar($proveedoresQ) as $p) {
                     $contacto = trim(($p->contacto_nombre ? $p->contacto_nombre . ' · ' : '') . ($p->contacto_telefono ?? '') . ' ' . ($p->contacto_email ?? ''));
                     $rows[] = [
@@ -391,6 +427,9 @@ class ConfigCatalogosService
                 }
                 if ($filtroDepto !== '') {
                     $receptoresQ->whereHas('area', fn ($aq) => $aq->where('id_departamento', $filtroDepto));
+                }
+                if ($filtroTipoReceptor !== '') {
+                    $receptoresQ->where('tipo', $filtroTipoReceptor);
                 }
                 foreach ($paginar($receptoresQ) as $r) {
                     $nombreCompleto = trim("{$r->nombre} {$r->apellido_paterno} {$r->apellido_materno}");

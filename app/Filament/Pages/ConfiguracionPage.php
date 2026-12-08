@@ -39,6 +39,10 @@ class ConfiguracionPage extends Page
     public string $filtroMarca = '';
     public string $filtroRol = '';
     public string $filtroEstadoUsuario = '';
+    public string $filtroStockMaterial = '';
+    public string $filtroEstadoProveedor = '';
+    public string $filtroFamiliaTipo = '';
+    public string $filtroTipoReceptor = '';
     public int $perPage = 10;
     public int $catalogoPage = 1;
 
@@ -47,6 +51,11 @@ class ConfiguracionPage extends Page
     public string $bitacoraUsuario = '';
     public string $bitacoraRol = '';
     public string $bitacoraAccion = '';
+    public string $bitacoraModelo = '';
+    public ?string $bitacoraFechaDesde = null;
+    public ?string $bitacoraFechaHasta = null;
+    public int $bitacoraPerPage = 20;
+    public int $bitacoraPage = 1;
 
     // Preferencias
     public int $registrosPorHoja = 10;
@@ -138,6 +147,52 @@ class ConfiguracionPage extends Page
         $this->catalogoPage = 1;
     }
 
+    public function updatedFiltroStockMaterial(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedFiltroEstadoProveedor(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedFiltroFamiliaTipo(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedFiltroTipoReceptor(): void
+    {
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedBitacoraSearch(): void { $this->bitacoraPage = 1; }
+    public function updatedBitacoraUsuario(): void { $this->bitacoraPage = 1; }
+    public function updatedBitacoraRol(): void { $this->bitacoraPage = 1; }
+    public function updatedBitacoraAccion(): void { $this->bitacoraPage = 1; }
+    public function updatedBitacoraModelo(): void { $this->bitacoraPage = 1; }
+    public function updatedBitacoraFechaDesde(): void { $this->bitacoraPage = 1; }
+    public function updatedBitacoraFechaHasta(): void { $this->bitacoraPage = 1; }
+
+    public function updatedBitacoraPerPage(): void
+    {
+        if (! in_array($this->bitacoraPerPage, [10, 20, 50, 100], true)) {
+            $this->bitacoraPerPage = 20;
+        }
+        $this->bitacoraPage = 1;
+    }
+
+    public function previousBitacoraPage(): void
+    {
+        $this->bitacoraPage = max(1, $this->bitacoraPage - 1);
+    }
+
+    public function nextBitacoraPage(int $lastPage): void
+    {
+        $this->bitacoraPage = min(max(1, $lastPage), $this->bitacoraPage + 1);
+    }
+
     public function previousCatalogoPage(): void
     {
         $this->catalogoPage = max(1, $this->catalogoPage - 1);
@@ -156,6 +211,10 @@ class ConfiguracionPage extends Page
         $this->filtroMarca = '';
         $this->filtroRol = '';
         $this->filtroEstadoUsuario = '';
+        $this->filtroStockMaterial = '';
+        $this->filtroEstadoProveedor = '';
+        $this->filtroFamiliaTipo = '';
+        $this->filtroTipoReceptor = '';
         $this->catalogoPage = 1;
     }
 
@@ -171,7 +230,22 @@ class ConfiguracionPage extends Page
             || filled($this->filtroTipoMaterial)
             || filled($this->filtroMarca)
             || filled($this->filtroRol)
-            || filled($this->filtroEstadoUsuario);
+            || ($this->filtroEstadoUsuario !== '')
+            || filled($this->filtroStockMaterial)
+            || ($this->filtroEstadoProveedor !== '')
+            || filled($this->filtroFamiliaTipo)
+            || filled($this->filtroTipoReceptor);
+    }
+
+    public function tieneFiltrosBitacoraActivos(): bool
+    {
+        return filled($this->bitacoraSearch)
+            || filled($this->bitacoraUsuario)
+            || filled($this->bitacoraRol)
+            || filled($this->bitacoraAccion)
+            || filled($this->bitacoraModelo)
+            || filled($this->bitacoraFechaDesde)
+            || filled($this->bitacoraFechaHasta);
     }
 
     public function limpiarFiltrosBitacora(): void
@@ -180,6 +254,10 @@ class ConfiguracionPage extends Page
         $this->bitacoraUsuario = '';
         $this->bitacoraRol = '';
         $this->bitacoraAccion = '';
+        $this->bitacoraModelo = '';
+        $this->bitacoraFechaDesde = null;
+        $this->bitacoraFechaHasta = null;
+        $this->bitacoraPage = 1;
     }
 
     public function seleccionarRegistrosPorHoja(int $valor): void
@@ -222,47 +300,56 @@ class ConfiguracionPage extends Page
             'marca' => $this->filtroMarca,
             'rol' => $this->filtroRol,
             'estado_usuario' => $this->filtroEstadoUsuario,
+            'stock_material' => $this->filtroStockMaterial,
+            'estado_proveedor' => $this->filtroEstadoProveedor,
+            'familia_tipo' => $this->filtroFamiliaTipo,
+            'tipo_receptor' => $this->filtroTipoReceptor,
             'per_page' => $this->perPage,
             'page' => $this->catalogoPage,
         ], $catalogosPrecalculados);
     }
 
-    /**
-     * @return array{rows: array<int, array<string, mixed>>, total: int}
-     */
-    public function getBitacoraResumen(): array
+    protected function obtenerFiltrosBitacora(): array
     {
-        return ConfigBitacoraService::getBitacoraResumen([
+        return [
             'search' => $this->bitacoraSearch,
             'usuario' => $this->bitacoraUsuario,
             'rol' => $this->bitacoraRol,
             'accion' => $this->bitacoraAccion,
-        ]);
+            'modelo' => $this->bitacoraModelo,
+            'fecha_desde' => $this->bitacoraFechaDesde,
+            'fecha_hasta' => $this->bitacoraFechaHasta,
+            'per_page' => $this->bitacoraPerPage,
+            'page' => $this->bitacoraPage,
+        ];
+    }
+
+    /**
+     * @return array{rows: array<int, array<string, mixed>>, total: int, total_base: int, page: int, per_page: int, last_page: int}
+     */
+    public function getBitacoraResumen(): array
+    {
+        return ConfigBitacoraService::getBitacoraResumen($this->obtenerFiltrosBitacora());
     }
 
     public function getBitacoraData(): array
     {
-        return ConfigBitacoraService::getBitacoraData([
-            'search' => $this->bitacoraSearch,
-            'usuario' => $this->bitacoraUsuario,
-            'rol' => $this->bitacoraRol,
-            'accion' => $this->bitacoraAccion,
-        ]);
+        return ConfigBitacoraService::getBitacoraData($this->obtenerFiltrosBitacora());
     }
 
     public function getBitacoraTotal(): int
     {
-        return ConfigBitacoraService::getBitacoraTotal([
-            'search' => $this->bitacoraSearch,
-            'usuario' => $this->bitacoraUsuario,
-            'rol' => $this->bitacoraRol,
-            'accion' => $this->bitacoraAccion,
-        ]);
+        return ConfigBitacoraService::getBitacoraTotal($this->obtenerFiltrosBitacora());
     }
 
     public function getBitacoraUsuarios(): array
     {
         return ConfigBitacoraService::getBitacoraUsuarios();
+    }
+
+    public function getBitacoraModelos(): array
+    {
+        return ConfigBitacoraService::getBitacoraModelos();
     }
 
     public function refreshCatalogoData(): void

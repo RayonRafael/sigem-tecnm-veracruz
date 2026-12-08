@@ -2,13 +2,40 @@
 
 namespace App\Services;
 
+use App\Models\Area;
+use App\Models\Departamento;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
+use App\Models\Material;
+use App\Models\Proveedor;
+use App\Models\Receptor;
+use App\Models\Solicitud;
 use App\Models\User;
+use Carbon\Carbon;
 use Spatie\Activitylog\Models\Activity;
 
 class ConfigBitacoraService
 {
+    /**
+     * Mapa de modelos auditables disponibles para filtrar en la Bitácora.
+     *
+     * @return array<string, string>
+     */
+    public static function getBitacoraModelos(): array
+    {
+        return [
+            Inventario::class => 'Equipos / Inventario',
+            Mantenimiento::class => 'Mantenimiento',
+            Solicitud::class => 'Solicitudes',
+            Material::class => 'Materiales',
+            User::class => 'Usuarios',
+            Departamento::class => 'Departamentos',
+            Area::class => 'Áreas',
+            Proveedor::class => 'Proveedores',
+            Receptor::class => 'Receptores',
+        ];
+    }
+
     protected static function construirQueryBitacora(array $filtros = [])
     {
         $query = Activity::with(['causer.roles'])->latest('created_at');
@@ -59,6 +86,18 @@ class ConfigBitacoraService
             $query->where('event', $filtros['accion']);
         }
 
+        if (! empty($filtros['modelo'])) {
+            $query->where('subject_type', (string) $filtros['modelo']);
+        }
+
+        if (! empty($filtros['fecha_desde'])) {
+            $query->where('created_at', '>=', Carbon::parse((string) $filtros['fecha_desde'])->startOfDay());
+        }
+
+        if (! empty($filtros['fecha_hasta'])) {
+            $query->where('created_at', '<=', Carbon::parse((string) $filtros['fecha_hasta'])->endOfDay());
+        }
+
         return $query;
     }
 
@@ -68,19 +107,40 @@ class ConfigBitacoraService
     }
 
     /**
-     * Devuelve filas y total en una sola construcción de query (evita duplicar subconsultas de búsqueda).
+     * Devuelve filas paginadas y totales en una sola construcción de query.
      *
-     * @return array{rows: array<int, array<string, mixed>>, total: int}
+     * @return array{rows: array<int, array<string, mixed>>, total: int, total_base: int, page: int, per_page: int, last_page: int}
      */
     public static function getBitacoraResumen(array $filtros = []): array
     {
         $query = self::construirQueryBitacora($filtros);
         $total = (int) (clone $query)->count();
-        $activities = $query->limit(60)->get();
+        $perPage = isset($filtros['per_page']) ? max(1, (int) $filtros['per_page']) : 20;
+        $requestedPage = isset($filtros['page']) ? max(1, (int) $filtros['page']) : 1;
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $currentPage = min($requestedPage, $lastPage);
+
+        $activities = isset($filtros['per_page'])
+            ? $query->forPage($currentPage, $perPage)->get()
+            : $query->limit(60)->get();
+
+        $tieneFiltros = ! empty($filtros['search'])
+            || ! empty($filtros['usuario'])
+            || ! empty($filtros['rol'])
+            || ! empty($filtros['accion'])
+            || ! empty($filtros['modelo'])
+            || ! empty($filtros['fecha_desde'])
+            || ! empty($filtros['fecha_hasta']);
+
+        $totalBase = $tieneFiltros ? (int) Activity::count() : $total;
 
         return [
             'rows' => self::formatearActivities($activities),
             'total' => $total,
+            'total_base' => $totalBase,
+            'page' => $currentPage,
+            'per_page' => $perPage,
+            'last_page' => $lastPage,
         ];
     }
 
