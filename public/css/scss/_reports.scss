@@ -884,19 +884,16 @@ div:has(> .sigem-bitacora-filters) p {
   color: var(--sig-text);
 }
 
-.sigem-bitacora-filters input:focus,
-.sigem-bitacora-filters select:focus {
-  outline: 2px solid var(--sig-primary);
-  outline-offset: 1px;
-}
-
+.sigem-bitacora-filters :is(input, select):focus,
+.sigem-table th select.sigem-col-filter:focus { outline: 2px solid var(--sig-primary); outline-offset: 1px; }
 .sigem-bitacora-filters select.is-active, .sigem-filter-input.is-active { border-color: var(--sig-primary); background-color: #eff6ff; color: #1d4ed8; font-weight: 600; }
 .sigem-filters-shell { width: 100%; }
 .sigem-filters-shell--embedded :is(.sigem-bitacora-filters, .sigem-filters-mobile-toggle) { margin-bottom: 0; border-radius: 0; border-width: 0 0 1px; }
-.sigem-table thead th { vertical-align: top !important; padding: 6px 8px 4px !important; line-height: 1.25 !important; text-align: left !important; }
+.sigem-table thead th { vertical-align: middle !important; padding: 6px 8px 4px !important; line-height: 1.25 !important; text-align: left !important; }
+.sigem-table thead th:has(.sigem-col-filter) { vertical-align: top !important; overflow: visible !important; white-space: normal !important; }
+.sigem-table thead th:not(:has(.sigem-col-filter)) .sigem-th-label { margin-bottom: 0; }
 .sigem-table thead th:is(.sigem-col-id, .sigem-col-actions) { text-align: center !important; }
 .sigem-table thead th.sigem-col-num { text-align: right !important; }
-.sigem-table thead th.sigem-th-filterable { overflow: visible !important; white-space: normal !important; }
 .sigem-th-label { display: block; margin-bottom: 3px; font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; line-height: 1.25; white-space: nowrap; color: var(--sig-muted); }
 .sigem-table th select.sigem-col-filter {
   display: block; width: 100%; min-width: 80px; max-width: 100%; box-sizing: border-box;
@@ -906,7 +903,6 @@ div:has(> .sigem-bitacora-filters) p {
   text-transform: none !important; letter-spacing: normal !important; line-height: 1.2; cursor: pointer;
 }
 .sigem-table th select.sigem-col-filter.is-active { border-color: var(--sig-primary); background-color: #eff6ff !important; color: #1d4ed8 !important; font-weight: 600 !important; }
-.sigem-table th select.sigem-col-filter:focus { outline: 2px solid var(--sig-primary); outline-offset: 1px; }
 .sigem-mobile-col-filters, .sigem-mobile-col-drawer, .sigem-filters-mobile-toggle { display: none; }
 .sigem-filters-mobile-toggle { width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--sig-border); background: var(--sig-surface); color: var(--sig-text); font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .sigem-filters-active-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--sig-primary); color: #fff; font-size: 11px; font-weight: 700; }
