@@ -147,7 +147,7 @@
             return [
                 'model' => 'filtroTipo',
                 'all' => 'Todos',
-                'options' => ['Preventivo' => 'Preventivo', 'Correctivo' => 'Correctivo', 'Mejora' => 'Mejora'],
+                'options' => \App\Enums\TipoMantenimiento::options(),
                 'active' => filled($livewire->filtroTipo ?? null),
                 'aria' => 'Filtrar por tipo de mantenimiento',
             ];

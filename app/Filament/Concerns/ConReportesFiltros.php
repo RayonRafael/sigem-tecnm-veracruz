@@ -7,6 +7,8 @@ use App\Models\Departamento;
 use App\Models\MarcaMaterial;
 use App\Models\Proveedor;
 use App\Models\TipoMaterial;
+use App\Models\User;
+use App\Services\ConfigBitacoraService;
 use App\Support\SigemReportExporter;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
@@ -164,6 +166,12 @@ trait ConReportesFiltros
         return Cache::remember("sigem_rep_provs_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function () {
             return Proveedor::orderBy('nombre_empresa')->pluck('nombre_empresa', 'id_proveedor')->toArray();
         });
+    }
+
+    #[Computed]
+    public function accionesActividadParaFiltros(): array
+    {
+        return ConfigBitacoraService::getBitacoraAcciones();
     }
 
     #[Computed]

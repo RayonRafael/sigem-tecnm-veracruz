@@ -133,6 +133,9 @@ class AppServiceProvider extends ServiceProvider
         ] as $modelClass) {
             $modelClass::saved($invalidateReportsCache);
             $modelClass::deleted($invalidateReportsCache);
+            if (method_exists($modelClass, 'restored')) {
+                $modelClass::restored($invalidateReportsCache);
+            }
         }
 
         // Limpiar caché en memoria de ubicaciones cuando cambian Departamento/Area/Salon
@@ -142,6 +145,9 @@ class AppServiceProvider extends ServiceProvider
         foreach ([Departamento::class, Area::class, Salon::class] as $ubicModel) {
             $ubicModel::saved($clearUbicacionCache);
             $ubicModel::deleted($clearUbicacionCache);
+            if (method_exists($ubicModel, 'restored')) {
+                $ubicModel::restored($clearUbicacionCache);
+            }
         }
 
         // Validar conectividad de BD también en el endpoint /up de Laravel (DEV-04)

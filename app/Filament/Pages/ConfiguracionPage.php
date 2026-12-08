@@ -352,6 +352,16 @@ class ConfiguracionPage extends Page
         return ConfigBitacoraService::getBitacoraModelos();
     }
 
+    public function getBitacoraRoles(): array
+    {
+        return ConfigBitacoraService::getBitacoraRoles();
+    }
+
+    public function getBitacoraAcciones(): array
+    {
+        return ConfigBitacoraService::getBitacoraAcciones();
+    }
+
     public function refreshCatalogoData(): void
     {
         $this->dispatch('catalogo-actualizado');

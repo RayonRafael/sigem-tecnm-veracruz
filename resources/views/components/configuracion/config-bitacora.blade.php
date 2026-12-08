@@ -7,6 +7,8 @@
     'bitacoraLastPage' => 1,
     'tieneFiltrosActivos' => false,
     'usuarios' => [],
+    'roles' => [],
+    'acciones' => [],
     'modelos' => [],
 ])
 
@@ -96,14 +98,15 @@
                 </select>
                 <select wire:model.live="bitacoraRol" aria-label="Rol (móvil)" class="{{ filled($this->bitacoraRol ?? null) ? 'is-active' : '' }}">
                     <option value="">Todos los roles</option>
-                    <option value="Administrador">Administrador</option>
-                    <option value="Servicio Social">Servicio Social</option>
+                    @foreach ($roles as $rolVal => $rolLabel)
+                        <option value="{{ $rolVal }}">{{ $rolLabel }}</option>
+                    @endforeach
                 </select>
                 <select wire:model.live="bitacoraAccion" aria-label="Acción (móvil)" class="{{ filled($this->bitacoraAccion ?? null) ? 'is-active' : '' }}">
                     <option value="">Todas las acciones</option>
-                    <option value="created">Creación</option>
-                    <option value="updated">Actualización</option>
-                    <option value="deleted">Eliminación</option>
+                    @foreach ($acciones as $accVal => $accLabel)
+                        <option value="{{ $accVal }}">{{ $accLabel }}</option>
+                    @endforeach
                 </select>
                 <select wire:model.live="bitacoraModelo" aria-label="Módulo (móvil)" class="{{ filled($this->bitacoraModelo ?? null) ? 'is-active' : '' }}">
                     <option value="">Todos los módulos</option>
@@ -153,8 +156,9 @@
                                         wire:model.live="bitacoraRol"
                                         aria-label="Filtrar bitácora por rol">
                                     <option value="">Todos</option>
-                                    <option value="Administrador">Administrador</option>
-                                    <option value="Servicio Social">Servicio Social</option>
+                                    @foreach ($roles as $rolVal => $rolLabel)
+                                        <option value="{{ $rolVal }}">{{ $rolLabel }}</option>
+                                    @endforeach
                                 </select>
                             </th>
                             <th class="sigem-th-filterable">
@@ -163,9 +167,9 @@
                                         wire:model.live="bitacoraAccion"
                                         aria-label="Filtrar bitácora por acción">
                                     <option value="">Todas</option>
-                                    <option value="created">Creación</option>
-                                    <option value="updated">Actualización</option>
-                                    <option value="deleted">Eliminación</option>
+                                    @foreach ($acciones as $accVal => $accLabel)
+                                        <option value="{{ $accVal }}">{{ $accLabel }}</option>
+                                    @endforeach
                                 </select>
                             </th>
                             <th class="sigem-th-filterable">

@@ -55,6 +55,8 @@
                 :bitacora-last-page="$bitacoraResumen['last_page'] ?? 1"
                 :tiene-filtros-activos="$this->tieneFiltrosBitacoraActivos()"
                 :usuarios="$this->getBitacoraUsuarios()"
+                :roles="$this->getBitacoraRoles()"
+                :acciones="$this->getBitacoraAcciones()"
                 :modelos="$this->getBitacoraModelos()"
             />
         @elseif ($tabActiva === 'preferencias')

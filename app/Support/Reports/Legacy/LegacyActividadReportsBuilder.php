@@ -169,8 +169,8 @@ class LegacyActividadReportsBuilder
         if (! empty($filtros['fecha_hasta'])) {
             $actQ->where('created_at', '<=', Carbon::parse($filtros['fecha_hasta'])->endOfDay());
         }
-        if (! empty($filtros['estado']) && in_array((string) $filtros['estado'], ['created', 'updated', 'deleted'], true)) {
-            $actQ->where('event', (string) $filtros['estado']);
+        if (! empty($filtros['estado'])) {
+            $actQ->where('event', trim((string) $filtros['estado']));
         }
         if (! empty($filtros['search'])) {
             $term = trim((string) $filtros['search']);

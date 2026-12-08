@@ -142,9 +142,9 @@
                     @if ($pestanaFormatoActiva === 'orden_trabajo')
                         <select wire:model.live="formatoTipoServicio" aria-label="Tipo de servicio (móvil)" class="sigem-filter-input {{ filled($livewire->formatoTipoServicio) ? 'is-active' : '' }}">
                             <option value="">Todos los tipos de servicio</option>
-                            <option value="Preventivo">Preventivo</option>
-                            <option value="Correctivo">Correctivo</option>
-                            <option value="Mejora">Mejora</option>
+                            @foreach (\App\Enums\TipoMantenimiento::options() as $tmVal => $tmLbl)
+                                <option value="{{ $tmVal }}">{{ $tmLbl }}</option>
+                            @endforeach
                         </select>
                     @elseif ($pestanaFormatoActiva === 'lista_verificacion')
                         <select wire:model.live="formatoEstado" aria-label="Estado (móvil)" class="sigem-filter-input {{ filled($livewire->formatoEstado) ? 'is-active' : '' }}">
@@ -270,9 +270,9 @@
                                         wire:model.live="formatoTipoServicio"
                                         aria-label="Filtrar órdenes por tipo de servicio">
                                     <option value="">Todos</option>
-                                    <option value="Preventivo">Preventivo</option>
-                                    <option value="Correctivo">Correctivo</option>
-                                    <option value="Mejora">Mejora</option>
+                                    @foreach (\App\Enums\TipoMantenimiento::options() as $tmVal => $tmLbl)
+                                        <option value="{{ $tmVal }}">{{ $tmLbl }}</option>
+                                    @endforeach
                                 </select>
                             </th>
                             <th><span class="sigem-th-label">Técnico</span></th>

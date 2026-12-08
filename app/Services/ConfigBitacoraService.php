@@ -6,34 +6,115 @@ use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
+use App\Models\MarcaMaterial;
 use App\Models\Material;
 use App\Models\Proveedor;
 use App\Models\Receptor;
+use App\Models\Salon;
 use App\Models\Solicitud;
+use App\Models\TipoMaterial;
+use App\Models\UnidadMedida;
 use App\Models\User;
 use Carbon\Carbon;
 use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\Models\Role;
 
 class ConfigBitacoraService
 {
     /**
-     * Mapa de modelos auditables disponibles para filtrar en la Bitácora.
+     * Etiquetas amigables para clases de modelos auditables en Bitácora.
+     *
+     * @var array<string, string>
+     */
+    private const MODELO_LABELS = [
+        Inventario::class => 'Equipos / Inventario',
+        Mantenimiento::class => 'Mantenimiento',
+        Solicitud::class => 'Solicitudes',
+        Material::class => 'Materiales',
+        User::class => 'Usuarios',
+        Departamento::class => 'Departamentos',
+        Area::class => 'Áreas',
+        Proveedor::class => 'Proveedores',
+        Receptor::class => 'Receptores',
+        MarcaMaterial::class => 'Marcas',
+        TipoMaterial::class => 'Tipos de material',
+        UnidadMedida::class => 'Unidades de medida',
+        Salon::class => 'Salones',
+    ];
+
+    /**
+     * Traducciones base de eventos de Spatie Activitylog.
+     *
+     * @var array<string, string>
+     */
+    private const EVENTO_LABELS = [
+        'created' => 'Creación',
+        'updated' => 'Actualización',
+        'deleted' => 'Eliminación',
+        'restored' => 'Restaurado',
+    ];
+
+    /**
+     * Módulos que realmente tienen eventos registrados en `activity_log` (dinámico).
      *
      * @return array<string, string>
      */
     public static function getBitacoraModelos(): array
     {
-        return [
-            Inventario::class => 'Equipos / Inventario',
-            Mantenimiento::class => 'Mantenimiento',
-            Solicitud::class => 'Solicitudes',
-            Material::class => 'Materiales',
-            User::class => 'Usuarios',
-            Departamento::class => 'Departamentos',
-            Area::class => 'Áreas',
-            Proveedor::class => 'Proveedores',
-            Receptor::class => 'Receptores',
-        ];
+        $tiposPresentes = Activity::query()
+            ->whereNotNull('subject_type')
+            ->where('subject_type', '!=', '')
+            ->distinct()
+            ->pluck('subject_type');
+
+        $modelos = [];
+        foreach ($tiposPresentes as $clase) {
+            $cls = (string) $clase;
+            $modelos[$cls] = self::MODELO_LABELS[$cls] ?? class_basename($cls);
+        }
+
+        asort($modelos, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $modelos;
+    }
+
+    /**
+     * Roles dinámicos desde Spatie + opción 'Sistema' para eventos sin usuario.
+     *
+     * @return array<string, string>
+     */
+    public static function getBitacoraRoles(): array
+    {
+        $roles = Role::query()->orderBy('name')->pluck('name', 'name')->toArray();
+        $roles['__sistema__'] = 'Sistema';
+
+        return $roles;
+    }
+
+    /**
+     * Acciones auditadas dinámicas: base (incl. restored) + eventos reales presentes en BD.
+     *
+     * @return array<string, string>
+     */
+    public static function getBitacoraAcciones(): array
+    {
+        $acciones = self::EVENTO_LABELS;
+
+        $eventosDb = Activity::query()
+            ->whereNotNull('event')
+            ->where('event', '!=', '')
+            ->distinct()
+            ->orderBy('event')
+            ->pluck('event');
+
+        foreach ($eventosDb as $ev) {
+            $key = (string) $ev;
+            if (! array_key_exists($key, $acciones)) {
+                $acciones[$key] = ucfirst(str_replace('_', ' ', $key));
+            }
+        }
+
+        return $acciones;
     }
 
     protected static function construirQueryBitacora(array $filtros = [])
@@ -74,12 +155,16 @@ class ConfigBitacoraService
         }
 
         if (! empty($filtros['rol'])) {
-            $rol = $filtros['rol'];
-            $query->whereHasMorph('causer', [User::class], function ($q) use ($rol) {
-                $q->whereHas('roles', function ($rq) use ($rol) {
-                    $rq->where('name', $rol);
+            $rol = (string) $filtros['rol'];
+            if ($rol === '__sistema__') {
+                $query->whereNull('causer_id');
+            } else {
+                $query->whereHasMorph('causer', [User::class], function ($q) use ($rol) {
+                    $q->whereHas('roles', function ($rq) use ($rol) {
+                        $rq->where('name', $rol);
+                    });
                 });
-            });
+            }
         }
 
         if (! empty($filtros['accion'])) {

@@ -145,11 +145,7 @@
                     return [
                         'model' => 'filtroTipo',
                         'all' => 'Todos',
-                        'options' => [
-                            'Asignacion Permanente' => 'Salida (Permanente)',
-                            'Asignacion Temporal' => 'Entrada (Temporal)',
-                            'Renta Externa' => 'Traslado (Renta)',
-                        ],
+                        'options' => \App\Enums\TipoMovimientoSolicitud::options(),
                         'active' => filled($livewire->filtroTipo ?? null),
                         'aria' => 'Filtrar por tipo de movimiento',
                     ];
@@ -158,11 +154,7 @@
                     return [
                         'model' => 'filtroEstado',
                         'all' => 'Todas',
-                        'options' => [
-                            'created' => 'Creación',
-                            'updated' => 'Actualización',
-                            'deleted' => 'Eliminación',
-                        ],
+                        'options' => $livewire->accionesActividadParaFiltros,
                         'active' => filled($livewire->filtroEstado ?? null),
                         'aria' => 'Filtrar por acción',
                     ];
@@ -258,16 +250,16 @@
                         @if ($repId === 'solicitudes_tipo_estado')
                             <select wire:model.live="filtroTipo" aria-label="Tipo movimiento (móvil)" class="sigem-filter-input {{ filled($livewire->filtroTipo) ? 'is-active' : '' }}">
                                 <option value="">Todos los tipos</option>
-                                <option value="Asignacion Permanente">Salida (Permanente)</option>
-                                <option value="Asignacion Temporal">Entrada (Temporal)</option>
-                                <option value="Renta Externa">Traslado (Renta)</option>
+                                @foreach (\App\Enums\TipoMovimientoSolicitud::options() as $tmVal => $tmLbl)
+                                    <option value="{{ $tmVal }}">{{ $tmLbl }}</option>
+                                @endforeach
                             </select>
                         @elseif ($repId === 'movimientos_recientes')
                             <select wire:model.live="filtroEstado" aria-label="Acción (móvil)" class="sigem-filter-input {{ filled($livewire->filtroEstado) ? 'is-active' : '' }}">
                                 <option value="">Todas las acciones</option>
-                                <option value="created">Creación</option>
-                                <option value="updated">Actualización</option>
-                                <option value="deleted">Eliminación</option>
+                                @foreach ($livewire->accionesActividadParaFiltros as $accVal => $accLbl)
+                                    <option value="{{ $accVal }}">{{ $accLbl }}</option>
+                                @endforeach
                             </select>
                         @endif
                     </div>

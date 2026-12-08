@@ -4,6 +4,7 @@ namespace App\Support\Reports\Legacy;
 
 use App\Enums\EstadoInventario;
 use App\Enums\EstadoMantenimiento;
+use App\Enums\TipoMantenimiento;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
 use Carbon\Carbon;
@@ -24,7 +25,7 @@ class LegacyOperacionReportsBuilder
                 $mantsQ->where('estado', $estadoNorm);
             }
         }
-        if (! empty($filtros['tipo']) && in_array((string) $filtros['tipo'], ['Preventivo', 'Correctivo', 'Mejora'], true)) {
+        if (! empty($filtros['tipo']) && in_array((string) $filtros['tipo'], TipoMantenimiento::values(), true)) {
             $mantsQ->where('tipo_mantenimiento', (string) $filtros['tipo']);
         } elseif (! empty($filtros['tipo']) && is_numeric($filtros['tipo'])) {
             $tipoId = (int) $filtros['tipo'];

@@ -3,6 +3,7 @@
 namespace App\Support\Reports;
 
 use App\Enums\EstadoMantenimiento;
+use App\Enums\TipoMantenimiento;
 use App\Models\Mantenimiento;
 use App\Support\SigemReportExporter;
 use Carbon\Carbon;
@@ -39,7 +40,7 @@ class MantenimientoReportsBuilder
                 $query->where('mantenimiento.estado', $estadoNorm);
             }
         }
-        if (! empty($filtros['tipo']) && in_array((string) $filtros['tipo'], ['Preventivo', 'Correctivo', 'Mejora'], true)) {
+        if (! empty($filtros['tipo']) && in_array((string) $filtros['tipo'], TipoMantenimiento::values(), true)) {
             $query->where('mantenimiento.tipo_mantenimiento', (string) $filtros['tipo']);
         }
         if (! empty($filtros['departamento_id']) && strtoupper((string) $filtros['departamento_id']) !== 'TODOS') {

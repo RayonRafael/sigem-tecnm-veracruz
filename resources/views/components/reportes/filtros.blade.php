@@ -170,9 +170,9 @@
                 @elseif ($mostrarTipoMant)
                     <select wire:model.live="filtroTipo" aria-label="Tipo mantenimiento (móvil)" class="sigem-filter-input {{ filled($livewire->filtroTipo) ? 'is-active' : '' }}">
                         <option value="">Todos los tipos</option>
-                        <option value="Preventivo">Preventivo</option>
-                        <option value="Correctivo">Correctivo</option>
-                        <option value="Mejora">Mejora</option>
+                        @foreach (\App\Enums\TipoMantenimiento::options() as $tmVal => $tmLbl)
+                            <option value="{{ $tmVal }}">{{ $tmLbl }}</option>
+                        @endforeach
                     </select>
                 @endif
                 @if ($seccion === 'inventario')
