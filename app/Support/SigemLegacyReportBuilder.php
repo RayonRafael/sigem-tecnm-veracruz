@@ -136,6 +136,8 @@ class SigemLegacyReportBuilder
             'area_id' => trim((string) ($filtros['area_id'] ?? '')),
             'estado' => trim((string) ($filtros['estado'] ?? '')),
             'tipo' => trim((string) ($filtros['tipo'] ?? '')),
+            'tipo_propiedad' => trim((string) ($filtros['tipo_propiedad'] ?? '')),
+            'usuario_id' => trim((string) ($filtros['usuario_id'] ?? '')),
         ];
         $tieneFiltros = array_filter($filtrosNorm, fn (string $v): bool => $v !== '') !== [];
 

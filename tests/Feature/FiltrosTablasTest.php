@@ -6,6 +6,8 @@ use App\Enums\EstadoInventario;
 use App\Enums\EstadoMantenimiento;
 use App\Enums\EstadoSolicitud;
 use App\Enums\RoleEnum;
+use App\Enums\TipoMantenimiento;
+use App\Enums\TipoMovimientoSolicitud;
 use App\Filament\Pages\ConfiguracionPage;
 use App\Filament\Pages\ReportesPage;
 use App\Filament\ServicioSocial\Pages\CatalogosPage as SSCatalogosPage;
@@ -613,5 +615,226 @@ class FiltrosTablasTest extends TestCase
         // SS NO puede acceder a proveedores (403)
         $lw->call('setCatalogo', 'proveedores')
             ->assertForbidden();
+    }
+
+    public function test_filtros_dinamicos_rol_accion_modulo_enums_y_cache_restored(): void
+    {
+        Activity::query()->delete();
+
+        // 1. Crear rol nuevo en Spatie -> aparece inmediatamente en Bitácora -> Rol + opción Sistema
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Auditor Dinamico', 'guard_name' => 'web']);
+
+        // 2. Crear evento restored + evento de un modelo real (Inventario) y un evento de Sistema (causer_id = null)
+        Activity::create([
+            'log_name' => 'default',
+            'description' => 'Equipo restaurado de papelera',
+            'subject_type' => Inventario::class,
+            'subject_id' => 999,
+            'causer_type' => User::class,
+            'causer_id' => $this->admin->id,
+            'event' => 'restored',
+            'properties' => [],
+        ]);
+        Activity::create([
+            'log_name' => 'default',
+            'description' => 'Tarea automatica del sistema',
+            'subject_type' => MarcaMaterial::class,
+            'subject_id' => $this->marcaDell->id_marca,
+            'causer_type' => null,
+            'causer_id' => null,
+            'event' => 'sync_auto',
+            'properties' => [],
+        ]);
+
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $cfg = Livewire::test(ConfiguracionPage::class)
+            ->call('setTab', 'bitacora')
+            ->assertSee('Auditor Dinamico')
+            ->assertSee('Sistema')
+            ->assertSee('Restaurado')
+            ->assertSee('Sync auto');
+
+        // Módulos dinámicos: solo muestra modelos con eventos (Inventario y MarcaMaterial), NO Proveedor sin eventos
+        $modelos = $cfg->instance()->getBitacoraModelos();
+        $this->assertArrayHasKey(Inventario::class, $modelos);
+        $this->assertArrayHasKey(MarcaMaterial::class, $modelos);
+        $this->assertArrayNotHasKey(Proveedor::class, $modelos);
+
+        // Filtrar por rol '__sistema__' devuelve solo el evento sin causer
+        $cfg->set('bitacoraRol', '__sistema__')
+            ->assertSee('Tarea automatica del sistema')
+            ->assertDontSee('Equipo restaurado de papelera');
+
+        // Filtrar por acción 'restored' devuelve solo el evento restaurado
+        $cfg->call('limpiarFiltrosBitacora')
+            ->set('bitacoraAccion', 'restored')
+            ->assertSee('Equipo restaurado de papelera')
+            ->assertDontSee('Tarea automatica del sistema');
+
+        // 3. Invalidación de caché de Reportes en soft-delete y restore (sin esperar TTL de 5 min)
+        $marcaTemp = MarcaMaterial::create(['nombre' => 'MarcaRestaurableTest']);
+        $rep = Livewire::test(ReportesPage::class);
+        $this->assertArrayHasKey($marcaTemp->id_marca, $rep->instance()->marcasParaFiltros);
+
+        $marcaTemp->delete();
+        $repAfterDelete = Livewire::test(ReportesPage::class);
+        $this->assertArrayNotHasKey($marcaTemp->id_marca, $repAfterDelete->instance()->marcasParaFiltros);
+
+        $marcaTemp->restore();
+        $repAfterRestore = Livewire::test(ReportesPage::class);
+        $this->assertArrayHasKey($marcaTemp->id_marca, $repAfterRestore->instance()->marcasParaFiltros);
+
+        // 4. Enums PHP canónicos para TipoMantenimiento y TipoMovimientoSolicitud
+        $this->assertSame(['Preventivo', 'Correctivo', 'Mejora'], TipoMantenimiento::values());
+        $this->assertSame(['Asignacion Permanente', 'Asignacion Temporal', 'Renta Externa'], TipoMovimientoSolicitud::values());
+    }
+
+    public function test_filtros_faltantes_usuario_en_tres_tablas_y_area_cascada_en_receptores(): void
+    {
+        Activity::query()->delete();
+
+        // 1. Movimientos SS: 1 evento de Admin y 1 evento de SS -> filtrar por Usuario
+        Activity::create([
+            'log_name' => 'default',
+            'description' => 'Movimiento del admin',
+            'subject_type' => Inventario::class,
+            'subject_id' => 1,
+            'causer_type' => User::class,
+            'causer_id' => $this->admin->id,
+            'event' => 'created',
+            'properties' => [],
+        ]);
+        Activity::create([
+            'log_name' => 'default',
+            'description' => 'Movimiento del servicio social',
+            'subject_type' => Inventario::class,
+            'subject_id' => 2,
+            'causer_type' => User::class,
+            'causer_id' => $this->ss->id,
+            'event' => 'restored',
+            'properties' => [],
+        ]);
+
+        // 2. Histórico Bajas + Historial General: 1 baja por Admin y 1 baja por SS
+        $bajaAdmin = $this->crearEquipo([
+            'codigo' => 'BAJA-USR-ADM',
+            'id_usuario' => $this->admin->id,
+            'estado' => EstadoInventario::DadoDeBaja->value,
+            'motivo_baja' => 'Baja admin',
+            'fecha_baja' => '2026-06-15',
+        ]);
+        $bajaSs = $this->crearEquipo([
+            'codigo' => 'BAJA-USR-SS',
+            'id_usuario' => $this->ss->id,
+            'estado' => EstadoInventario::DadoDeBaja->value,
+            'motivo_baja' => 'Baja servicio social',
+            'fecha_baja' => '2026-06-16',
+        ]);
+
+        HistorialEstado::create([
+            'id_inventario' => $bajaAdmin->id_inventario,
+            'id_usuario' => $this->admin->id,
+            'estado_anterior' => EstadoInventario::Disponible->value,
+            'estado_nuevo' => EstadoInventario::DadoDeBaja->value,
+            'motivo_cambio' => 'Hist por admin',
+            'fecha_cambio' => '2026-06-15 10:00:00',
+        ]);
+        HistorialEstado::create([
+            'id_inventario' => $bajaSs->id_inventario,
+            'id_usuario' => $this->ss->id,
+            'estado_anterior' => EstadoInventario::Disponible->value,
+            'estado_nuevo' => EstadoInventario::DadoDeBaja->value,
+            'motivo_cambio' => 'Hist por servicio',
+            'fecha_cambio' => '2026-06-16 10:00:00',
+        ]);
+
+        SigemReportExporter::clearCache();
+        $this->actingAs($this->admin);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        // Tabla 1: Reportes -> Principales -> Movimientos SS (filtra por Usuario y por acción restored)
+        $rep = Livewire::test(ReportesPage::class)
+            ->call('cambiarReportePrincipal', 'movimientos_recientes')
+            ->assertSee('wire:model.live="filtroUsuarioId"', false)
+            ->set('filtroUsuarioId', (string) $this->ss->id)
+            ->assertSee('Movimiento del servicio social')
+            ->assertDontSee('Movimiento del admin')
+            ->set('filtroEstado', 'restored')
+            ->assertSee('Movimiento del servicio social');
+
+        // Tabla 2: Reportes -> Histórico -> Bajas (filtra por Usuario)
+        $rep->call('limpiarFiltrosNuevosReportes')
+            ->call('cambiarPestanaPrincipal', 'historico')
+            ->call('cambiarReporteActivo', 'historico_bajas')
+            ->assertSee('wire:model.live="filtroUsuarioId"', false)
+            ->set('filtroUsuarioId', (string) $this->ss->id)
+            ->assertSee('BAJA-USR-SS')
+            ->assertDontSee('BAJA-USR-ADM');
+
+        // Tabla 3: Reportes -> Histórico -> Historial general (filtra por Usuario)
+        $rep->call('cambiarReporteActivo', 'historico_general')
+            ->assertSee('wire:model.live="filtroUsuarioId"', false)
+            ->set('filtroUsuarioId', (string) $this->admin->id)
+            ->assertSee('Hist por admin')
+            ->assertDontSee('Hist por servicio');
+
+        // 3. Receptores -> Área en cascada con Departamento (Admin + SS)
+        $areaRedes2 = Area::create(['nombre' => 'Área Servidores Cascada', 'id_departamento' => $this->deptoSistemas->id_departamento]);
+        Receptor::create([
+            'nombre' => 'Pedro',
+            'apellido_paterno' => 'Servidores',
+            'tipo' => 'Docente',
+            'id_area' => $areaRedes2->id_area,
+        ]);
+
+        $cfg = Livewire::test(ConfiguracionPage::class)
+            ->call('setCatalogo', 'receptores')
+            ->assertSee('wire:model.live="filtroArea"', false)
+            ->set('filtroDepartamento', (string) $this->deptoSistemas->id_departamento);
+
+        // Opciones de área en cascada solo incluyen áreas de Sistemas (NO Área Lab Industrial)
+        $opcionesCascada = $cfg->instance()->getOpcionesFiltrosCatalogoActivo();
+        $this->assertArrayHasKey($this->areaRedes->id_area, $opcionesCascada['areas']);
+        $this->assertArrayHasKey($areaRedes2->id_area, $opcionesCascada['areas']);
+        $this->assertArrayNotHasKey($this->areaLab->id_area, $opcionesCascada['areas']);
+
+        // Seleccionar área específica filtra solo ese receptor, y cambiar depto resetea filtroArea
+        $cfg->set('filtroArea', (string) $areaRedes2->id_area)
+            ->assertSee('Pedro Servidores')
+            ->assertDontSee('Carlos Mendoza')
+            ->set('filtroDepartamento', (string) $this->deptoIndustrial->id_departamento)
+            ->assertSet('filtroArea', '')
+            ->assertSee('Laura Salinas');
+
+        // Misma cascada en Catálogos SS (solo lectura)
+        $this->actingAs($this->ss);
+        Filament::setCurrentPanel(Filament::getPanel('servicio-social'));
+        Livewire::test(SSCatalogosPage::class)
+            ->call('setCatalogo', 'receptores')
+            ->assertSee('wire:model.live="filtroArea"', false)
+            ->set('filtroDepartamento', (string) $this->deptoSistemas->id_departamento)
+            ->set('filtroArea', (string) $areaRedes2->id_area)
+            ->assertSee('Pedro Servidores')
+            ->assertDontSee('Carlos Mendoza');
+    }
+
+    public function test_diseno_headers_opcion_a_centra_columnas_sin_filtro_sin_huecos(): void
+    {
+        $themeCss = file_get_contents(public_path('css/sigem-theme.css'));
+        $reportesCss = file_get_contents(public_path('css/sigem-reportes.css'));
+
+        $this->assertNotFalse($themeCss);
+        $this->assertNotFalse($reportesCss);
+
+        // Opción A en sigem-theme.css: columnas sin filtro centradas, con filtro alineadas arriba
+        $this->assertStringContainsString('.sigem-table thead th:has(.sigem-col-filter){vertical-align:top', $themeCss);
+        $this->assertStringContainsString('.sigem-table thead th:not(:has(.sigem-col-filter)) .sigem-th-label{margin-bottom:0}', $themeCss);
+        $this->assertStringContainsString('vertical-align:middle !important', $themeCss);
+
+        // Misma alineación en sigem-reportes.css para tablas principales/nuevas
+        $this->assertStringContainsString('.sigem-rep-principal-table thead th:has(.sigem-col-filter)', $reportesCss);
+        $this->assertStringContainsString('.sigem-rep-principal-table thead th:not(:has(.sigem-col-filter)) .sigem-th-label', $reportesCss);
     }
 }
