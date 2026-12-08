@@ -19,6 +19,7 @@
         $livewire->filtroMarcaId ?? '',
         $livewire->filtroProveedorId ?? '',
         $livewire->filtroPropiedad ?? '',
+        $livewire->filtroUsuarioId ?? '',
     ])->filter(fn ($v) => filled($v))->count();
 
     $placeholderSearch = match ($seccion) {
@@ -195,6 +196,14 @@
                         <option value="">Propiedad: Todos</option>
                         <option value="Propio">Propio</option>
                         <option value="Rentado">Rentado</option>
+                    </select>
+                @endif
+                @if ($seccion === 'historico')
+                    <select wire:model.live="filtroUsuarioId" aria-label="Usuario (móvil)" class="sigem-filter-input {{ filled($livewire->filtroUsuarioId) ? 'is-active' : '' }}">
+                        <option value="">Todos los usuarios</option>
+                        @foreach ($livewire->usuariosParaFiltros as $uid => $uname)
+                            <option value="{{ $uid }}">{{ $uname }}</option>
+                        @endforeach
                     </select>
                 @endif
             </div>

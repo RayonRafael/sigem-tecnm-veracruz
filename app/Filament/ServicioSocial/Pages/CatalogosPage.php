@@ -61,6 +61,8 @@ class CatalogosPage extends Page
 
     public string $filtroDepartamento = '';
 
+    public string $filtroArea = '';
+
     public string $filtroTipoMaterial = '';
 
     public string $filtroMarca = '';
@@ -118,7 +120,8 @@ class CatalogosPage extends Page
     }
 
     public function updatedSearch(): void { $this->catalogoPage = 1; }
-    public function updatedFiltroDepartamento(): void { $this->catalogoPage = 1; }
+    public function updatedFiltroDepartamento(): void { $this->filtroArea = ''; $this->catalogoPage = 1; }
+    public function updatedFiltroArea(): void { $this->catalogoPage = 1; }
     public function updatedFiltroTipoMaterial(): void { $this->catalogoPage = 1; }
     public function updatedFiltroMarca(): void { $this->catalogoPage = 1; }
     public function updatedFiltroStockMaterial(): void { $this->catalogoPage = 1; }
@@ -130,6 +133,7 @@ class CatalogosPage extends Page
     {
         $this->search = '';
         $this->filtroDepartamento = '';
+        $this->filtroArea = '';
         $this->filtroTipoMaterial = '';
         $this->filtroMarca = '';
         $this->filtroStockMaterial = '';
@@ -143,6 +147,7 @@ class CatalogosPage extends Page
     {
         return filled($this->search)
             || filled($this->filtroDepartamento)
+            || filled($this->filtroArea)
             || filled($this->filtroTipoMaterial)
             || filled($this->filtroMarca)
             || filled($this->filtroStockMaterial)
@@ -153,7 +158,7 @@ class CatalogosPage extends Page
 
     public function getOpcionesFiltrosCatalogoActivo(): array
     {
-        return \App\Services\ConfigCatalogosService::getOpcionesFiltros($this->catalogoActivo);
+        return \App\Services\ConfigCatalogosService::getOpcionesFiltros($this->catalogoActivo, $this->filtroDepartamento);
     }
 
     public function previousCatalogoPage(): void
@@ -427,6 +432,9 @@ class CatalogosPage extends Page
                 }
                 if ($this->filtroDepartamento !== '') {
                     $query->whereHas('area', fn ($aq) => $aq->where('id_departamento', $this->filtroDepartamento));
+                }
+                if ($this->filtroArea !== '') {
+                    $query->where('id_area', (int) $this->filtroArea);
                 }
                 if ($this->filtroTipoReceptor !== '') {
                     $query->where('tipo', $this->filtroTipoReceptor);

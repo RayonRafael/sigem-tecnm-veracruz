@@ -53,6 +53,9 @@ class HistoricoReportsBuilder
             $prop = (string) $filtros['tipo_propiedad'];
             $query->whereHas('inventario', fn ($inv) => $inv->where('tipo_propiedad', $prop));
         }
+        if (! empty($filtros['usuario_id']) && is_numeric($filtros['usuario_id'])) {
+            $query->where('id_usuario', (int) $filtros['usuario_id']);
+        }
         if (! empty($filtros['search'])) {
             $term = trim((string) $filtros['search']);
             $query->where(function ($q) use ($term): void {
@@ -114,6 +117,9 @@ class HistoricoReportsBuilder
         $deptosMap = SigemReportExporter::getDepartamentosMap();
         $bajas = Inventario::where('estado', EstadoInventario::DadoDeBaja->value)->with(['material', 'area', 'usuario'])->orderBy('fecha_baja', 'desc');
         SigemReportExporter::aplicarFiltrosInventario($bajas, $filtros);
+        if (! empty($filtros['usuario_id']) && is_numeric($filtros['usuario_id'])) {
+            $bajas->where('inventario.id_usuario', (int) $filtros['usuario_id']);
+        }
 
         foreach ($bajas->get() as $inv) {
             $horaBaja = ($inv->fecha_baja && $inv->fecha_baja->format('H:i') !== '00:00')

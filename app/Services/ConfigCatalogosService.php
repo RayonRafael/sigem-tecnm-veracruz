@@ -173,7 +173,7 @@ class ConfigCatalogosService
         ];
     }
 
-    public static function getOpcionesFiltros(string $catalogoId): array
+    public static function getOpcionesFiltros(string $catalogoId, ?string $filtroDepartamento = null): array
     {
         return match ($catalogoId) {
             'areas' => [
@@ -181,6 +181,11 @@ class ConfigCatalogosService
             ],
             'receptores' => [
                 'departamentos' => Departamento::orderBy('nombre')->pluck('nombre', 'id_departamento')->toArray(),
+                'areas' => Area::query()
+                    ->when(filled($filtroDepartamento), fn ($q) => $q->where('id_departamento', (int) $filtroDepartamento))
+                    ->orderBy('nombre')
+                    ->pluck('nombre', 'id_area')
+                    ->toArray(),
                 'tipos_receptor' => Receptor::query()
                     ->whereNotNull('tipo')
                     ->where('tipo', '!=', '')
@@ -220,6 +225,7 @@ class ConfigCatalogosService
         $indexUrl = $cat['resource']::getUrl('index');
         $term = trim((string) ($filtros['search'] ?? ''));
         $filtroDepto = (string) ($filtros['departamento'] ?? '');
+        $filtroArea = (string) ($filtros['area'] ?? '');
         $filtroTipo = (string) ($filtros['tipo_material'] ?? '');
         $filtroMarca = (string) ($filtros['marca'] ?? '');
         $filtroRol = (string) ($filtros['rol'] ?? '');
@@ -431,6 +437,9 @@ class ConfigCatalogosService
                 }
                 if ($filtroDepto !== '') {
                     $receptoresQ->whereHas('area', fn ($aq) => $aq->where('id_departamento', $filtroDepto));
+                }
+                if ($filtroArea !== '') {
+                    $receptoresQ->where('id_area', (int) $filtroArea);
                 }
                 if ($filtroTipoReceptor !== '') {
                     $receptoresQ->where('tipo', $filtroTipoReceptor);

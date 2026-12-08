@@ -65,6 +65,13 @@
                         'active' => filled($filtroDepartamento),
                         'aria' => 'Filtrar receptores por departamento',
                     ],
+                    'área' => [
+                        'model' => 'filtroArea',
+                        'all' => 'Todas',
+                        'options' => $opcionesFiltros['areas'] ?? [],
+                        'active' => filled($filtroArea),
+                        'aria' => 'Filtrar receptores por área',
+                    ],
                 ],
                 'materiales' => [
                     'marca' => [

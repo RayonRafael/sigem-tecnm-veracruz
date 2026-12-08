@@ -172,6 +172,9 @@ class LegacyActividadReportsBuilder
         if (! empty($filtros['estado'])) {
             $actQ->where('event', trim((string) $filtros['estado']));
         }
+        if (! empty($filtros['usuario_id']) && is_numeric($filtros['usuario_id'])) {
+            $actQ->where('causer_id', (int) $filtros['usuario_id']);
+        }
         if (! empty($filtros['search'])) {
             $term = trim((string) $filtros['search']);
             $actQ->where(function ($q) use ($term): void {

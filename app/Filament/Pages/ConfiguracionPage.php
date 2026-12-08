@@ -35,6 +35,7 @@ class ConfiguracionPage extends Page
     // Filtros de Catálogos
     public string $catalogoSearch = '';
     public string $filtroDepartamento = '';
+    public string $filtroArea = '';
     public string $filtroTipoMaterial = '';
     public string $filtroMarca = '';
     public string $filtroRol = '';
@@ -124,6 +125,12 @@ class ConfiguracionPage extends Page
 
     public function updatedFiltroDepartamento(): void
     {
+        $this->filtroArea = '';
+        $this->catalogoPage = 1;
+    }
+
+    public function updatedFiltroArea(): void
+    {
         $this->catalogoPage = 1;
     }
 
@@ -207,6 +214,7 @@ class ConfiguracionPage extends Page
     {
         $this->catalogoSearch = '';
         $this->filtroDepartamento = '';
+        $this->filtroArea = '';
         $this->filtroTipoMaterial = '';
         $this->filtroMarca = '';
         $this->filtroRol = '';
@@ -227,6 +235,7 @@ class ConfiguracionPage extends Page
     {
         return filled($this->catalogoSearch)
             || filled($this->filtroDepartamento)
+            || filled($this->filtroArea)
             || filled($this->filtroTipoMaterial)
             || filled($this->filtroMarca)
             || filled($this->filtroRol)
@@ -288,7 +297,7 @@ class ConfiguracionPage extends Page
 
     public function getOpcionesFiltrosCatalogoActivo(): array
     {
-        return ConfigCatalogosService::getOpcionesFiltros($this->catalogoActivo);
+        return ConfigCatalogosService::getOpcionesFiltros($this->catalogoActivo, $this->filtroDepartamento);
     }
 
     public function getDatosCatalogoActivo(?array $catalogosPrecalculados = null): array
@@ -296,6 +305,7 @@ class ConfiguracionPage extends Page
         return ConfigCatalogosService::getDatosCatalogoActivo($this->catalogoActivo, [
             'search' => $this->catalogoSearch,
             'departamento' => $this->filtroDepartamento,
+            'area' => $this->filtroArea,
             'tipo_material' => $this->filtroTipoMaterial,
             'marca' => $this->filtroMarca,
             'rol' => $this->filtroRol,

@@ -35,6 +35,8 @@ trait ConReportesFiltros
 
     public string $filtroPropiedad = '';
 
+    public ?string $filtroUsuarioId = '';
+
     public function updatedFiltroSearch(): void
     {
         $this->reiniciarPaginacionReportes();
@@ -86,6 +88,11 @@ trait ConReportesFiltros
         $this->reiniciarPaginacionReportes();
     }
 
+    public function updatedFiltroUsuarioId(): void
+    {
+        $this->reiniciarPaginacionReportes();
+    }
+
     protected function reiniciarPaginacionReportes(): void
     {
         $this->reiniciarPaginacionNuevosReportes();
@@ -106,6 +113,7 @@ trait ConReportesFiltros
         $this->filtroMarcaId = '';
         $this->filtroProveedorId = '';
         $this->filtroPropiedad = '';
+        $this->filtroUsuarioId = '';
         $this->reiniciarPaginacionReportes();
     }
 
@@ -120,7 +128,8 @@ trait ConReportesFiltros
             || filled($this->filtroTipo)
             || filled($this->filtroMarcaId)
             || filled($this->filtroProveedorId)
-            || filled($this->filtroPropiedad);
+            || filled($this->filtroPropiedad)
+            || filled($this->filtroUsuarioId);
     }
 
     #[Computed]
@@ -175,6 +184,12 @@ trait ConReportesFiltros
     }
 
     #[Computed]
+    public function usuariosParaFiltros(): array
+    {
+        return User::orderBy('name')->pluck('name', 'id')->toArray();
+    }
+
+    #[Computed]
     public function areasParaFiltros(): array
     {
         if (blank($this->filtroDepartamentoId) || strtoupper((string) $this->filtroDepartamentoId) === 'TODOS') {
@@ -200,6 +215,7 @@ trait ConReportesFiltros
             'marca_id' => $this->filtroMarcaId,
             'proveedor_id' => $this->filtroProveedorId,
             'tipo_propiedad' => $this->filtroPropiedad,
+            'usuario_id' => $this->filtroUsuarioId,
         ];
     }
 

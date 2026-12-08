@@ -63,8 +63,11 @@
     $proveedoresOpciones = ($permiteFiltrosColumna && $seccion === 'rentas')
         ? $livewire->proveedoresParaFiltros
         : [];
+    $usuariosOpciones = ($permiteFiltrosColumna && in_array($repId, ['historico_bajas', 'historico_general'], true))
+        ? $livewire->usuariosParaFiltros
+        : [];
 
-    $resolverFiltroColumna = function (string $header) use ($permiteFiltrosColumna, $seccion, $repId, $deptosOpciones, $areasOpciones, $tiposOpciones, $marcasOpciones, $proveedoresOpciones, $livewire): ?array {
+    $resolverFiltroColumna = function (string $header) use ($permiteFiltrosColumna, $seccion, $repId, $deptosOpciones, $areasOpciones, $tiposOpciones, $marcasOpciones, $proveedoresOpciones, $usuariosOpciones, $livewire): ?array {
         if (! $permiteFiltrosColumna) {
             return null;
         }
@@ -141,6 +144,15 @@
                 'options' => ['Propio' => 'Propio', 'Rentado' => 'Rentado'],
                 'active' => filled($livewire->filtroPropiedad ?? null),
                 'aria' => 'Filtrar por tipo de propiedad',
+            ];
+        }
+        if ($norm === 'usuario' && in_array($repId, ['historico_bajas', 'historico_general'], true) && ! empty($usuariosOpciones)) {
+            return [
+                'model' => 'filtroUsuarioId',
+                'all' => 'Todos',
+                'options' => $usuariosOpciones,
+                'active' => filled($livewire->filtroUsuarioId ?? null),
+                'aria' => 'Filtrar por usuario',
             ];
         }
         if (in_array($norm, ['tipo', 'tipo servicio', 'tipo mantenimiento'], true) && $seccion === 'mantenimiento') {

@@ -159,6 +159,15 @@
                         'aria' => 'Filtrar por acción',
                     ];
                 }
+                if ($norm === 'usuario' && $repId === 'movimientos_recientes') {
+                    return [
+                        'model' => 'filtroUsuarioId',
+                        'all' => 'Todos',
+                        'options' => $livewire->usuariosParaFiltros,
+                        'active' => filled($livewire->filtroUsuarioId ?? null),
+                        'aria' => 'Filtrar por usuario',
+                    ];
+                }
 
                 return null;
             };
@@ -169,6 +178,7 @@
                 $livewire->filtroEstado ?? '',
                 $livewire->filtroTipo ?? '',
                 $livewire->filtroPropiedad ?? '',
+                $livewire->filtroUsuarioId ?? '',
             ])->filter(fn ($v) => filled($v))->count();
         @endphp
 
@@ -255,6 +265,12 @@
                                 @endforeach
                             </select>
                         @elseif ($repId === 'movimientos_recientes')
+                            <select wire:model.live="filtroUsuarioId" aria-label="Usuario (móvil)" class="sigem-filter-input {{ filled($livewire->filtroUsuarioId) ? 'is-active' : '' }}">
+                                <option value="">Todos los usuarios</option>
+                                @foreach ($livewire->usuariosParaFiltros as $uid => $uname)
+                                    <option value="{{ $uid }}">{{ $uname }}</option>
+                                @endforeach
+                            </select>
                             <select wire:model.live="filtroEstado" aria-label="Acción (móvil)" class="sigem-filter-input {{ filled($livewire->filtroEstado) ? 'is-active' : '' }}">
                                 <option value="">Todas las acciones</option>
                                 @foreach ($livewire->accionesActividadParaFiltros as $accVal => $accLbl)

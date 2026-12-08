@@ -136,6 +136,7 @@ class SigemReportExporter
             'marca_id' => ! empty($filtros['marca_id']) ? (string) $filtros['marca_id'] : '',
             'proveedor_id' => ! empty($filtros['proveedor_id']) ? (string) $filtros['proveedor_id'] : '',
             'tipo_propiedad' => ! empty($filtros['tipo_propiedad']) ? trim((string) $filtros['tipo_propiedad']) : '',
+            'usuario_id' => ! empty($filtros['usuario_id']) ? (string) $filtros['usuario_id'] : '',
         ];
 
         $ver = self::cacheVersion();
