@@ -382,7 +382,7 @@ class CatalogosPage extends Page
                 break;
 
             case 'proveedores':
-                $headers = ['ID', 'Proveedor', 'RFC', 'Contacto / Teléfono', 'Dirección', 'Detalle'];
+                $headers = ['ID', 'Proveedor', 'RFC', 'Contacto / Teléfono', 'Dirección', 'Estado', 'Detalle'];
                 $query = Proveedor::orderBy('nombre_empresa');
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
@@ -398,12 +398,16 @@ class CatalogosPage extends Page
                 }
                 foreach ($paginar($query) as $p) {
                     $contacto = trim(($p->contacto_nombre ? $p->contacto_nombre . ' · ' : '') . ($p->contacto_telefono ?? ''));
+                    $estadoBadge = ($p->activo ?? true)
+                        ? '<span class="sigem-badge-estado sigem-badge-estado--activo">🟢 Activo</span>'
+                        : '<span class="sigem-badge-estado sigem-badge-estado--inactivo">🔴 Inactivo</span>';
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $p->id_proveedor . '</span>',
                         '<strong>' . e($p->nombre_empresa) . '</strong>',
                         e($p->rfc ?? 'N/A'),
                         e($contacto ?: 'N/A'),
                         e($p->direccion ?: '—'),
+                        $estadoBadge,
                         $this->renderActionButtons('verProveedor', $p->getKey()),
                     ];
                 }
