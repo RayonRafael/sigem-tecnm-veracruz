@@ -964,33 +964,126 @@ div:has(> .sigem-bitacora-filters) p {
   width: 100%;
 }
 
+/* Filtros DataTable integrados en encabezados de columna (estilo Inventario) */
+.sigem-table thead th {
+  vertical-align: top !important;
+}
+
+.sigem-table thead th.sigem-th-filterable {
+  overflow: visible !important;
+  white-space: normal !important;
+}
+
+.sigem-table thead th .sigem-th-label {
+  display: block;
+  font-weight: 700;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+  color: var(--sig-muted);
+}
+
+.sigem-table thead th .sigem-col-filter {
+  display: block;
+  margin-top: 5px;
+  width: 100%;
+  min-width: 108px;
+  max-width: 190px;
+  height: 28px !important;
+  padding: 2px 6px !important;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px !important;
+  font-weight: 500;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.sigem-table thead th .sigem-col-filter:focus {
+  outline: 2px solid var(--sig-primary);
+  outline-offset: 1px;
+}
+
+.sigem-table thead th .sigem-col-filter.is-active {
+  border-color: var(--sig-primary);
+  background: var(--sig-primary-light, #eff6ff);
+  color: var(--sig-primary-dark, #1d4ed8);
+  font-weight: 600;
+}
+
+/* Acordeón móvil para filtros de columna (oculto en desktop >= 768px) */
+.sigem-mobile-col-filters {
+  display: none;
+}
+
+.sigem-mobile-col-drawer {
+  display: none;
+}
+
 @media (max-width: 767px) {
-  .sigem-filters-mobile-toggle {
+  .sigem-table thead th .sigem-col-filter {
+    display: none;
+  }
+
+  .sigem-mobile-col-filters {
+    display: block;
+  }
+
+  .sigem-mobile-col-filters .sigem-filters-mobile-toggle {
     display: flex;
   }
 
-  .sigem-filters-collapsible:not(.is-open),
-  .sigem-filter-toolbar.sigem-filters-collapsible:not(.is-open),
-  .sigem-bitacora-filters.sigem-filters-collapsible:not(.is-open) {
-    display: none !important;
-  }
-
-  .sigem-filters-collapsible.is-open {
+  .sigem-mobile-col-drawer.is-open {
     display: flex;
     flex-direction: column;
     align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: var(--sig-surface);
+    border: 1px solid var(--sig-border);
+    border-radius: 8px;
   }
 
-  .sigem-filters-collapsible.is-open .sigem-filter-group {
-    flex-direction: column;
-    align-items: stretch;
+  .sigem-mobile-col-filters--embedded .sigem-mobile-col-drawer.is-open {
+    margin-bottom: 0;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+  }
+
+  .sigem-mobile-col-drawer.is-open select {
     width: 100%;
-    min-width: 0;
+    max-width: 100%;
+    min-width: 0 !important;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--sig-border);
+    border-radius: 6px;
+    background: var(--sig-surface);
+    color: var(--sig-text);
+    font-size: 13px;
+    box-sizing: border-box;
   }
 
-  .sigem-filters-collapsible.is-open .sigem-config-search,
-  .sigem-filters-collapsible.is-open select,
-  .sigem-filters-collapsible.is-open input {
+  .sigem-filter-toolbar,
+  .sigem-bitacora-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sigem-filter-toolbar .sigem-filter-group,
+  .sigem-bitacora-filters .sigem-config-search,
+  .sigem-filter-toolbar input,
+  .sigem-filter-toolbar select,
+  .sigem-bitacora-filters input,
+  .sigem-bitacora-filters select {
     width: 100%;
     max-width: 100%;
     min-width: 0 !important;

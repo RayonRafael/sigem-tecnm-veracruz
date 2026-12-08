@@ -748,21 +748,20 @@ select.sigem-filter-input::-ms-expand,
     .sigem-level2-btn {
         flex-shrink: 0;
     }
-    .sigem-filter-toolbar.sigem-filters-collapsible:not(.is-open) {
+    .sigem-table thead th .sigem-col-filter {
         display: none;
     }
-    .sigem-filter-toolbar.sigem-filters-collapsible.is-open {
-        display: flex;
+    .sigem-filter-toolbar {
         flex-direction: column;
         align-items: stretch;
     }
-    .sigem-filter-toolbar.sigem-filters-collapsible.is-open .sigem-filter-group {
+    .sigem-filter-toolbar .sigem-filter-group {
         flex-direction: column;
         align-items: stretch;
         width: 100%;
     }
-    .sigem-filter-toolbar.sigem-filters-collapsible.is-open select,
-    .sigem-filter-toolbar.sigem-filters-collapsible.is-open input {
+    .sigem-filter-toolbar select,
+    .sigem-filter-toolbar input {
         width: 100%;
         max-width: 100%;
         min-width: 0 !important;
