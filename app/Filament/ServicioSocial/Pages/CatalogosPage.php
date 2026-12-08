@@ -59,6 +59,20 @@ class CatalogosPage extends Page
 
     public string $search = '';
 
+    public string $filtroDepartamento = '';
+
+    public string $filtroTipoMaterial = '';
+
+    public string $filtroMarca = '';
+
+    public string $filtroStockMaterial = '';
+
+    public string $filtroFamiliaTipo = '';
+
+    public string $filtroTipoReceptor = '';
+
+    public string $filtroEstadoProveedor = '';
+
     public int $perPage = 10;
 
     public int $catalogoPage = 1;
@@ -91,8 +105,7 @@ class CatalogosPage extends Page
 
         if (array_key_exists($catalogo, $this->getCatalogosConfig())) {
             $this->catalogoActivo = $catalogo;
-            $this->search = '';
-            $this->catalogoPage = 1;
+            $this->limpiarFiltros();
         }
     }
 
@@ -104,9 +117,43 @@ class CatalogosPage extends Page
         $this->catalogoPage = 1;
     }
 
-    public function updatedSearch(): void
+    public function updatedSearch(): void { $this->catalogoPage = 1; }
+    public function updatedFiltroDepartamento(): void { $this->catalogoPage = 1; }
+    public function updatedFiltroTipoMaterial(): void { $this->catalogoPage = 1; }
+    public function updatedFiltroMarca(): void { $this->catalogoPage = 1; }
+    public function updatedFiltroStockMaterial(): void { $this->catalogoPage = 1; }
+    public function updatedFiltroFamiliaTipo(): void { $this->catalogoPage = 1; }
+    public function updatedFiltroTipoReceptor(): void { $this->catalogoPage = 1; }
+    public function updatedFiltroEstadoProveedor(): void { $this->catalogoPage = 1; }
+
+    public function limpiarFiltros(): void
     {
+        $this->search = '';
+        $this->filtroDepartamento = '';
+        $this->filtroTipoMaterial = '';
+        $this->filtroMarca = '';
+        $this->filtroStockMaterial = '';
+        $this->filtroFamiliaTipo = '';
+        $this->filtroTipoReceptor = '';
+        $this->filtroEstadoProveedor = '';
         $this->catalogoPage = 1;
+    }
+
+    public function tieneFiltrosActivos(): bool
+    {
+        return filled($this->search)
+            || filled($this->filtroDepartamento)
+            || filled($this->filtroTipoMaterial)
+            || filled($this->filtroMarca)
+            || filled($this->filtroStockMaterial)
+            || filled($this->filtroFamiliaTipo)
+            || filled($this->filtroTipoReceptor)
+            || ($this->filtroEstadoProveedor !== '');
+    }
+
+    public function getOpcionesFiltrosCatalogoActivo(): array
+    {
+        return \App\Services\ConfigCatalogosService::getOpcionesFiltros($this->catalogoActivo);
     }
 
     public function previousCatalogoPage(): void
@@ -229,6 +276,9 @@ class CatalogosPage extends Page
                           ->orWhereHas('departamento', fn ($dq) => $dq->where('nombre', 'like', "%{$term}%"));
                     });
                 }
+                if ($this->filtroDepartamento !== '') {
+                    $query->where('id_departamento', $this->filtroDepartamento);
+                }
                 foreach ($paginar($query) as $a) {
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $a->id_area . '</span>',
@@ -249,6 +299,19 @@ class CatalogosPage extends Page
                           ->orWhereHas('marca', fn ($mq) => $mq->where('nombre', 'like', "%{$term}%"))
                           ->orWhereHas('tipo', fn ($tq) => $tq->where('nombre', 'like', "%{$term}%"));
                     });
+                }
+                if ($this->filtroTipoMaterial !== '') {
+                    $query->where('id_tipodematerial', $this->filtroTipoMaterial);
+                }
+                if ($this->filtroMarca !== '') {
+                    $query->where('id_marca', $this->filtroMarca);
+                }
+                if ($this->filtroStockMaterial === 'bajo') {
+                    $query->stockBajo();
+                } elseif ($this->filtroStockMaterial === 'con_stock') {
+                    $query->whereRaw('(' . Material::stockDerivadoSql() . ') > 0');
+                } elseif ($this->filtroStockMaterial === 'sin_stock') {
+                    $query->whereRaw('(' . Material::stockDerivadoSql() . ') <= 0');
                 }
                 foreach ($paginar($query) as $m) {
                     $codigo = $m->modelo ?: ('#' . $m->id_producto);
@@ -286,6 +349,9 @@ class CatalogosPage extends Page
                         $q->where('nombre', 'like', "%{$term}%")
                           ->orWhere('familia', 'like', "%{$term}%");
                     });
+                }
+                if ($this->filtroFamiliaTipo !== '') {
+                    $query->where('familia', $this->filtroFamiliaTipo);
                 }
                 foreach ($paginar($query) as $t) {
                     $familiaCell = $t->familia
@@ -327,6 +393,9 @@ class CatalogosPage extends Page
                           ->orWhere('contacto_telefono', 'like', "%{$term}%");
                     });
                 }
+                if ($this->filtroEstadoProveedor !== '') {
+                    $query->where('activo', (bool) $this->filtroEstadoProveedor);
+                }
                 foreach ($paginar($query) as $p) {
                     $contacto = trim(($p->contacto_nombre ? $p->contacto_nombre . ' · ' : '') . ($p->contacto_telefono ?? ''));
                     $rows[] = [
@@ -346,10 +415,17 @@ class CatalogosPage extends Page
                 if ($term !== '') {
                     $query->where(function ($q) use ($term) {
                         $q->where('nombre', 'like', "%{$term}%")
+                          ->orWhere('apellido_paterno', 'like', "%{$term}%")
                           ->orWhere('tipo', 'like', "%{$term}%")
                           ->orWhere('num_control', 'like', "%{$term}%")
                           ->orWhereHas('area', fn ($aq) => $aq->where('nombre', 'like', "%{$term}%"));
                     });
+                }
+                if ($this->filtroDepartamento !== '') {
+                    $query->whereHas('area', fn ($aq) => $aq->where('id_departamento', $this->filtroDepartamento));
+                }
+                if ($this->filtroTipoReceptor !== '') {
+                    $query->where('tipo', $this->filtroTipoReceptor);
                 }
                 foreach ($paginar($query) as $r) {
                     $nombreCompleto = trim("{$r->nombre} {$r->apellido_paterno} {$r->apellido_materno}");
