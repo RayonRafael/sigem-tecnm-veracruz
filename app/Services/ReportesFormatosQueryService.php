@@ -164,11 +164,7 @@ class ReportesFormatosQueryService
         }
 
         if (filled($filtros['tipo_servicio'] ?? null)) {
-            $tipoServ = (string) $filtros['tipo_servicio'];
-            $query->where(function ($q) use ($tipoServ): void {
-                $q->where('tipo_servicio', $tipoServ)
-                    ->orWhere('tipo_mantenimiento', $tipoServ);
-            });
+            $query->where('tipo_mantenimiento', (string) $filtros['tipo_servicio']);
         }
 
         if (filled($filtros['search'] ?? null)) {

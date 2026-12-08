@@ -99,4 +99,37 @@ class LoginTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_seeders_ignoran_passwords_env_vacios_y_permiten_login_en_ci(): void
+    {
+        \App\Models\User::whereIn('email', ['admin@tecnm.edu.mx', 'servicio@tecnm.edu.mx'])->forceDelete();
+
+        putenv('SEED_ADMIN_PASSWORD=');
+        putenv('SEED_SERVICIO_PASSWORD=');
+        $_ENV['SEED_ADMIN_PASSWORD'] = '';
+        $_ENV['SEED_SERVICIO_PASSWORD'] = '';
+
+        try {
+            $this->seed(AdminUserSeeder::class);
+            $this->seed(ServicioSocialUserSeeder::class);
+
+            Filament::setCurrentPanel(Filament::getPanel('admin'));
+            Livewire::test(Login::class)
+                ->fillForm(['email' => 'admin@tecnm.edu.mx', 'password' => 'admin123'])
+                ->call('authenticate')
+                ->assertHasNoFormErrors();
+
+            auth()->logout();
+
+            Filament::setCurrentPanel(Filament::getPanel('servicio-social'));
+            Livewire::test(Login::class)
+                ->fillForm(['email' => 'servicio@tecnm.edu.mx', 'password' => 'servicio123'])
+                ->call('authenticate')
+                ->assertHasNoFormErrors();
+        } finally {
+            putenv('SEED_ADMIN_PASSWORD');
+            putenv('SEED_SERVICIO_PASSWORD');
+            unset($_ENV['SEED_ADMIN_PASSWORD'], $_ENV['SEED_SERVICIO_PASSWORD']);
+        }
+    }
 }

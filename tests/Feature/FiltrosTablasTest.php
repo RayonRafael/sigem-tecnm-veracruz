@@ -253,15 +253,27 @@ class FiltrosTablasTest extends TestCase
             'area_id' => $this->areaLab->id_area,
         ]);
 
-        // Rentas: 1 Vigente y 1 Vencida
+        // Rentas: 1 Vigente (Proveedor A) y 1 Vencida (Proveedor B)
+        $provA = Proveedor::create([
+            'nombre_empresa' => 'Proveedor Alfa Renta',
+            'rfc' => 'PAR260101AAA',
+            'activo' => true,
+        ]);
+        $provB = Proveedor::create([
+            'nombre_empresa' => 'Proveedor Beta Renta',
+            'rfc' => 'PBR260101BBB',
+            'activo' => true,
+        ]);
         $this->crearEquipo([
             'codigo' => 'RENT-VIG-01',
             'tipo_propiedad' => 'Rentado',
+            'id_proveedor' => $provA->id_proveedor,
             'fecha_fin_renta' => Carbon::now()->addYear(),
         ]);
         $this->crearEquipo([
             'codigo' => 'RENT-VENC-02',
             'tipo_propiedad' => 'Rentado',
+            'id_proveedor' => $provB->id_proveedor,
             'fecha_fin_renta' => Carbon::now()->subDays(15),
         ]);
 
@@ -286,12 +298,16 @@ class FiltrosTablasTest extends TestCase
         $this->actingAs($this->admin);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
 
-        // 1. Inventario General: navegar a página 2 y luego filtrar -> resetea paginación y filtra antes de paginar
+        // 1. Inventario General: verificar filtro MARCA en encabezado + combinación con Depto/Tipo + reset de paginación
         $lw = Livewire::test(ReportesPage::class)
             ->call('cambiarPestanaPrincipal', 'inventario')
             ->call('cambiarReporteActivo', 'inventario_general')
             ->assertSee('sigem-col-filter', false)
+            ->assertSee('wire:model.live="filtroMarcaId"', false)
             ->call('cambiarPaginaNuevoReporte', 'inventario_general', 2)
+            ->set('filtroMarcaId', (string) $this->marcaHp->id_marca)
+            ->assertSee('UNICO-IND-99')
+            ->assertDontSee('BULK-SIS-01')
             ->set('filtroDepartamentoId', (string) $this->deptoIndustrial->id_departamento)
             ->set('filtroTipo', (string) $this->tipoImpresora->id_tipodematerial)
             ->assertSee('UNICO-IND-99')
@@ -306,6 +322,7 @@ class FiltrosTablasTest extends TestCase
 
         // Limpiar filtros restaura los equipos de página 1
         $lw->call('limpiarFiltrosNuevosReportes')
+            ->assertSet('filtroMarcaId', '')
             ->assertSee('BULK-SIS-01');
 
         // Tabla agregada simple (mantenimiento_por_mes) NO renderiza filtros en encabezados
@@ -313,19 +330,28 @@ class FiltrosTablasTest extends TestCase
             ->call('cambiarReporteActivo', 'mantenimiento_por_mes')
             ->assertDontSee('sigem-col-filter', false);
 
-        // 2. Rentas: filtrar por estado Vencida
+        // 2. Rentas: filtrar por Proveedor y estado Vencida
         $lw->call('cambiarPestanaPrincipal', 'rentas')
             ->call('cambiarReporteActivo', 'rent_seguimiento')
+            ->assertSee('wire:model.live="filtroProveedorId"', false)
+            ->set('filtroProveedorId', (string) $provA->id_proveedor)
+            ->assertSee('RENT-VIG-01')
+            ->assertDontSee('RENT-VENC-02')
+            ->set('filtroProveedorId', '')
             ->set('filtroEstado', 'Vencida')
             ->assertSee('RENT-VENC-02')
             ->assertDontSee('RENT-VIG-01');
 
-        // 3. Histórico de bajas: filtrar por texto de motivo
+        // 3. Histórico de bajas: filtrar por Tipo Propiedad y texto de motivo
         $lw->call('limpiarFiltrosNuevosReportes')
             ->call('cambiarPestanaPrincipal', 'historico')
             ->call('cambiarReporteActivo', 'historico_bajas')
+            ->assertSee('wire:model.live="filtroPropiedad"', false)
+            ->set('filtroPropiedad', 'Propio')
             ->set('filtroSearch', 'Obsolescencia')
-            ->assertSee('BAJA-FIL-01');
+            ->assertSee('BAJA-FIL-01')
+            ->set('filtroPropiedad', 'Rentado')
+            ->assertDontSee('BAJA-FIL-01');
     }
 
     public function test_reportes_formatos_pdf_filtran_por_texto_depto_y_fechas(): void
@@ -371,6 +397,35 @@ class FiltrosTablasTest extends TestCase
         // Limpiar restaura ambas
         $lw->call('limpiarFiltrosFormatos');
         $this->assertCount(2, $lw->instance()->getSolicitudesParaFormato());
+
+        // Orden de Trabajo: verificar filtro Tipo servicio en encabezado
+        $eqFmt = $this->crearEquipo(['codigo' => 'FMT-ORD-01']);
+        Mantenimiento::create([
+            'id_inventario' => $eqFmt->id_inventario,
+            'id_usuario_solicita' => $this->admin->id,
+            'tipo_servicio' => 'Personal Técnico',
+            'tipo_mantenimiento' => 'Preventivo',
+            'nombre_tecnico' => 'Tec Prev',
+            'descripcion_falla' => 'Revisión preventiva',
+            'fecha_solicitud' => '2026-06-10',
+            'estado' => EstadoMantenimiento::EnProceso->value,
+        ]);
+        Mantenimiento::create([
+            'id_inventario' => $eqFmt->id_inventario,
+            'id_usuario_solicita' => $this->admin->id,
+            'tipo_servicio' => 'Personal Técnico',
+            'tipo_mantenimiento' => 'Correctivo',
+            'nombre_tecnico' => 'Tec Corr',
+            'descripcion_falla' => 'Cambio de disco',
+            'fecha_solicitud' => '2026-06-11',
+            'estado' => EstadoMantenimiento::EnProceso->value,
+        ]);
+
+        $lw->call('cambiarPestanaFormato', 'orden_trabajo')
+            ->assertSee('wire:model.live="formatoTipoServicio"', false)
+            ->set('formatoTipoServicio', 'Correctivo');
+        $this->assertCount(1, $lw->instance()->getMantenimientosParaOrdenFormato());
+        $this->assertSame('Correctivo', $lw->instance()->getMantenimientosParaOrdenFormato()->first()->tipo_mantenimiento);
     }
 
     public function test_configuracion_bitacora_filtra_por_fecha_usuario_accion_modelo_texto_y_pagina(): void

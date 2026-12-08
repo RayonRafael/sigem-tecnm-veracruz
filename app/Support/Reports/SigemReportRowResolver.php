@@ -54,7 +54,7 @@ class SigemReportRowResolver
         }
 
         if (! empty($filtros['proveedor_id']) && is_numeric($filtros['proveedor_id'])) {
-            $query->where('inventario.proveedor_id', (int) $filtros['proveedor_id']);
+            $query->where('inventario.id_proveedor', (int) $filtros['proveedor_id']);
         }
 
         if (! empty($filtros['tipo_propiedad']) && in_array((string) $filtros['tipo_propiedad'], ['Propio', 'Rentado'], true)) {
