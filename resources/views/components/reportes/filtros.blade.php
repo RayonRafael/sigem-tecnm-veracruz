@@ -16,6 +16,9 @@
         $livewire->filtroAreaId ?? '',
         $livewire->filtroEstado ?? '',
         $livewire->filtroTipo ?? '',
+        $livewire->filtroMarcaId ?? '',
+        $livewire->filtroProveedorId ?? '',
+        $livewire->filtroPropiedad ?? '',
     ])->filter(fn ($v) => filled($v))->count();
 
     $placeholderSearch = match ($seccion) {
@@ -170,6 +173,28 @@
                         <option value="Preventivo">Preventivo</option>
                         <option value="Correctivo">Correctivo</option>
                         <option value="Mejora">Mejora</option>
+                    </select>
+                @endif
+                @if ($seccion === 'inventario')
+                    <select wire:model.live="filtroMarcaId" aria-label="Marca (móvil)" class="sigem-filter-input {{ filled($livewire->filtroMarcaId) ? 'is-active' : '' }}">
+                        <option value="">Todas las marcas</option>
+                        @foreach ($livewire->marcasParaFiltros as $marcaId => $marcaNom)
+                            <option value="{{ $marcaId }}">{{ $marcaNom }}</option>
+                        @endforeach
+                    </select>
+                @elseif ($seccion === 'rentas')
+                    <select wire:model.live="filtroProveedorId" aria-label="Proveedor (móvil)" class="sigem-filter-input {{ filled($livewire->filtroProveedorId) ? 'is-active' : '' }}">
+                        <option value="">Todos los proveedores</option>
+                        @foreach ($livewire->proveedoresParaFiltros as $provId => $provNom)
+                            <option value="{{ $provId }}">{{ $provNom }}</option>
+                        @endforeach
+                    </select>
+                @endif
+                @if (in_array($seccion, ['estadisticas', 'mantenimiento', 'historico'], true))
+                    <select wire:model.live="filtroPropiedad" aria-label="Tipo Propiedad (móvil)" class="sigem-filter-input {{ filled($livewire->filtroPropiedad) ? 'is-active' : '' }}">
+                        <option value="">Propiedad: Todos</option>
+                        <option value="Propio">Propio</option>
+                        <option value="Rentado">Rentado</option>
                     </select>
                 @endif
             </div>

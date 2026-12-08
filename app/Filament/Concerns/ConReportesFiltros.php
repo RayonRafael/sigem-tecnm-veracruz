@@ -4,6 +4,8 @@ namespace App\Filament\Concerns;
 
 use App\Models\Area;
 use App\Models\Departamento;
+use App\Models\MarcaMaterial;
+use App\Models\Proveedor;
 use App\Models\TipoMaterial;
 use App\Support\SigemReportExporter;
 use Illuminate\Support\Facades\Cache;
@@ -24,6 +26,12 @@ trait ConReportesFiltros
     public string $filtroEstado = '';
 
     public string $filtroTipo = '';
+
+    public ?string $filtroMarcaId = '';
+
+    public ?string $filtroProveedorId = '';
+
+    public string $filtroPropiedad = '';
 
     public function updatedFiltroSearch(): void
     {
@@ -61,6 +69,21 @@ trait ConReportesFiltros
         $this->reiniciarPaginacionReportes();
     }
 
+    public function updatedFiltroMarcaId(): void
+    {
+        $this->reiniciarPaginacionReportes();
+    }
+
+    public function updatedFiltroProveedorId(): void
+    {
+        $this->reiniciarPaginacionReportes();
+    }
+
+    public function updatedFiltroPropiedad(): void
+    {
+        $this->reiniciarPaginacionReportes();
+    }
+
     protected function reiniciarPaginacionReportes(): void
     {
         $this->reiniciarPaginacionNuevosReportes();
@@ -78,6 +101,9 @@ trait ConReportesFiltros
         $this->filtroAreaId = '';
         $this->filtroEstado = '';
         $this->filtroTipo = '';
+        $this->filtroMarcaId = '';
+        $this->filtroProveedorId = '';
+        $this->filtroPropiedad = '';
         $this->reiniciarPaginacionReportes();
     }
 
@@ -89,7 +115,10 @@ trait ConReportesFiltros
             || filled($this->filtroDepartamentoId)
             || filled($this->filtroAreaId)
             || filled($this->filtroEstado)
-            || filled($this->filtroTipo);
+            || filled($this->filtroTipo)
+            || filled($this->filtroMarcaId)
+            || filled($this->filtroProveedorId)
+            || filled($this->filtroPropiedad);
     }
 
     #[Computed]
@@ -118,6 +147,26 @@ trait ConReportesFiltros
     }
 
     #[Computed]
+    public function marcasParaFiltros(): array
+    {
+        $ver = SigemReportExporter::cacheVersion();
+
+        return Cache::remember("sigem_rep_marcas_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function () {
+            return MarcaMaterial::orderBy('nombre')->pluck('nombre', 'id_marca')->toArray();
+        });
+    }
+
+    #[Computed]
+    public function proveedoresParaFiltros(): array
+    {
+        $ver = SigemReportExporter::cacheVersion();
+
+        return Cache::remember("sigem_rep_provs_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function () {
+            return Proveedor::orderBy('nombre_empresa')->pluck('nombre_empresa', 'id_proveedor')->toArray();
+        });
+    }
+
+    #[Computed]
     public function areasParaFiltros(): array
     {
         if (blank($this->filtroDepartamentoId) || strtoupper((string) $this->filtroDepartamentoId) === 'TODOS') {
@@ -140,6 +189,9 @@ trait ConReportesFiltros
             'area_id' => $this->filtroAreaId,
             'estado' => $this->filtroEstado,
             'tipo' => $this->filtroTipo,
+            'marca_id' => $this->filtroMarcaId,
+            'proveedor_id' => $this->filtroProveedorId,
+            'tipo_propiedad' => $this->filtroPropiedad,
         ];
     }
 

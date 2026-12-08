@@ -48,6 +48,19 @@ class SigemReportRowResolver
             $query->whereHas('material', fn ($mq) => $mq->where('id_tipodematerial', $tipoId));
         }
 
+        if (! empty($filtros['marca_id']) && is_numeric($filtros['marca_id'])) {
+            $marcaId = (int) $filtros['marca_id'];
+            $query->whereHas('material', fn ($mq) => $mq->where('id_marca', $marcaId));
+        }
+
+        if (! empty($filtros['proveedor_id']) && is_numeric($filtros['proveedor_id'])) {
+            $query->where('inventario.proveedor_id', (int) $filtros['proveedor_id']);
+        }
+
+        if (! empty($filtros['tipo_propiedad']) && in_array((string) $filtros['tipo_propiedad'], ['Propio', 'Rentado'], true)) {
+            $query->where('inventario.tipo_propiedad', (string) $filtros['tipo_propiedad']);
+        }
+
         if (! empty($filtros['search'])) {
             $term = trim((string) $filtros['search']);
             $query->where(function ($q) use ($term): void {

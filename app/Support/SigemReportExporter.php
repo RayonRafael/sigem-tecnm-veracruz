@@ -133,6 +133,9 @@ class SigemReportExporter
             'aula' => ! empty($filtros['aula']) ? (string) $filtros['aula'] : '',
             'estado' => ! empty($filtros['estado']) ? trim((string) $filtros['estado']) : '',
             'tipo' => ! empty($filtros['tipo']) ? trim((string) $filtros['tipo']) : '',
+            'marca_id' => ! empty($filtros['marca_id']) ? (string) $filtros['marca_id'] : '',
+            'proveedor_id' => ! empty($filtros['proveedor_id']) ? (string) $filtros['proveedor_id'] : '',
+            'tipo_propiedad' => ! empty($filtros['tipo_propiedad']) ? trim((string) $filtros['tipo_propiedad']) : '',
         ];
 
         $ver = self::cacheVersion();

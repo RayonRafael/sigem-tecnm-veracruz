@@ -64,6 +64,14 @@ class MantenimientoReportsBuilder
                 $query->whereHas('inventario', fn ($inv) => $inv->where('area_id', $areaId));
             }
         }
+        if (! empty($filtros['tipo_propiedad']) && in_array((string) $filtros['tipo_propiedad'], ['Propio', 'Rentado'], true)) {
+            $prop = (string) $filtros['tipo_propiedad'];
+            if ($usaJoinInventario) {
+                $query->where('inventario.tipo_propiedad', $prop);
+            } else {
+                $query->whereHas('inventario', fn ($inv) => $inv->where('tipo_propiedad', $prop));
+            }
+        }
         if (! empty($filtros['search'])) {
             $term = trim((string) $filtros['search']);
             $query->where(function ($q) use ($term): void {

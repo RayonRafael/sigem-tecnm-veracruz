@@ -95,10 +95,11 @@
             $totalBasePrinc = $tieneFiltrosPrinc ? $livewire->getTotalSinFiltrosReportePrincipal($repId) : $totalFilas;
             $deptosPrinc = $livewire->departamentosParaFiltros;
             $areasPrinc = $livewire->areasParaFiltros;
+            $tiposPrinc = $livewire->tiposEquipoParaFiltros;
             $usaFechasPrinc = in_array($repId, ['equipos_mantenimiento', 'equipos_baja_danados', 'solicitudes_tipo_estado', 'movimientos_recientes'], true);
 
             // Filtros en encabezados SOLO en columnas categóricas reales de cada tabla
-            $resolverFiltroColPrinc = function (string $header) use ($repId, $deptosPrinc, $areasPrinc, $livewire): ?array {
+            $resolverFiltroColPrinc = function (string $header) use ($repId, $deptosPrinc, $areasPrinc, $tiposPrinc, $livewire): ?array {
                 if ($repId === 'inventario_categoria') {
                     return null; // Tabla agregada de conteos: 0 filtros por columna
                 }
@@ -120,6 +121,24 @@
                         'options' => $areasPrinc,
                         'active' => filled($livewire->filtroAreaId ?? null),
                         'aria' => 'Filtrar por área',
+                    ];
+                }
+                if (($norm === 'categoría' || $norm === 'categoria') && in_array($repId, ['equipos_mantenimiento', 'equipos_baja_danados'], true) && ! empty($tiposPrinc)) {
+                    return [
+                        'model' => 'filtroTipo',
+                        'all' => 'Todas',
+                        'options' => $tiposPrinc,
+                        'active' => filled($livewire->filtroTipo ?? null),
+                        'aria' => 'Filtrar por categoría',
+                    ];
+                }
+                if ($norm === 'tipo propiedad' && in_array($repId, ['equipos_mantenimiento', 'equipos_baja_danados'], true)) {
+                    return [
+                        'model' => 'filtroPropiedad',
+                        'all' => 'Todos',
+                        'options' => ['Propio' => 'Propio', 'Rentado' => 'Rentado'],
+                        'active' => filled($livewire->filtroPropiedad ?? null),
+                        'aria' => 'Filtrar por tipo de propiedad',
                     ];
                 }
                 if ($norm === 'tipo' && $repId === 'solicitudes_tipo_estado') {
@@ -157,6 +176,7 @@
                 $livewire->filtroAreaId ?? '',
                 $livewire->filtroEstado ?? '',
                 $livewire->filtroTipo ?? '',
+                $livewire->filtroPropiedad ?? '',
             ])->filter(fn ($v) => filled($v))->count();
         @endphp
 
@@ -217,11 +237,22 @@
                             </select>
                         @endif
                         @if (in_array($repId, ['equipos_mantenimiento', 'equipos_baja_danados'], true))
+                            <select wire:model.live="filtroTipo" aria-label="Categoría (móvil)" class="sigem-filter-input {{ filled($livewire->filtroTipo) ? 'is-active' : '' }}">
+                                <option value="">Todas las categorías</option>
+                                @foreach ($tiposPrinc as $tipoId => $tipoNom)
+                                    <option value="{{ $tipoId }}">{{ $tipoNom }}</option>
+                                @endforeach
+                            </select>
                             <select wire:model.live="filtroAreaId" aria-label="Área (móvil)" class="sigem-filter-input {{ filled($livewire->filtroAreaId) ? 'is-active' : '' }}">
                                 <option value="">Todas las áreas</option>
                                 @foreach ($areasPrinc as $idArea => $nombreArea)
                                     <option value="{{ $idArea }}">{{ $nombreArea }}</option>
                                 @endforeach
+                            </select>
+                            <select wire:model.live="filtroPropiedad" aria-label="Tipo Propiedad (móvil)" class="sigem-filter-input {{ filled($livewire->filtroPropiedad) ? 'is-active' : '' }}">
+                                <option value="">Propiedad: Todos</option>
+                                <option value="Propio">Propio</option>
+                                <option value="Rentado">Rentado</option>
                             </select>
                         @endif
                         @if ($repId === 'solicitudes_tipo_estado')

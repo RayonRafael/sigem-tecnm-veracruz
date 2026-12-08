@@ -26,6 +26,13 @@ class LegacyOperacionReportsBuilder
         }
         if (! empty($filtros['tipo']) && in_array((string) $filtros['tipo'], ['Preventivo', 'Correctivo', 'Mejora'], true)) {
             $mantsQ->where('tipo_mantenimiento', (string) $filtros['tipo']);
+        } elseif (! empty($filtros['tipo']) && is_numeric($filtros['tipo'])) {
+            $tipoId = (int) $filtros['tipo'];
+            $mantsQ->whereHas('inventario.material', fn ($mq) => $mq->where('id_tipodematerial', $tipoId));
+        }
+        if (! empty($filtros['tipo_propiedad']) && in_array((string) $filtros['tipo_propiedad'], ['Propio', 'Rentado'], true)) {
+            $prop = (string) $filtros['tipo_propiedad'];
+            $mantsQ->whereHas('inventario', fn ($inv) => $inv->where('tipo_propiedad', $prop));
         }
         if (! empty($filtros['fecha_desde'])) {
             $mantsQ->where('fecha_solicitud', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
@@ -166,6 +173,13 @@ class LegacyOperacionReportsBuilder
         }
         if (! empty($filtros['area_id'])) {
             $invQ->where('area_id', (int) $filtros['area_id']);
+        }
+        if (! empty($filtros['tipo']) && is_numeric($filtros['tipo'])) {
+            $tipoId = (int) $filtros['tipo'];
+            $invQ->whereHas('material', fn ($mq) => $mq->where('id_tipodematerial', $tipoId));
+        }
+        if (! empty($filtros['tipo_propiedad']) && in_array((string) $filtros['tipo_propiedad'], ['Propio', 'Rentado'], true)) {
+            $invQ->where('tipo_propiedad', (string) $filtros['tipo_propiedad']);
         }
         if (! empty($filtros['fecha_desde'])) {
             $desde = Carbon::parse($filtros['fecha_desde'])->startOfDay();

@@ -163,6 +163,14 @@ class ReportesFormatosQueryService
             $query->where('estado', \App\Enums\EstadoMantenimiento::normalize((string) $filtros['estado']));
         }
 
+        if (filled($filtros['tipo_servicio'] ?? null)) {
+            $tipoServ = (string) $filtros['tipo_servicio'];
+            $query->where(function ($q) use ($tipoServ): void {
+                $q->where('tipo_servicio', $tipoServ)
+                    ->orWhere('tipo_mantenimiento', $tipoServ);
+            });
+        }
+
         if (filled($filtros['search'] ?? null)) {
             $term = trim((string) $filtros['search']);
             $num = preg_replace('/[^0-9]/', '', $term);

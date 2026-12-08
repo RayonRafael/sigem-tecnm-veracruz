@@ -57,8 +57,14 @@
     $tiposOpciones = ($permiteFiltrosColumna && in_array($seccion, ['inventario', 'estadisticas'], true))
         ? $livewire->tiposEquipoParaFiltros
         : [];
+    $marcasOpciones = ($permiteFiltrosColumna && $repId === 'inventario_general')
+        ? $livewire->marcasParaFiltros
+        : [];
+    $proveedoresOpciones = ($permiteFiltrosColumna && $seccion === 'rentas')
+        ? $livewire->proveedoresParaFiltros
+        : [];
 
-    $resolverFiltroColumna = function (string $header) use ($permiteFiltrosColumna, $seccion, $repId, $deptosOpciones, $areasOpciones, $tiposOpciones, $livewire): ?array {
+    $resolverFiltroColumna = function (string $header) use ($permiteFiltrosColumna, $seccion, $repId, $deptosOpciones, $areasOpciones, $tiposOpciones, $marcasOpciones, $proveedoresOpciones, $livewire): ?array {
         if (! $permiteFiltrosColumna) {
             return null;
         }
@@ -108,6 +114,33 @@
                 'options' => $tiposOpciones,
                 'active' => filled($livewire->filtroTipo ?? null),
                 'aria' => 'Filtrar por tipo de equipo',
+            ];
+        }
+        if ($norm === 'marca' && $repId === 'inventario_general' && ! empty($marcasOpciones)) {
+            return [
+                'model' => 'filtroMarcaId',
+                'all' => 'Todas',
+                'options' => $marcasOpciones,
+                'active' => filled($livewire->filtroMarcaId ?? null),
+                'aria' => 'Filtrar por marca',
+            ];
+        }
+        if ($norm === 'proveedor' && $seccion === 'rentas' && ! empty($proveedoresOpciones)) {
+            return [
+                'model' => 'filtroProveedorId',
+                'all' => 'Todos',
+                'options' => $proveedoresOpciones,
+                'active' => filled($livewire->filtroProveedorId ?? null),
+                'aria' => 'Filtrar por proveedor',
+            ];
+        }
+        if ($norm === 'tipo propiedad' && $repId !== 'inventario_general' && $seccion !== 'rentas') {
+            return [
+                'model' => 'filtroPropiedad',
+                'all' => 'Todos',
+                'options' => ['Propio' => 'Propio', 'Rentado' => 'Rentado'],
+                'active' => filled($livewire->filtroPropiedad ?? null),
+                'aria' => 'Filtrar por tipo de propiedad',
             ];
         }
         if (in_array($norm, ['tipo', 'tipo servicio', 'tipo mantenimiento'], true) && $seccion === 'mantenimiento') {
