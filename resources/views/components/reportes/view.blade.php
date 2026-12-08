@@ -183,6 +183,7 @@
                     $totalBaseAct = $livewire->tieneFiltrosReportesActivos()
                         ? $livewire->getTotalSinFiltrosNuevoReporte($repActivo['id'])
                         : $totalFiltAct;
+                    $esVistaGrafica = $esSeccionGraficas || ! empty($repActivo['has_chart']);
                 @endphp
                 <x-reportes.filtros
                     :livewire="$livewire"
@@ -190,13 +191,14 @@
                     :mostrarControlesFecha="$mostrarControlesFecha"
                     :usaFechasInicial="$usaFechasInicial"
                     :seccion="$seccionActiva"
+                    :esGrafica="$esVistaGrafica"
                     :totalFiltrado="$totalFiltAct"
                     :totalBase="$totalBaseAct"
                 />
 
                 {{-- Panel único del reporte activo (sin acordeón vertical) --}}
                 <div wire:key="sigem-level2-active-{{ $seccionActiva }}-{{ $repActivo['id'] }}">
-                    @if ($esSeccionGraficas || ! empty($repActivo['has_chart']))
+                    @if ($esVistaGrafica)
                         <x-reportes.card-grafica
                             :rep="$repActivo"
                             :livewire="$livewire"
@@ -207,6 +209,7 @@
                             :rep="$repActivo"
                             :livewire="$livewire"
                             :esAdmin="$esAdmin"
+                            :seccion="$seccionActiva"
                         />
                     @endif
                 </div>

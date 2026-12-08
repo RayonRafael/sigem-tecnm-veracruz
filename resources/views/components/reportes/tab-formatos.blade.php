@@ -85,32 +85,18 @@
         </div>
     </div>
 
-    {{-- Barra de filtros unificada para TODAS las sub-pestañas de Formatos PDF --}}
+    {{-- Barra superior limpia para Formatos PDF: búsqueda + fechas + quitar filtros (filtros categóricos en encabezados) --}}
     @if ($pestanaFormatoActiva !== 'filtrar')
         @php
             $deptosFormatos = $livewire->departamentosParaFiltros;
             $tieneFiltrosFmt = $livewire->tieneFiltrosFormatosActivos();
-            $conteoFmtActivos = collect([
-                $livewire->formatoSearch ?? '',
+            $conteoFmtCol = collect([
                 $livewire->formatoDepartamentoId ?? '',
-                $livewire->formatoFechaDesde ?? '',
-                $livewire->formatoFechaHasta ?? '',
                 $livewire->formatoEstado ?? '',
             ])->filter(fn ($v) => filled($v))->count();
         @endphp
-        <div class="sigem-filters-shell" x-data="{ filtersOpen: false }">
-            <button type="button"
-                    class="sigem-filters-mobile-toggle"
-                    @click="filtersOpen = !filtersOpen"
-                    :aria-expanded="filtersOpen ? 'true' : 'false'">
-                <span>🔍 Filtros</span>
-                @if ($conteoFmtActivos > 0)
-                    <span class="sigem-filters-active-count">{{ $conteoFmtActivos }}</span>
-                @endif
-                <span class="sigem-filters-chevron" x-text="filtersOpen ? '▲' : '▼'">▼</span>
-            </button>
-
-            <div class="sigem-filter-toolbar sigem-filters-collapsible" :class="{ 'is-open': filtersOpen }">
+        <div class="sigem-filters-shell" x-data="{ mobileColsOpen: false }">
+            <div class="sigem-filter-toolbar">
                 <div class="sigem-filter-group sigem-filter-search-group">
                     <input id="sigem-fmt-search"
                            type="text"
@@ -118,20 +104,6 @@
                            placeholder="🔍 Buscar folio, código, equipo, receptor o técnico..."
                            aria-label="Buscar en formatos PDF"
                            class="sigem-filter-input sigem-filter-search-input">
-                </div>
-
-                <div class="sigem-filter-group">
-                    <label for="sigem-fmt-depto" class="sigem-filter-label">🏢 Depto:</label>
-                    <select id="sigem-fmt-depto"
-                            wire:model.live="formatoDepartamentoId"
-                            aria-label="Filtrar formatos por departamento"
-                            class="sigem-filter-input {{ filled($livewire->formatoDepartamentoId) ? 'is-active' : '' }}"
-                            style="min-width: 165px;">
-                        <option value="">Todos los departamentos</option>
-                        @foreach ($deptosFormatos as $idDepto => $nombreDepto)
-                            <option value="{{ $idDepto }}">{{ $nombreDepto }}</option>
-                        @endforeach
-                    </select>
                 </div>
 
                 <div class="sigem-filter-group sigem-filter-fecha">
@@ -149,10 +121,42 @@
                             wire:click="limpiarFiltrosFormatos"
                             class="sigem-btn-export-csv"
                             style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;">
-                        ✕ Limpiar filtros
+                        ✕ Quitar filtros
                     </button>
                 @endif
             </div>
+
+            @if ($pestanaFormatoActiva !== 'orden_trabajo')
+                <div class="sigem-mobile-col-filters">
+                    <button type="button"
+                            class="sigem-filters-mobile-toggle"
+                            @click="mobileColsOpen = !mobileColsOpen"
+                            :aria-expanded="mobileColsOpen ? 'true' : 'false'">
+                        <span>🎛 Filtros por columna</span>
+                        @if ($conteoFmtCol > 0)
+                            <span class="sigem-filters-active-count">{{ $conteoFmtCol }}</span>
+                        @endif
+                        <span class="sigem-filters-chevron" x-text="mobileColsOpen ? '▲' : '▼'">▼</span>
+                    </button>
+                    <div class="sigem-mobile-col-drawer" :class="{ 'is-open': mobileColsOpen }">
+                        @if ($pestanaFormatoActiva === 'lista_verificacion')
+                            <select wire:model.live="formatoEstado" aria-label="Estado (móvil)" class="sigem-filter-input {{ filled($livewire->formatoEstado) ? 'is-active' : '' }}">
+                                <option value="">Todos los estados</option>
+                                @foreach (\App\Enums\EstadoMantenimiento::options() as $ev => $el)
+                                    <option value="{{ $ev }}">{{ $el }}</option>
+                                @endforeach
+                            </select>
+                        @else
+                            <select wire:model.live="formatoDepartamentoId" aria-label="Departamento (móvil)" class="sigem-filter-input {{ filled($livewire->formatoDepartamentoId) ? 'is-active' : '' }}">
+                                <option value="">Todos los departamentos</option>
+                                @foreach ($deptosFormatos as $idDepto => $nombreDepto)
+                                    <option value="{{ $idDepto }}">{{ $nombreDepto }}</option>
+                                @endforeach
+                            </select>
+                        @endif
+                    </div>
+                </div>
+            @endif
         </div>
     @endif
 
@@ -176,16 +180,26 @@
                         </button>
                     @endif
                 </div>
-                <table class="sigem-fmt-table">
+                <table class="sigem-fmt-table sigem-table">
                     <thead>
                         <tr>
-                            <th class="sigem-col-id">#</th>
-                            <th>Folio</th>
-                            <th>Equipo</th>
-                            <th>Receptor</th>
-                            <th>Departamento</th>
-                            <th>Fecha</th>
-                            <th style="text-align: center; width: 90px;">PDF</th>
+                            <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
+                            <th><span class="sigem-th-label">Folio</span></th>
+                            <th><span class="sigem-th-label">Equipo</span></th>
+                            <th><span class="sigem-th-label">Receptor</span></th>
+                            <th class="sigem-th-filterable">
+                                <span class="sigem-th-label">Departamento</span>
+                                <select class="sigem-col-filter {{ filled($livewire->formatoDepartamentoId) ? 'is-active' : '' }}"
+                                        wire:model.live="formatoDepartamentoId"
+                                        aria-label="Filtrar entregas por departamento">
+                                    <option value="">Todos</option>
+                                    @foreach ($deptosFormatos as $idDepto => $nombreDepto)
+                                        <option value="{{ $idDepto }}">{{ $nombreDepto }}</option>
+                                    @endforeach
+                                </select>
+                            </th>
+                            <th><span class="sigem-th-label">Fecha</span></th>
+                            <th style="text-align: center; width: 90px;"><span class="sigem-th-label">PDF</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -299,16 +313,26 @@
                         </button>
                     @endif
                 </div>
-                <table class="sigem-fmt-table">
+                <table class="sigem-fmt-table sigem-table">
                     <thead>
                         <tr>
-                            <th class="sigem-col-id">#</th>
-                            <th>Folio</th>
-                            <th>Equipo</th>
-                            <th>Estado</th>
-                            <th>Atendido por</th>
-                            <th>Fecha</th>
-                            <th style="text-align: center; width: 90px;">PDF</th>
+                            <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
+                            <th><span class="sigem-th-label">Folio</span></th>
+                            <th><span class="sigem-th-label">Equipo</span></th>
+                            <th class="sigem-th-filterable">
+                                <span class="sigem-th-label">Estado</span>
+                                <select class="sigem-col-filter {{ filled($livewire->formatoEstado) ? 'is-active' : '' }}"
+                                        wire:model.live="formatoEstado"
+                                        aria-label="Filtrar listas de verificación por estado">
+                                    <option value="">Todos</option>
+                                    @foreach (\App\Enums\EstadoMantenimiento::options() as $ev => $el)
+                                        <option value="{{ $ev }}">{{ $el }}</option>
+                                    @endforeach
+                                </select>
+                            </th>
+                            <th><span class="sigem-th-label">Atendido por</span></th>
+                            <th><span class="sigem-th-label">Fecha</span></th>
+                            <th style="text-align: center; width: 90px;"><span class="sigem-th-label">PDF</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -364,16 +388,26 @@
                         </button>
                     @endif
                 </div>
-                <table class="sigem-fmt-table">
+                <table class="sigem-fmt-table sigem-table">
                     <thead>
                         <tr>
-                            <th class="sigem-col-id">#</th>
-                            <th>Código</th>
-                            <th>Equipo</th>
-                            <th>Motivo</th>
-                            <th>Departamento</th>
-                            <th>Fecha</th>
-                            <th style="text-align: center; width: 90px;">PDF</th>
+                            <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
+                            <th><span class="sigem-th-label">Código</span></th>
+                            <th><span class="sigem-th-label">Equipo</span></th>
+                            <th><span class="sigem-th-label">Motivo</span></th>
+                            <th class="sigem-th-filterable">
+                                <span class="sigem-th-label">Departamento</span>
+                                <select class="sigem-col-filter {{ filled($livewire->formatoDepartamentoId) ? 'is-active' : '' }}"
+                                        wire:model.live="formatoDepartamentoId"
+                                        aria-label="Filtrar bajas por departamento">
+                                    <option value="">Todos</option>
+                                    @foreach ($deptosFormatos as $idDepto => $nombreDepto)
+                                        <option value="{{ $idDepto }}">{{ $nombreDepto }}</option>
+                                    @endforeach
+                                </select>
+                            </th>
+                            <th><span class="sigem-th-label">Fecha</span></th>
+                            <th style="text-align: center; width: 90px;"><span class="sigem-th-label">PDF</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -425,16 +459,26 @@
                         </button>
                     @endif
                 </div>
-                <table class="sigem-fmt-table">
+                <table class="sigem-fmt-table sigem-table">
                     <thead>
                         <tr>
-                            <th class="sigem-col-id">#</th>
-                            <th>Código</th>
-                            <th>Equipo</th>
-                            <th>Origen</th>
-                            <th>Destino</th>
-                            <th>Fecha</th>
-                            <th style="text-align: center; width: 90px;">PDF</th>
+                            <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
+                            <th><span class="sigem-th-label">Código</span></th>
+                            <th><span class="sigem-th-label">Equipo</span></th>
+                            <th><span class="sigem-th-label">Origen</span></th>
+                            <th class="sigem-th-filterable">
+                                <span class="sigem-th-label">Destino</span>
+                                <select class="sigem-col-filter {{ filled($livewire->formatoDepartamentoId) ? 'is-active' : '' }}"
+                                        wire:model.live="formatoDepartamentoId"
+                                        aria-label="Filtrar cambios de área por departamento destino">
+                                    <option value="">Todos</option>
+                                    @foreach ($deptosFormatos as $idDepto => $nombreDepto)
+                                        <option value="{{ $idDepto }}">{{ $nombreDepto }}</option>
+                                    @endforeach
+                                </select>
+                            </th>
+                            <th><span class="sigem-th-label">Fecha</span></th>
+                            <th style="text-align: center; width: 90px;"><span class="sigem-th-label">PDF</span></th>
                         </tr>
                     </thead>
                     <tbody>

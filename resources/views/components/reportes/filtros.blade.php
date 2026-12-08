@@ -4,20 +4,18 @@
     'mostrarControlesFecha' => true,
     'usaFechasInicial' => true,
     'seccion' => 'inventario',
+    'esGrafica' => false,
     'totalFiltrado' => null,
     'totalBase' => null,
 ])
 
 @php
     $tieneActivos = $livewire->tieneFiltrosReportesActivos();
-    $conteoActivos = collect([
-        $livewire->filtroSearch ?? '',
+    $conteoColActivos = collect([
         $livewire->filtroDepartamentoId ?? '',
         $livewire->filtroAreaId ?? '',
         $livewire->filtroEstado ?? '',
         $livewire->filtroTipo ?? '',
-        $mostrarControlesFecha ? ($livewire->filtroFechaDesde ?? '') : '',
-        $mostrarControlesFecha ? ($livewire->filtroFechaHasta ?? '') : '',
     ])->filter(fn ($v) => filled($v))->count();
 
     $placeholderSearch = match ($seccion) {
@@ -42,20 +40,9 @@
     $mostrarTipoMant = $seccion === 'mantenimiento';
 @endphp
 
-<div class="sigem-filters-shell" x-data="{ filtersOpen: false }">
-    <button type="button"
-            class="sigem-filters-mobile-toggle"
-            @click="filtersOpen = !filtersOpen"
-            :aria-expanded="filtersOpen ? 'true' : 'false'">
-        <span>🔍 Filtros</span>
-        @if ($conteoActivos > 0)
-            <span class="sigem-filters-active-count">{{ $conteoActivos }}</span>
-        @endif
-        <span class="sigem-filters-chevron" x-text="filtersOpen ? '▲' : '▼'">▼</span>
-    </button>
-
-    <div class="sigem-filter-toolbar sigem-filters-collapsible" :class="{ 'is-open': filtersOpen }">
-        {{-- Búsqueda global por texto --}}
+<div class="sigem-filters-shell" x-data="{ mobileColsOpen: false }">
+    {{-- Barra superior siempre visible: búsqueda global + rango de fechas + contador + quitar filtros --}}
+    <div class="sigem-filter-toolbar">
         <div class="sigem-filter-group sigem-filter-search-group">
             <input id="sigem-rep-search-{{ $seccion }}"
                    type="text"
@@ -65,7 +52,6 @@
                    class="sigem-filter-input sigem-filter-search-input">
         </div>
 
-        {{-- Fechas (Desde / Hasta) --}}
         @if ($mostrarControlesFecha)
             <div class="sigem-filter-group sigem-filter-fecha"
                  x-show="openId && reportesConFechas.includes(openId)"
@@ -92,85 +78,37 @@
             </div>
         @endif
 
-        {{-- Departamento --}}
-        <div class="sigem-filter-group">
-            <label for="sigem-rep-depto" class="sigem-filter-label">🏢 Depto:</label>
-            <select id="sigem-rep-depto"
-                    wire:model.live="filtroDepartamentoId"
-                    aria-label="Filtrar reportes por departamento"
-                    class="sigem-filter-input {{ filled($livewire->filtroDepartamentoId) ? 'is-active' : '' }}"
-                    style="min-width: 165px;">
-                <option value="">Todos los departamentos</option>
-                @foreach ($deptosFiltros as $idDepto => $nombreDepto)
-                    <option value="{{ $idDepto }}">{{ $nombreDepto }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        {{-- Área --}}
-        <div class="sigem-filter-group">
-            <label for="sigem-rep-area" class="sigem-filter-label">🗂️ Área:</label>
-            <select id="sigem-rep-area"
-                    wire:model.live="filtroAreaId"
-                    aria-label="Filtrar reportes por área"
-                    class="sigem-filter-input {{ filled($livewire->filtroAreaId) ? 'is-active' : '' }}"
-                    style="min-width: 155px;">
-                <option value="">Todas las áreas</option>
-                @foreach ($livewire->areasParaFiltros as $idArea => $nombreArea)
-                    <option value="{{ $idArea }}">{{ $nombreArea }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        {{-- Estado contextual --}}
-        @if (! empty($opcionesEstado))
+        {{-- En vistas de Gráficas (sin tabla con encabezados) se mantienen Depto y Área en barra superior --}}
+        @if ($esGrafica)
             <div class="sigem-filter-group">
-                <label for="sigem-rep-estado" class="sigem-filter-label">📌 Estado:</label>
-                <select id="sigem-rep-estado"
-                        wire:model.live="filtroEstado"
-                        aria-label="Filtrar reportes por estado"
-                        class="sigem-filter-input {{ filled($livewire->filtroEstado) ? 'is-active' : '' }}"
-                        style="min-width: 150px;">
-                    <option value="">Todos los estados</option>
-                    @foreach ($opcionesEstado as $estVal => $estLbl)
-                        <option value="{{ $estVal }}">{{ $estLbl }}</option>
+                <label for="sigem-rep-depto" class="sigem-filter-label">🏢 Depto:</label>
+                <select id="sigem-rep-depto"
+                        wire:model.live="filtroDepartamentoId"
+                        aria-label="Filtrar gráficas por departamento"
+                        class="sigem-filter-input {{ filled($livewire->filtroDepartamentoId) ? 'is-active' : '' }}"
+                        style="min-width: 165px;">
+                    <option value="">Todos los departamentos</option>
+                    @foreach ($deptosFiltros as $idDepto => $nombreDepto)
+                        <option value="{{ $idDepto }}">{{ $nombreDepto }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="sigem-filter-group">
+                <label for="sigem-rep-area" class="sigem-filter-label">🗂️ Área:</label>
+                <select id="sigem-rep-area"
+                        wire:model.live="filtroAreaId"
+                        aria-label="Filtrar gráficas por área"
+                        class="sigem-filter-input {{ filled($livewire->filtroAreaId) ? 'is-active' : '' }}"
+                        style="min-width: 155px;">
+                    <option value="">Todas las áreas</option>
+                    @foreach ($livewire->areasParaFiltros as $idArea => $nombreArea)
+                        <option value="{{ $idArea }}">{{ $nombreArea }}</option>
                     @endforeach
                 </select>
             </div>
         @endif
 
-        {{-- Tipo de equipo (Inventario / Estadísticas) --}}
-        @if ($mostrarTipoEquipo)
-            <div class="sigem-filter-group">
-                <label for="sigem-rep-tipo-eq" class="sigem-filter-label">💻 Tipo:</label>
-                <select id="sigem-rep-tipo-eq"
-                        wire:model.live="filtroTipo"
-                        aria-label="Filtrar reportes por tipo de equipo"
-                        class="sigem-filter-input {{ filled($livewire->filtroTipo) ? 'is-active' : '' }}"
-                        style="min-width: 150px;">
-                    <option value="">Todos los tipos</option>
-                    @foreach ($livewire->tiposEquipoParaFiltros as $tipoId => $tipoNom)
-                        <option value="{{ $tipoId }}">{{ $tipoNom }}</option>
-                    @endforeach
-                </select>
-            </div>
-        @elseif ($mostrarTipoMant)
-            <div class="sigem-filter-group">
-                <label for="sigem-rep-tipo-mant" class="sigem-filter-label">🔧 Tipo:</label>
-                <select id="sigem-rep-tipo-mant"
-                        wire:model.live="filtroTipo"
-                        aria-label="Filtrar por tipo de mantenimiento"
-                        class="sigem-filter-input {{ filled($livewire->filtroTipo) ? 'is-active' : '' }}"
-                        style="min-width: 145px;">
-                    <option value="">Todos los tipos</option>
-                    <option value="Preventivo">Preventivo</option>
-                    <option value="Correctivo">Correctivo</option>
-                    <option value="Mejora">Mejora</option>
-                </select>
-            </div>
-        @endif
-
-        {{-- Contador y botón limpiar cuando hay filtros activos --}}
         @if ($tieneActivos)
             @if ($totalFiltrado !== null && $totalBase !== null)
                 <span class="sigem-config-counter-badge">Mostrando {{ $totalFiltrado }} de {{ $totalBase }} resultados</span>
@@ -179,8 +117,62 @@
                     wire:click="limpiarFiltrosNuevosReportes"
                     class="sigem-btn-export-csv"
                     style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;">
-                ✕ Limpiar filtros
+                ✕ Quitar filtros
             </button>
         @endif
     </div>
+
+    {{-- En móvil (<= 767px), acordeón para filtros por columna en vistas de tabla --}}
+    @if (! $esGrafica)
+        <div class="sigem-mobile-col-filters">
+            <button type="button"
+                    class="sigem-filters-mobile-toggle"
+                    @click="mobileColsOpen = !mobileColsOpen"
+                    :aria-expanded="mobileColsOpen ? 'true' : 'false'">
+                <span>🎛 Filtros por columna</span>
+                @if ($conteoColActivos > 0)
+                    <span class="sigem-filters-active-count">{{ $conteoColActivos }}</span>
+                @endif
+                <span class="sigem-filters-chevron" x-text="mobileColsOpen ? '▲' : '▼'">▼</span>
+            </button>
+
+            <div class="sigem-mobile-col-drawer" :class="{ 'is-open': mobileColsOpen }">
+                <select wire:model.live="filtroDepartamentoId" aria-label="Departamento (móvil)" class="sigem-filter-input {{ filled($livewire->filtroDepartamentoId) ? 'is-active' : '' }}">
+                    <option value="">Todos los departamentos</option>
+                    @foreach ($deptosFiltros as $idDepto => $nombreDepto)
+                        <option value="{{ $idDepto }}">{{ $nombreDepto }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="filtroAreaId" aria-label="Área (móvil)" class="sigem-filter-input {{ filled($livewire->filtroAreaId) ? 'is-active' : '' }}">
+                    <option value="">Todas las áreas</option>
+                    @foreach ($livewire->areasParaFiltros as $idArea => $nombreArea)
+                        <option value="{{ $idArea }}">{{ $nombreArea }}</option>
+                    @endforeach
+                </select>
+                @if (! empty($opcionesEstado))
+                    <select wire:model.live="filtroEstado" aria-label="Estado (móvil)" class="sigem-filter-input {{ filled($livewire->filtroEstado) ? 'is-active' : '' }}">
+                        <option value="">Todos los estados</option>
+                        @foreach ($opcionesEstado as $estVal => $estLbl)
+                            <option value="{{ $estVal }}">{{ $estLbl }}</option>
+                        @endforeach
+                    </select>
+                @endif
+                @if ($mostrarTipoEquipo)
+                    <select wire:model.live="filtroTipo" aria-label="Tipo de equipo (móvil)" class="sigem-filter-input {{ filled($livewire->filtroTipo) ? 'is-active' : '' }}">
+                        <option value="">Todos los tipos</option>
+                        @foreach ($livewire->tiposEquipoParaFiltros as $tipoId => $tipoNom)
+                            <option value="{{ $tipoId }}">{{ $tipoNom }}</option>
+                        @endforeach
+                    </select>
+                @elseif ($mostrarTipoMant)
+                    <select wire:model.live="filtroTipo" aria-label="Tipo mantenimiento (móvil)" class="sigem-filter-input {{ filled($livewire->filtroTipo) ? 'is-active' : '' }}">
+                        <option value="">Todos los tipos</option>
+                        <option value="Preventivo">Preventivo</option>
+                        <option value="Correctivo">Correctivo</option>
+                        <option value="Mejora">Mejora</option>
+                    </select>
+                @endif
+            </div>
+        </div>
+    @endif
 </div>

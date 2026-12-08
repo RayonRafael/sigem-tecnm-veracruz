@@ -3,6 +3,7 @@
     'livewire',
     'esAdmin' => true,
     'esInicialmenteAbierto' => true,
+    'seccion' => 'inventario',
 ])
 
 @php
@@ -30,6 +31,97 @@
     $resumenInline = $rep['resumen_inline'] ?? ("· {$totalFilas} registros");
     $descCorta = $rep['descripcion_corta'] ?? ($rep['descripcion'] ?? '');
     $emptyState = $rep['empty_state'] ?? \App\Support\SigemReportExporter::getEmptyState($repId);
+
+    $tieneFiltrosTabla = method_exists($livewire, 'tieneFiltrosReportesActivos') && $livewire->tieneFiltrosReportesActivos();
+    $totalSinFiltrosTabla = $tieneFiltrosTabla && method_exists($livewire, 'getTotalSinFiltrosNuevoReporte')
+        ? $livewire->getTotalSinFiltrosNuevoReporte($repId)
+        : $totalFilas;
+
+    // Tablas agregadas simples (3-4 cols calculadas) NO llevan filtros de columna
+    $tablasSinFiltrosColumna = [
+        'mantenimiento_por_mes',
+        'mantenimiento_tiempo_promedio',
+        'rentas_gasto_mensual',
+        'rentas_por_proveedor',
+        'historico_actividad_usuario',
+        'estadisticas_propio_vs_rentado',
+        'estadisticas_resumen_general',
+        'estadisticas_depto_mas_equipos',
+        'mantenimiento_depto_pide_mas',
+        'mantenimiento_tipo_mas_frecuente',
+    ];
+    $permiteFiltrosColumna = ! in_array($repId, $tablasSinFiltrosColumna, true) && count($headers) >= 4;
+
+    $deptosOpciones = $permiteFiltrosColumna ? $livewire->departamentosParaFiltros : [];
+    $areasOpciones = $permiteFiltrosColumna ? $livewire->areasParaFiltros : [];
+    $tiposOpciones = ($permiteFiltrosColumna && in_array($seccion, ['inventario', 'estadisticas'], true))
+        ? $livewire->tiposEquipoParaFiltros
+        : [];
+
+    $resolverFiltroColumna = function (string $header) use ($permiteFiltrosColumna, $seccion, $repId, $deptosOpciones, $areasOpciones, $tiposOpciones, $livewire): ?array {
+        if (! $permiteFiltrosColumna) {
+            return null;
+        }
+        $norm = mb_strtolower(trim($header), 'UTF-8');
+
+        if (in_array($norm, ['depto', 'departamento'], true)) {
+            return [
+                'model' => 'filtroDepartamentoId',
+                'all' => 'Todos',
+                'options' => $deptosOpciones,
+                'active' => filled($livewire->filtroDepartamentoId ?? null),
+                'aria' => 'Filtrar por departamento',
+            ];
+        }
+        if ($norm === 'área' || $norm === 'area') {
+            return [
+                'model' => 'filtroAreaId',
+                'all' => 'Todas',
+                'options' => $areasOpciones,
+                'active' => filled($livewire->filtroAreaId ?? null),
+                'aria' => 'Filtrar por área',
+            ];
+        }
+        if (in_array($norm, ['estado', 'estado nuevo'], true)) {
+            $opts = match (true) {
+                $seccion === 'mantenimiento' => \App\Enums\EstadoMantenimiento::options(),
+                $seccion === 'rentas' || $repId === 'rent_seguimiento' => [
+                    'Vigente' => 'Vigente',
+                    'Por vencer' => 'Por vencer',
+                    'Vencida' => 'Vencida',
+                ],
+                default => \App\Enums\EstadoInventario::options(),
+            };
+
+            return [
+                'model' => 'filtroEstado',
+                'all' => 'Todos',
+                'options' => $opts,
+                'active' => filled($livewire->filtroEstado ?? null),
+                'aria' => 'Filtrar por estado',
+            ];
+        }
+        if ($norm === 'tipo' && in_array($seccion, ['inventario', 'estadisticas'], true) && ! empty($tiposOpciones)) {
+            return [
+                'model' => 'filtroTipo',
+                'all' => 'Todos',
+                'options' => $tiposOpciones,
+                'active' => filled($livewire->filtroTipo ?? null),
+                'aria' => 'Filtrar por tipo de equipo',
+            ];
+        }
+        if (in_array($norm, ['tipo', 'tipo servicio', 'tipo mantenimiento'], true) && $seccion === 'mantenimiento') {
+            return [
+                'model' => 'filtroTipo',
+                'all' => 'Todos',
+                'options' => ['Preventivo' => 'Preventivo', 'Correctivo' => 'Correctivo', 'Mejora' => 'Mejora'],
+                'active' => filled($livewire->filtroTipo ?? null),
+                'aria' => 'Filtrar por tipo de mantenimiento',
+            ];
+        }
+
+        return null;
+    };
 @endphp
 
 <div class="sigem-rep-card sigem-principal-panel"
@@ -86,20 +178,33 @@
         </div>
     </div>
 
-    {{-- LÍNEA 4: Tabla completa con IDs secuenciales (#1, #2, ...) o estado vacío amigable --}}
-    @if ($totalFilas > 0)
+    {{-- LÍNEA 4: Tabla con filtros categóricos en encabezados (mantiene thead visible si hay filtros activos) --}}
+    @if ($totalFilas > 0 || $tieneFiltrosTabla)
         <div class="sigem-rep-table-wrap sigem-rep-principal-table-wrap">
-            <table class="sigem-rep-table sigem-rep-principal-table">
+            <table class="sigem-rep-table sigem-rep-principal-table sigem-table">
                 <thead>
                     <tr>
-                        <th class="sigem-col-id">#</th>
+                        <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
                         @foreach ($headers as $header)
-                            <th class="{{ $esColNum($header) ? 'sigem-col-num' : '' }}">{{ $header }}</th>
+                            @php $colFilter = $resolverFiltroColumna((string) $header); @endphp
+                            <th class="{{ $esColNum($header) ? 'sigem-col-num' : '' }} {{ $colFilter ? 'sigem-th-filterable' : '' }}">
+                                <span class="sigem-th-label">{{ $header }}</span>
+                                @if ($colFilter)
+                                    <select class="sigem-col-filter {{ $colFilter['active'] ? 'is-active' : '' }}"
+                                            wire:model.live="{{ $colFilter['model'] }}"
+                                            aria-label="{{ $colFilter['aria'] }}">
+                                        <option value="">{{ $colFilter['all'] }}</option>
+                                        @foreach ($colFilter['options'] as $optVal => $optLbl)
+                                            <option value="{{ $optVal }}">{{ $optLbl }}</option>
+                                        @endforeach
+                                    </select>
+                                @endif
+                            </th>
                         @endforeach
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($filasPagina as $rowIdx => $row)
+                    @forelse ($filasPagina as $rowIdx => $row)
                         @php $numFila = $offset + $rowIdx + 1; @endphp
                         <tr wire:key="rep-row-{{ $repId }}-{{ $paginaActual }}-{{ $rowIdx }}-{{ md5(json_encode($row)) }}">
                             <td class="sigem-col-id"><span class="sigem-td-folio">#{{ $numFila }}</span></td>
@@ -107,7 +212,13 @@
                                 <x-reportes.tabla-celda :header="$headers[$cIdx] ?? ''" :valor="$celda" :rowNumber="$numFila" />
                             @endforeach
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="{{ count($headers) + 1 }}" style="text-align: center; padding: 28px 16px; color: var(--sig-muted);">
+                                🔍 Sin coincidencias para los filtros actuales. Ajusta los filtros o pulsa <strong>Quitar filtros</strong>.
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
@@ -120,12 +231,6 @@
     @endif
 
     {{-- Pie de la tabla: conteo y paginación (10 por página) --}}
-    @php
-        $tieneFiltrosTabla = method_exists($livewire, 'tieneFiltrosReportesActivos') && $livewire->tieneFiltrosReportesActivos();
-        $totalSinFiltrosTabla = $tieneFiltrosTabla && method_exists($livewire, 'getTotalSinFiltrosNuevoReporte')
-            ? $livewire->getTotalSinFiltrosNuevoReporte($repId)
-            : $totalFilas;
-    @endphp
     <div class="sigem-rep-principal-footer">
         <div class="sigem-rep-meta">
             @if ($tieneFiltrosTabla)
