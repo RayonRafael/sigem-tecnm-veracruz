@@ -748,6 +748,26 @@ select.sigem-filter-input::-ms-expand,
     .sigem-level2-btn {
         flex-shrink: 0;
     }
+    .sigem-filter-toolbar.sigem-filters-collapsible:not(.is-open) {
+        display: none;
+    }
+    .sigem-filter-toolbar.sigem-filters-collapsible.is-open {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .sigem-filter-toolbar.sigem-filters-collapsible.is-open .sigem-filter-group {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+    }
+    .sigem-filter-toolbar.sigem-filters-collapsible.is-open select,
+    .sigem-filter-toolbar.sigem-filters-collapsible.is-open input {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0 !important;
+        box-sizing: border-box;
+    }
 }
 
 /* Objetivos táctiles mínimos de 44×44 px en tablet y móvil (WCAG 2.5.5) */

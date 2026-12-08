@@ -91,7 +91,7 @@ Sistema integral para el control de inventario, gestión de préstamos, rentas y
 ## Suite de Pruebas Automatizadas
 
 El proyecto cuenta con una cobertura integral de pruebas de integración, seguridad, arquitectura y regresión visual:
-- **485 tests automatizados (4,791 assertions)** ejecutados por defecto sobre **MySQL** (`sigem_test`, mismo motor compatible con TiDB Cloud en producción, y servicio `mysql:8.0` en GitHub Actions CI) con `BCRYPT_ROUNDS=4` en `phpunit.xml`.
+- **491 tests automatizados (4,854 assertions)** ejecutados por defecto sobre **MySQL** (`sigem_test`, mismo motor compatible con TiDB Cloud en producción, y servicio `mysql:8.0` en GitHub Actions CI) con `BCRYPT_ROUNDS=4` en `phpunit.xml`.
 - **38 capturas de regresión visual BackstopJS** (19 escenarios × escritorio `1366×900` y móvil `390×844`).
 - Cobertura de flujos críticos:
   - Autenticación, políticas granulares y aislamiento de paneles (Admin vs Servicio Social).

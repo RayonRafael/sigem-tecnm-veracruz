@@ -969,8 +969,10 @@ div:has(> .sigem-bitacora-filters) p {
     display: flex;
   }
 
-  .sigem-filters-collapsible {
-    display: none;
+  .sigem-filters-collapsible:not(.is-open),
+  .sigem-filter-toolbar.sigem-filters-collapsible:not(.is-open),
+  .sigem-bitacora-filters.sigem-filters-collapsible:not(.is-open) {
+    display: none !important;
   }
 
   .sigem-filters-collapsible.is-open {
@@ -979,12 +981,20 @@ div:has(> .sigem-bitacora-filters) p {
     align-items: stretch;
   }
 
-  .sigem-filters-collapsible.is-open .sigem-filter-group,
+  .sigem-filters-collapsible.is-open .sigem-filter-group {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+  }
+
   .sigem-filters-collapsible.is-open .sigem-config-search,
   .sigem-filters-collapsible.is-open select,
   .sigem-filters-collapsible.is-open input {
     width: 100%;
-    min-width: 0;
+    max-width: 100%;
+    min-width: 0 !important;
+    box-sizing: border-box;
   }
 }
 
