@@ -3,7 +3,7 @@
     'bitacoraTotal' => null,
     'bitacoraTotalBase' => null,
     'bitacoraPage' => 1,
-    'bitacoraPerPage' => 20,
+    'bitacoraPerPage' => 50,
     'bitacoraLastPage' => 1,
     'tieneFiltrosActivos' => false,
     'usuarios' => [],
@@ -20,6 +20,12 @@
     $offset = ($currentPage - 1) * $perPage;
     $from = $totalBitacora > 0 ? $offset + 1 : 0;
     $to = $totalBitacora > 0 ? $offset + $mostrandoBitacora : 0;
+    $conteoColBit = collect([
+        $this->bitacoraUsuario ?? '',
+        $this->bitacoraRol ?? '',
+        $this->bitacoraAccion ?? '',
+        $this->bitacoraModelo ?? '',
+    ])->filter(fn ($v) => filled($v))->count();
 @endphp
 
 <div class="sigem-mod-bitacora">
@@ -36,76 +42,26 @@
         </div>
     </div>
 
-    {{-- Barra de filtros (colapsable en móvil, consistente con Dashboard) --}}
-    <div class="sigem-filters-shell" x-data="{ filtersOpen: false }">
-        <button type="button"
-                class="sigem-filters-mobile-toggle"
-                @click="filtersOpen = !filtersOpen"
-                :aria-expanded="filtersOpen ? 'true' : 'false'">
-            <span>🔍 Filtros</span>
-            @if ($tieneFiltrosActivos)
-                <span class="sigem-filters-active-count">●</span>
-            @endif
-            <span class="sigem-filters-chevron" x-text="filtersOpen ? '▲' : '▼'">▼</span>
-        </button>
-
-        <div class="sigem-bitacora-filters sigem-filters-collapsible" :class="{ 'is-open': filtersOpen }">
+    {{-- Barra superior limpia: búsqueda global + rango de fechas + quitar filtros (categóricos en encabezados) --}}
+    <div class="sigem-filters-shell" x-data="{ mobileColsOpen: false }">
+        <div class="sigem-bitacora-filters">
             <input type="text"
                    wire:model.live.debounce.300ms="bitacoraSearch"
                    placeholder="🔍 Buscar usuario, equipo, evento o detalle..."
                    aria-label="Buscar en bitácora"
-                   style="min-width: 220px; flex: 1;">
-
-            <select wire:model.live="bitacoraUsuario"
-                    aria-label="Filtrar bitácora por usuario"
-                    class="{{ filled($this->bitacoraUsuario ?? null) ? 'is-active' : '' }}"
-                    style="min-width: 160px;">
-                <option value="">Todos los usuarios</option>
-                @foreach ($usuarios as $uid => $uname)
-                    <option value="{{ $uid }}">{{ $uname }}</option>
-                @endforeach
-            </select>
-
-            <select wire:model.live="bitacoraRol"
-                    aria-label="Filtrar bitácora por rol"
-                    class="{{ filled($this->bitacoraRol ?? null) ? 'is-active' : '' }}"
-                    style="min-width: 145px;">
-                <option value="">Todos los roles</option>
-                <option value="Administrador">Administrador</option>
-                <option value="Servicio Social">Servicio Social</option>
-            </select>
-
-            <select wire:model.live="bitacoraAccion"
-                    aria-label="Filtrar bitácora por acción"
-                    class="{{ filled($this->bitacoraAccion ?? null) ? 'is-active' : '' }}"
-                    style="min-width: 145px;">
-                <option value="">Todas las acciones</option>
-                <option value="created">Creación</option>
-                <option value="updated">Actualización</option>
-                <option value="deleted">Eliminación</option>
-            </select>
-
-            <select wire:model.live="bitacoraModelo"
-                    aria-label="Filtrar bitácora por modelo afectado"
-                    class="{{ filled($this->bitacoraModelo ?? null) ? 'is-active' : '' }}"
-                    style="min-width: 165px;">
-                <option value="">Todos los módulos</option>
-                @foreach ($modelos as $modeloClass => $modeloLabel)
-                    <option value="{{ $modeloClass }}">{{ $modeloLabel }}</option>
-                @endforeach
-            </select>
+                   style="min-width: 240px; flex: 1;">
 
             <input type="date"
                    wire:model.live="bitacoraFechaDesde"
                    aria-label="Bitácora desde fecha"
                    title="Desde fecha"
-                   style="min-width: 138px;">
+                   style="min-width: 140px;">
 
             <input type="date"
                    wire:model.live="bitacoraFechaHasta"
                    aria-label="Bitácora hasta fecha"
                    title="Hasta fecha"
-                   style="min-width: 138px;">
+                   style="min-width: 140px;">
 
             @if ($tieneFiltrosActivos)
                 <button type="button"
@@ -114,13 +70,52 @@
                         class="sigem-rep-btn-sec"
                         style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;"
                         title="Restablecer filtros">
-                    ✕ Limpiar filtros
+                    ✕ Quitar filtros
                 </button>
             @endif
         </div>
+
+        {{-- Acordeón móvil para los 4 filtros de columna --}}
+        <div class="sigem-mobile-col-filters">
+            <button type="button"
+                    class="sigem-filters-mobile-toggle"
+                    @click="mobileColsOpen = !mobileColsOpen"
+                    :aria-expanded="mobileColsOpen ? 'true' : 'false'">
+                <span>🎛 Filtros por columna</span>
+                @if ($conteoColBit > 0)
+                    <span class="sigem-filters-active-count">{{ $conteoColBit }}</span>
+                @endif
+                <span class="sigem-filters-chevron" x-text="mobileColsOpen ? '▲' : '▼'">▼</span>
+            </button>
+            <div class="sigem-mobile-col-drawer" :class="{ 'is-open': mobileColsOpen }">
+                <select wire:model.live="bitacoraUsuario" aria-label="Usuario (móvil)" class="{{ filled($this->bitacoraUsuario ?? null) ? 'is-active' : '' }}">
+                    <option value="">Todos los usuarios</option>
+                    @foreach ($usuarios as $uid => $uname)
+                        <option value="{{ $uid }}">{{ $uname }}</option>
+                    @endforeach
+                </select>
+                <select wire:model.live="bitacoraRol" aria-label="Rol (móvil)" class="{{ filled($this->bitacoraRol ?? null) ? 'is-active' : '' }}">
+                    <option value="">Todos los roles</option>
+                    <option value="Administrador">Administrador</option>
+                    <option value="Servicio Social">Servicio Social</option>
+                </select>
+                <select wire:model.live="bitacoraAccion" aria-label="Acción (móvil)" class="{{ filled($this->bitacoraAccion ?? null) ? 'is-active' : '' }}">
+                    <option value="">Todas las acciones</option>
+                    <option value="created">Creación</option>
+                    <option value="updated">Actualización</option>
+                    <option value="deleted">Eliminación</option>
+                </select>
+                <select wire:model.live="bitacoraModelo" aria-label="Módulo (móvil)" class="{{ filled($this->bitacoraModelo ?? null) ? 'is-active' : '' }}">
+                    <option value="">Todos los módulos</option>
+                    @foreach ($modelos as $modeloClass => $modeloLabel)
+                        <option value="{{ $modeloClass }}">{{ $modeloLabel }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
     </div>
 
-    {{-- Tabla de bitácora --}}
+    {{-- Tabla de bitácora con filtros categóricos en encabezados --}}
     <div class="sigem-rep-view sigem-table-container">
         <div class="sigem-rep-vh">
             <div class="sigem-rep-meta" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -134,22 +129,61 @@
             </div>
         </div>
 
-        @if (count($bitacoraRows) > 0)
+        @if (count($bitacoraRows) > 0 || $tieneFiltrosActivos)
             <div class="sigem-rep-table-wrap sigem-scroll-top sigem-table-scroll">
-                <table class="fi-ta-table sigem-table-modern">
+                <table class="fi-ta-table sigem-table-modern sigem-table">
                     <thead>
                         <tr>
-                            <th class="sigem-col-id">#</th>
-                            <th>Fecha</th>
-                            <th>Usuario</th>
-                            <th>Rol</th>
-                            <th>Acción</th>
-                            <th>Equipo</th>
-                            <th>Detalle</th>
+                            <th class="sigem-col-id"><span class="sigem-th-label">#</span></th>
+                            <th><span class="sigem-th-label">Fecha</span></th>
+                            <th class="sigem-th-filterable">
+                                <span class="sigem-th-label">Usuario</span>
+                                <select class="sigem-col-filter {{ filled($this->bitacoraUsuario ?? null) ? 'is-active' : '' }}"
+                                        wire:model.live="bitacoraUsuario"
+                                        aria-label="Filtrar bitácora por usuario">
+                                    <option value="">Todos</option>
+                                    @foreach ($usuarios as $uid => $uname)
+                                        <option value="{{ $uid }}">{{ $uname }}</option>
+                                    @endforeach
+                                </select>
+                            </th>
+                            <th class="sigem-th-filterable">
+                                <span class="sigem-th-label">Rol</span>
+                                <select class="sigem-col-filter {{ filled($this->bitacoraRol ?? null) ? 'is-active' : '' }}"
+                                        wire:model.live="bitacoraRol"
+                                        aria-label="Filtrar bitácora por rol">
+                                    <option value="">Todos</option>
+                                    <option value="Administrador">Administrador</option>
+                                    <option value="Servicio Social">Servicio Social</option>
+                                </select>
+                            </th>
+                            <th class="sigem-th-filterable">
+                                <span class="sigem-th-label">Acción</span>
+                                <select class="sigem-col-filter {{ filled($this->bitacoraAccion ?? null) ? 'is-active' : '' }}"
+                                        wire:model.live="bitacoraAccion"
+                                        aria-label="Filtrar bitácora por acción">
+                                    <option value="">Todas</option>
+                                    <option value="created">Creación</option>
+                                    <option value="updated">Actualización</option>
+                                    <option value="deleted">Eliminación</option>
+                                </select>
+                            </th>
+                            <th class="sigem-th-filterable">
+                                <span class="sigem-th-label">Equipo / Módulo</span>
+                                <select class="sigem-col-filter {{ filled($this->bitacoraModelo ?? null) ? 'is-active' : '' }}"
+                                        wire:model.live="bitacoraModelo"
+                                        aria-label="Filtrar bitácora por módulo afectado">
+                                    <option value="">Todos</option>
+                                    @foreach ($modelos as $modeloClass => $modeloLabel)
+                                        <option value="{{ $modeloClass }}">{{ $modeloLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </th>
+                            <th><span class="sigem-th-label">Detalle</span></th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($bitacoraRows as $bIdx => $brow)
+                        @forelse ($bitacoraRows as $bIdx => $brow)
                             @php
                                 $equipoTxt = $brow['equipo'] ?? '—';
                                 $usuarioPlain = strip_tags((string) ($brow['usuario'] ?? ''));
@@ -171,37 +205,47 @@
                                     <div class="sigem-cell-wrap-2">{{ $brow['detalle'] }}</div>
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="7" style="padding: 24px 16px;">
+                                    <div class="sigem-empty-state" style="padding: 12px 0;">
+                                        <div class="sigem-empty-state-icon">🔍</div>
+                                        <div class="sigem-empty-state-title">No hay movimientos registrados</div>
+                                        <div class="sigem-empty-state-desc">Los movimientos aparecerán cronológicamente. Ajusta los filtros o pulsa "Quitar filtros".</div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
 
-            <div class="sigem-table-footer">
-                <span class="sigem-table-footer-info">
-                    Se muestran de {{ $from }} a {{ $to }} de {{ $totalBitacora }} eventos
-                </span>
-                <div class="sigem-table-footer-pagination">
-                    @if ($lastPage > 1)
-                        <button type="button" wire:click="previousBitacoraPage" @disabled($currentPage <= 1)>Anterior</button>
-                        <span>Página {{ $currentPage }} de {{ $lastPage }}</span>
-                        <button type="button" wire:click="nextBitacoraPage({{ $lastPage }})" @disabled($currentPage >= $lastPage)>Siguiente</button>
-                    @endif
-                    <span>por página</span>
-                    <select wire:model.live="bitacoraPerPage" aria-label="Eventos por página">
-                        <option value="10">10</option>
-                        <option value="20">20</option>
-                        <option value="50">50</option>
-                        <option value="100">100</option>
-                    </select>
+            @if ($totalBitacora > 0)
+                <div class="sigem-table-footer">
+                    <span class="sigem-table-footer-info">
+                        Se muestran de {{ $from }} a {{ $to }} de {{ $totalBitacora }} eventos
+                    </span>
+                    <div class="sigem-table-footer-pagination">
+                        @if ($lastPage > 1)
+                            <button type="button" wire:click="previousBitacoraPage" @disabled($currentPage <= 1)>Anterior</button>
+                            <span>Página {{ $currentPage }} de {{ $lastPage }}</span>
+                            <button type="button" wire:click="nextBitacoraPage({{ $lastPage }})" @disabled($currentPage >= $lastPage)>Siguiente</button>
+                        @endif
+                        <span>por página</span>
+                        <select wire:model.live="bitacoraPerPage" aria-label="Eventos por página">
+                            <option value="10">10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
                 </div>
-            </div>
+            @endif
         @else
             <div class="sigem-empty-state">
-                <div class="sigem-empty-state-icon">{{ $tieneFiltrosActivos ? '🔍' : '📉' }}</div>
+                <div class="sigem-empty-state-icon">📉</div>
                 <div class="sigem-empty-state-title">No hay movimientos registrados</div>
-                <div class="sigem-empty-state-desc">
-                    {{ $tieneFiltrosActivos ? 'Los movimientos aparecerán cronológicamente. Ajusta los filtros o pulsa "Limpiar filtros".' : 'Los movimientos aparecerán cronológicamente' }}
-                </div>
+                <div class="sigem-empty-state-desc">Los movimientos aparecerán cronológicamente</div>
             </div>
         @endif
     </div>

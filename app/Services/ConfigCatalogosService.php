@@ -384,7 +384,7 @@ class ConfigCatalogosService
                 break;
 
             case 'proveedores':
-                $headers = ['ID', 'Proveedor', 'RFC', 'Contacto', 'Dirección', 'Acciones'];
+                $headers = ['ID', 'Proveedor', 'RFC', 'Contacto', 'Dirección', 'Estado', 'Acciones'];
                 $proveedoresQ = Proveedor::orderBy('nombre_empresa');
                 if ($term !== '') {
                     $proveedoresQ->where(function ($q) use ($term) {
@@ -400,12 +400,16 @@ class ConfigCatalogosService
                 }
                 foreach ($paginar($proveedoresQ) as $p) {
                     $contacto = trim(($p->contacto_nombre ? $p->contacto_nombre . ' · ' : '') . ($p->contacto_telefono ?? '') . ' ' . ($p->contacto_email ?? ''));
+                    $estadoBadge = ($p->activo ?? true)
+                        ? '<span class="sigem-badge-estado sigem-badge-estado--activo">🟢 Activo</span>'
+                        : '<span class="sigem-badge-estado sigem-badge-estado--inactivo">🔴 Inactivo</span>';
                     $rows[] = [
                         '<span class="sigem-td-folio">#' . $p->id_proveedor . '</span>',
                         '<strong>' . e($p->nombre_empresa) . '</strong>',
                         e($p->rfc ?? 'N/A'),
                         e($contacto ?: 'Sin datos'),
                         e($p->direccion ?: '—'),
+                        $estadoBadge,
                         self::renderActionButtons('editarProveedor', 'verProveedor', 'eliminarProveedor', $p->getKey()),
                     ];
                 }
