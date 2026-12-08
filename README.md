@@ -11,6 +11,7 @@ Sistema integral para el control de inventario, gestión de préstamos, rentas y
 - **Producción:** [https://sigem-tecnm-veracruz-1.onrender.com](https://sigem-tecnm-veracruz-1.onrender.com)
 - **Ramas del repositorio:** `deploy-render` (producción), `refactor` (desarrollo), `main` (estable)
 - **Respaldos y recuperación:** ver [BACKUPS.md](BACKUPS.md)
+- **Runbook de rollback e incidentes:** ver [RUNBOOK.md](RUNBOOK.md)
 
 ---
 
@@ -90,7 +91,7 @@ Sistema integral para el control de inventario, gestión de préstamos, rentas y
 ## Suite de Pruebas Automatizadas
 
 El proyecto cuenta con una cobertura integral de pruebas de integración, seguridad, arquitectura y regresión visual:
-- **482 tests automatizados (4,750 assertions)** ejecutados por defecto sobre **MySQL** (`sigem_test`, mismo motor compatible con TiDB Cloud en producción, y servicio `mysql:8.0` en GitHub Actions CI) con `BCRYPT_ROUNDS=4` en `phpunit.xml`.
+- **485 tests automatizados (4,791 assertions)** ejecutados por defecto sobre **MySQL** (`sigem_test`, mismo motor compatible con TiDB Cloud en producción, y servicio `mysql:8.0` en GitHub Actions CI) con `BCRYPT_ROUNDS=4` en `phpunit.xml`.
 - **38 capturas de regresión visual BackstopJS** (19 escenarios × escritorio `1366×900` y móvil `390×844`).
 - Cobertura de flujos críticos:
   - Autenticación, políticas granulares y aislamiento de paneles (Admin vs Servicio Social).
@@ -153,7 +154,7 @@ El sistema cuenta con dos paneles aislados con autenticación nativa de Filament
 | Directorio | Descripción |
 |---|---|
 | `app/Models/` | Modelos Eloquent con transacciones atómicas de base de datos (`DB::transaction`). |
-| `app/Enums/` | `RoleEnum`, `EstadoInventario`, `EstadoSolicitud` para evitar valores mágicos. |
+| `app/Enums/` | `RoleEnum`, `EstadoInventario`, `EstadoRegistroInventario`, `EstadoMantenimiento`, `EstadoSolicitud` (valores canónicos y `normalize()`). |
 | `app/Policies/` | Políticas de acceso basadas en permisos granulares de Spatie. |
 | `app/Filament/Resources/` | Resources y Schemas modulares del Panel Admin (acceso total). |
 | `app/Filament/ServicioSocial/` | Resources y páginas del Panel Servicio Social (supervisión y lectura). |
