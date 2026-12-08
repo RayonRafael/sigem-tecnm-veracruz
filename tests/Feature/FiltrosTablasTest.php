@@ -209,7 +209,8 @@ class FiltrosTablasTest extends TestCase
             ->assertSee('EQ-IND-002')
             ->assertDontSee('EQ-SIS-001')
             ->assertSee('Mostrando 1 de 2 resultados')
-            ->assertSee('Limpiar filtros');
+            ->assertSee('Quitar filtros')
+            ->assertSee('sigem-col-filter', false);
 
         // Limpiar filtros restaura ambos registros
         $lw->call('limpiarFiltrosNuevosReportes')
@@ -217,11 +218,20 @@ class FiltrosTablasTest extends TestCase
             ->assertSee('EQ-SIS-001')
             ->assertSee('EQ-IND-002');
 
+        // Tabla agregada simple (inventario_categoria) NO debe tener selects de filtro por columna
+        $lw->call('cambiarReportePrincipal', 'inventario_categoria')
+            ->assertDontSee('sigem-col-filter', false);
+
         // Filtrar por búsqueda de texto en solicitudes de baja/dañados
         $lw->call('cambiarReportePrincipal', 'equipos_baja_danados')
             ->set('filtroSearch', 'EQ-DAN-003')
             ->assertSee('EQ-DAN-003')
             ->assertSee('Mostrando 1 de 1 resultados');
+
+        // Exportación de reporte principal respeta los filtros activos (solo 1 fila exportada)
+        $datosFiltradosExport = $lw->instance()->getDatosReporte('equipos_baja_danados', 'xlsx');
+        $this->assertCount(1, $datosFiltradosExport['rows']);
+        $this->assertSame('EQ-DAN-003', $datosFiltradosExport['rows'][0]['codigo']);
     }
 
     public function test_reportes_nuevos_filtran_antes_de_paginar_y_resetean_pagina(): void
@@ -280,6 +290,7 @@ class FiltrosTablasTest extends TestCase
         $lw = Livewire::test(ReportesPage::class)
             ->call('cambiarPestanaPrincipal', 'inventario')
             ->call('cambiarReporteActivo', 'inventario_general')
+            ->assertSee('sigem-col-filter', false)
             ->call('cambiarPaginaNuevoReporte', 'inventario_general', 2)
             ->set('filtroDepartamentoId', (string) $this->deptoIndustrial->id_departamento)
             ->set('filtroTipo', (string) $this->tipoImpresora->id_tipodematerial)
@@ -288,9 +299,19 @@ class FiltrosTablasTest extends TestCase
 
         $this->assertSame(1, $lw->instance()->getPaginaNuevoReporte('inventario_general'));
 
+        // Datos exportables de Nuevo Reporte respetan filtros combinados (1 fila)
+        $datosNuevoExport = $lw->instance()->getDatosNuevoReporte('inventario_general');
+        $this->assertCount(1, $datosNuevoExport['rows']);
+        $this->assertSame('UNICO-IND-99', $datosNuevoExport['rows'][0][0]);
+
         // Limpiar filtros restaura los equipos de página 1
         $lw->call('limpiarFiltrosNuevosReportes')
             ->assertSee('BULK-SIS-01');
+
+        // Tabla agregada simple (mantenimiento_por_mes) NO renderiza filtros en encabezados
+        $lw->call('cambiarPestanaPrincipal', 'mantenimiento')
+            ->call('cambiarReporteActivo', 'mantenimiento_por_mes')
+            ->assertDontSee('sigem-col-filter', false);
 
         // 2. Rentas: filtrar por estado Vencida
         $lw->call('cambiarPestanaPrincipal', 'rentas')
@@ -414,7 +435,8 @@ class FiltrosTablasTest extends TestCase
         $this->assertSame(12, $resFilt['total_base']);
         $this->assertSame(1, $resFilt['page']);
         $lw->assertSee('Mostrando 1 de 12 resultados')
-            ->assertSee('Limpiar filtros');
+            ->assertSee('Quitar filtros')
+            ->assertSee('sigem-col-filter', false);
 
         // Limpiar restaura todos los eventos
         $lw->call('limpiarFiltrosBitacora');
@@ -436,13 +458,14 @@ class FiltrosTablasTest extends TestCase
         $this->actingAs($this->admin);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
 
-        // 1. Materiales: filtro Stock bajo -> solo matHpImp
+        // 1. Materiales: filtro Stock bajo -> solo matHpImp (con selects en encabezados)
         $lw = Livewire::test(ConfiguracionPage::class)
             ->call('setCatalogo', 'materiales')
+            ->assertSee('sigem-col-filter', false)
             ->set('filtroStockMaterial', 'bajo')
             ->assertSee('LaserJet Filtro 400')
             ->assertDontSee('OptiPlex Filtro 7090')
-            ->assertSee('Limpiar filtros');
+            ->assertSee('Quitar filtros');
 
         // Con stock -> solo matDellPc
         $lw->set('filtroStockMaterial', 'con_stock')
@@ -454,23 +477,32 @@ class FiltrosTablasTest extends TestCase
             ->assertSee('OptiPlex Filtro 7090')
             ->assertSee('LaserJet Filtro 400');
 
-        // 2. Proveedores: filtro estado Activo / Inactivo
+        // 2. Proveedores: filtro estado Activo / Inactivo en encabezado Estado
         $lw->call('setCatalogo', 'proveedores')
+            ->assertSee('sigem-col-filter', false)
             ->set('filtroEstadoProveedor', '0')
             ->assertSee('Proveedor Inactivo SA')
             ->assertDontSee('Proveedor Activo SA');
 
-        // 3. Tipos: filtro por familia
+        // 3. Tipos: filtro por familia en encabezado
         $lw->call('setCatalogo', 'tipos')
+            ->assertSee('sigem-col-filter', false)
             ->set('filtroFamiliaTipo', 'Periféricos')
             ->assertSee('Impresora Filtro')
             ->assertDontSee('Computadora Filtro');
 
-        // 4. Receptores: filtro por tipo de receptor
+        // 4. Receptores: filtro por tipo de receptor en encabezado
         $lw->call('setCatalogo', 'receptores')
+            ->assertSee('sigem-col-filter', false)
             ->set('filtroTipoReceptor', 'Administrativo')
             ->assertSee('Laura Salinas')
             ->assertDontSee('Carlos Mendoza');
+
+        // 5. Tablas simples (Departamentos, Marcas, Unidades) NO deben tener filtros por columna
+        foreach (['departamentos', 'marcas', 'unidades'] as $catSimple) {
+            $lw->call('setCatalogo', $catSimple)
+                ->assertDontSee('sigem-col-filter', false);
+        }
     }
 
     public function test_catalogos_ss_filtra_y_busca_en_modo_solo_lectura_sin_acciones_escritura(): void
@@ -489,12 +521,19 @@ class FiltrosTablasTest extends TestCase
             ->assertDontSee('editarDepartamento')
             ->assertDontSee('eliminarDepartamento');
 
-        // Filtrar áreas por departamento
+        // Tablas simples en SS (departamentos, marcas, unidades) SIN filtros por columna
+        foreach (['departamentos', 'marcas', 'unidades'] as $catSimpleSS) {
+            $lw->call('setCatalogo', $catSimpleSS)
+                ->assertDontSee('sigem-col-filter', false);
+        }
+
+        // Filtrar áreas por departamento (con select en encabezado)
         $lw->call('setCatalogo', 'areas')
+            ->assertSee('sigem-col-filter', false)
             ->set('filtroDepartamento', (string) $this->deptoIndustrial->id_departamento)
             ->assertSee('Área Lab Industrial')
             ->assertDontSee('Área Redes Filtros')
-            ->assertSee('Limpiar filtros');
+            ->assertSee('Quitar filtros');
 
         // Limpiar filtros restaura todas las áreas
         $lw->call('limpiarFiltros')
