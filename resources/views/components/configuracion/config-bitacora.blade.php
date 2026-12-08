@@ -179,7 +179,7 @@
                                     @endforeach
                                 </select>
                             </th>
-                            <th>Detalle</th>
+                            <th style="text-align: left !important;">Detalle</th>
                         </tr>
                     </thead>
                     <tbody>

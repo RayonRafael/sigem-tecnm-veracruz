@@ -359,9 +359,10 @@ select.sigem-filter-input::-ms-expand,
     font-weight: 700 !important;
     text-transform: uppercase !important;
     letter-spacing: 0.055em !important;
-    padding: 10px 14px !important;
+    padding: 6px 10px 4px !important;
     border-bottom: 2px solid #cbd5e1;
     text-align: left;
+    vertical-align: top !important;
     white-space: nowrap;
 }
 .sigem-rep-principal-table thead th.sigem-col-num,
