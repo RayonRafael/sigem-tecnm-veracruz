@@ -158,7 +158,7 @@ class SafeDeleteService
 
                 return self::textoConfirmacion($record);
             })
-            ->using(function (?Model $record, PageDeleteAction|TableDeleteAction $act): bool {
+            ->using(function (?Model $record, PageDeleteAction|TableDeleteAction $action): bool {
                 if (! $record) {
                     return false;
                 }
@@ -172,7 +172,7 @@ class SafeDeleteService
                         ->persistent()
                         ->send();
 
-                    $act->halt();
+                    $action->halt();
 
                     return false;
                 }
@@ -187,7 +187,7 @@ class SafeDeleteService
                         ->persistent()
                         ->send();
 
-                    $act->halt();
+                    $action->halt();
 
                     return false;
                 } catch (QueryException) {
@@ -198,7 +198,7 @@ class SafeDeleteService
                         ->persistent()
                         ->send();
 
-                    $act->halt();
+                    $action->halt();
 
                     return false;
                 }
