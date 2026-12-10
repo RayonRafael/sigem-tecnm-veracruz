@@ -122,12 +122,10 @@
    FIX 1: Sin scroll horizontal en el topbar con el slide-over abierto
    ========================================================================== */
 
-body.slide-over-open .fi-topbar,
 body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-topbar {
   overflow-x: hidden !important;
 }
 
-body.slide-over-open .fi-topbar nav,
 body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-topbar nav {
   overflow-x: hidden !important;
   max-width: 100% !important;

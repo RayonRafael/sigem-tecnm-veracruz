@@ -20,7 +20,7 @@ class SubformSlideOverHelper
             ->content(new HtmlString(
                 '<div class="sigem-subform-header flex items-center justify-between pb-3 mb-2 border-b border-gray-100 dark:border-gray-800">' .
                     '<button type="button" ' .
-                        'x-on:click="$dispatch(\'close-modal\', { id: $el.closest(\'.fi-modal\')?.id }) || $el.closest(\'.fi-modal\')?.querySelector(\'.fi-modal-close-btn\')?.click()" ' .
+                        'x-on:click="const m = $el.closest(\'.fi-modal\'); const mid = m?.dataset?.fiModalId || m?.id; if (mid) { $dispatch(\'close-modal\', { id: mid }); } else { m?.querySelector(\'.fi-modal-close-btn\')?.click(); }" ' .
                         'class="sigem-subform-back-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg text-primary-600 bg-primary-50 hover:bg-primary-100 dark:text-primary-400 dark:bg-primary-950/50 dark:hover:bg-primary-900/50 transition cursor-pointer border border-primary-200/50">' .
                         '<span aria-hidden="true">&larr;</span>' .
                         '<span>Volver al formulario</span>' .

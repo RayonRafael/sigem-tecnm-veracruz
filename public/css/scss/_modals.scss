@@ -664,19 +664,16 @@ body {
 
 @media (min-width: 1025px) {
 
-  /* Cuando el slide-over está abierto: el contenido usa calc para restar el ancho del panel */
-  body.slide-over-open .fi-main,
-  body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-main,
-  body:has(.fi-modal.fi-modal-open .fi-modal-slide-over-window) .fi-main {
+  /* Cuando el slide-over está abierto: el contenido usa calc para restar el ancho del panel.
+     Atado estrictamente a :has(.fi-modal-open ...) para evitar espacio residual al cerrar con botones. */
+  body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-main {
     width: calc(100% - min(620px, 92vw)) !important;
     max-width: calc(100% - min(620px, 92vw)) !important;
     margin-right: 0 !important;
     overflow-x: hidden !important;
   }
 
-  body.slide-over-open .fi-topbar,
-  body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-topbar,
-  body:has(.fi-modal.fi-modal-open .fi-modal-slide-over-window) .fi-topbar {
+  body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-topbar {
     width: calc(100% - min(620px, 92vw)) !important;
     max-width: calc(100% - min(620px, 92vw)) !important;
     margin-right: 0 !important;
@@ -684,10 +681,7 @@ body {
   }
 
   /* Ocultar el overlay oscuro para que el contenido comprimido sea visible */
-  .fi-modal:has(.fi-modal-slide-over-window) .fi-modal-close-overlay,
-  .fi-modal-slide-over-window~.fi-modal-close-overlay,
-  body.slide-over-open .fi-modal-close-overlay,
-  body:has(.fi-modal-slide-over-window) .fi-modal-close-overlay {
+  .fi-modal.fi-modal-open:has(.fi-modal-slide-over-window) .fi-modal-close-overlay {
     background: transparent !important;
     background-color: transparent !important;
     backdrop-filter: none !important;
@@ -699,7 +693,7 @@ body {
      x-trap.noscroll de Filament pone overflow:hidden inline en <html> y los
      contenedores fixed inset-0 del modal capturan la rueda del mouse. */
   html:has(.fi-modal-open .fi-modal-slide-over-window),
-  body.slide-over-open {
+  body:has(.fi-modal-open .fi-modal-slide-over-window) {
     overflow-x: hidden !important;
     overflow-y: auto !important;
   }

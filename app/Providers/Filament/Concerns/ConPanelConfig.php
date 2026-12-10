@@ -230,16 +230,41 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') clos
     function updateSlideOverState() {
         if (isSlideUpdating) return; isSlideUpdating = true;
         try {
-            var open = document.querySelector('.fi-modal-open .fi-modal-slide-over-window, .fi-modal.fi-modal-open .fi-modal-slide-over-window');
-            document.body.classList.toggle('slide-over-open', !!open);
+            var openSlideOver = document.querySelector('.fi-modal-open .fi-modal-slide-over-window, .fi-modal.fi-modal-open .fi-modal-slide-over-window');
+            var hasSlideOver = !!openSlideOver;
+            document.body.classList.toggle('slide-over-open', hasSlideOver);
+            if (!hasSlideOver && !document.querySelector('.fi-modal.fi-modal-open, .fi-modal-open')) {
+                document.documentElement.style.removeProperty('overflow');
+                document.documentElement.style.removeProperty('padding-right');
+                document.body.style.removeProperty('overflow');
+                document.body.style.removeProperty('padding-right');
+            }
         } finally { Promise.resolve().then(function () { isSlideUpdating = false; }); }
     }
-    // PER-11: Eventos específicos de Filament/Livewire en lugar de MutationObserver global sobre document.body
-    ['modal-opened', 'modal-closed', 'close-modal', 'open-modal', 'x-modal-opened', 'x-modal-closed'].forEach(function (ev) {
-        window.addEventListener(ev, function () { setTimeout(updateSlideOverState, 30); });
+    function scheduleSlideOverSync() {
+        requestAnimationFrame(updateSlideOverState);
+        setTimeout(updateSlideOverState, 60);
+        setTimeout(updateSlideOverState, 350);
+    }
+    // PER-11 + Fix cierre slide-overs: modal-opened y modal-closed en Filament v3 tienen bubbles:false,
+    // por eso deben capturarse en fase de captura (true) sobre document para cubrir tanto la X como Cerrar/Cancelar.
+    ['modal-opened', 'modal-closed'].forEach(function (ev) {
+        document.addEventListener(ev, scheduleSlideOverSync, true);
     });
-    document.addEventListener('livewire:navigated', function () { setTimeout(updateSlideOverState, 30); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setTimeout(updateSlideOverState, 50); });
+    ['close-modal', 'close-modal-quietly', 'open-modal', 'x-modal-opened', 'x-modal-closed'].forEach(function (ev) {
+        window.addEventListener(ev, scheduleSlideOverSync);
+    });
+    document.addEventListener('livewire:navigated', scheduleSlideOverSync);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') scheduleSlideOverSync(); });
+    document.addEventListener('livewire:init', function () {
+        if (window.Livewire && typeof window.Livewire.hook === 'function') {
+            window.Livewire.hook('commit', function (ctx) {
+                if (ctx && typeof ctx.succeed === 'function') {
+                    ctx.succeed(function () { scheduleSlideOverSync(); });
+                }
+            });
+        }
+    });
 })();
 </script>
 BLADE);
