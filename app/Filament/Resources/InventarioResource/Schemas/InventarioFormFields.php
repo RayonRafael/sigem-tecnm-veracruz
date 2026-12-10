@@ -10,8 +10,10 @@ use App\Support\SigemUniqueValidator;
 use App\Support\SubformSlideOverHelper;
 use Filament\Forms;
 use Filament\Forms\Components\Actions\Action;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 trait InventarioFormFields
 {
@@ -323,12 +325,14 @@ trait InventarioFormFields
                     $existente = SigemUniqueValidator::buscarPorValorNormalizado(MarcaMaterial::class, 'nombre', $clean);
                     if ($existente instanceof MarcaMaterial) {
                         if ($existente->trashed()) {
-                            if (! $puedeCrear) {
-                                $set($fieldName, null);
+                            $set($fieldName, null);
+                            Notification::make()
+                                ->title('Marca en Papelera')
+                                ->body("La marca \"{$existente->nombre}\" está en la Papelera. Restáurala desde Configuración → Papelera o elige otra.")
+                                ->warning()
+                                ->send();
 
-                                return;
-                            }
-                            $existente->restore();
+                            return;
                         }
                         $clean = $existente->nombre;
                     } elseif ($puedeCrear) {
@@ -355,14 +359,26 @@ trait InventarioFormFields
                 CatalogoBaseFormSchema::alertaSimilitudCatalogo('nombre', MarcaMaterial::class, 'una marca', 'nombre', false),
                 SubformSlideOverHelper::catalogTip('La marca estará disponible inmediatamente en el catálogo.'),
             ])
-            ->createOptionUsing(function (array $data) {
-                abort_unless(auth()->user()?->can('create', MarcaMaterial::class), 403);
+            ->createOptionUsing(function (array $data): string {
+                abort_unless(
+                    auth()->user()?->can('create', MarcaMaterial::class),
+                    403,
+                    'No tienes permisos para crear marcas.'
+                );
 
-                $clean = trim($data['nombre']);
+                $clean = trim((string) ($data['nombre'] ?? ''));
+                if ($clean === '') {
+                    throw ValidationException::withMessages([
+                        'nombre' => ['El nombre de la marca es obligatorio.'],
+                    ]);
+                }
+
                 $existente = SigemUniqueValidator::buscarPorValorNormalizado(MarcaMaterial::class, 'nombre', $clean);
                 if ($existente instanceof MarcaMaterial) {
                     if ($existente->trashed()) {
-                        $existente->restore();
+                        throw ValidationException::withMessages([
+                            'nombre' => ["La marca \"{$existente->nombre}\" está en la Papelera. Restáurala desde Configuración → Papelera o crea una nueva."],
+                        ]);
                     }
 
                     return $existente->nombre;

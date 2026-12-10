@@ -220,14 +220,8 @@ trait ConAccionesCatalogoConfig
                 return $data;
             })
             ->before(function (array $data, Actions\EditAction $action, ?Model $record = null) use ($resource): void {
-                if ($resource === UserResource::class && $record instanceof User && $record->email === 'admin@tecnm.edu.mx') {
-                    $desactivando = array_key_exists('activo', $data) && ! (bool) $data['activo'];
-                    $cambiandoRol = isset($data['roles'])
-                        && UserResource::mapRoleToTipoUsuario($data['roles']) !== \App\Enums\RoleEnum::ADMIN->value;
-
-                    if ($desactivando || $cambiandoRol) {
-                        abort(403, 'No se puede desactivar ni cambiar el rol del administrador principal.');
-                    }
+                if ($resource === UserResource::class && $record instanceof User) {
+                    UserResource::validarEdicionUsuario($record, $data);
                 }
 
                 if ($resource !== ProveedorResource::class) {
@@ -304,7 +298,7 @@ trait ConAccionesCatalogoConfig
                 ->label('Eliminar')
                 ->color('danger')
                 ->icon('heroicon-m-trash')
-                ->hidden(fn (?Model $record): bool => $record instanceof User && $record->email === 'admin@tecnm.edu.mx')
+                ->hidden(fn (?Model $record): bool => $record instanceof User && $record->esSuperAdmin())
                 ->action(fn ($record, $livewire) => $livewire->mountAction(
                     'eliminar' . $entidad, ['record' => $record->getKey()]
                 )),

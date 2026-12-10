@@ -55,7 +55,7 @@ class Inventario extends Model
                 'id_usuario', 'estado_registro', 'aprobado', 'aprobado_por', 'fecha_aprobacion', 'fecha_baja',
                 'fecha_asignacion', 'fecha_cambio_area', 'ram', 'disco', 'procesador', 'mac_address', 'ip_address',
                 'codigo', 'estacion', 'tipo_impresora', 'sistema_operativo', 'modelo', 'especificacion_texto',
-                'departamento_id', 'area_id', 'salon_id', 'aula',
+                'departamento_id', 'area_id', 'salon_id', 'aula', 'id_receptor',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()

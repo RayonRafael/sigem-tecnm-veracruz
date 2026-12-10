@@ -220,9 +220,10 @@ class FixNuevosReportesUxTest extends TestCase
             $emptyMeta = SigemLegacyReportBuilder::getEmptyStatePrincipales($repId);
             $this->assertSame($tituloVacio, $emptyMeta['titulo']);
 
-            // Para movimientos_recientes aseguramos BD sin actividades
+            // Para movimientos_recientes aseguramos BD sin actividades y limpiamos caché de reportes
             if ($repId === 'movimientos_recientes') {
                 DB::table('activity_log')->delete();
+                SigemReportExporter::clearCache();
             }
 
             $htmlTab = $component

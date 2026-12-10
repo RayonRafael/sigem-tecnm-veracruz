@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProveedorResource\Schemas;
 
+use App\Enums\EstadoInventario;
 use App\Filament\Schemas\CatalogoBaseFormSchema;
 use App\Filament\Schemas\CatalogoBaseTableSchema;
 use App\Models\Proveedor;
@@ -65,7 +66,37 @@ class ProveedorSchema
                     ->boolean(trueLabel: 'Sí', falseLabel: 'No')
                     ->inline()
                     ->default(true)
-                    ->required(),
+                    ->required()
+                    ->helperText(function (?Proveedor $record): ?string {
+                        if ($record === null) {
+                            return null;
+                        }
+
+                        $rentasActivas = $record->inventarios()
+                            ->where('tipo_propiedad', 'Rentado')
+                            ->where('estado', '!=', EstadoInventario::DevueltoAProveedor->value)
+                            ->count();
+
+                        return $rentasActivas > 0
+                            ? "Este proveedor tiene {$rentasActivas} equipo(s) en renta activa."
+                            : null;
+                    })
+                    ->rule(function (?Proveedor $record): \Closure {
+                        return function (string $attribute, $value, \Closure $fail) use ($record): void {
+                            if ($record === null || (bool) $value) {
+                                return;
+                            }
+
+                            $rentasActivas = $record->inventarios()
+                                ->where('tipo_propiedad', 'Rentado')
+                                ->where('estado', '!=', EstadoInventario::DevueltoAProveedor->value)
+                                ->count();
+
+                            if ($rentasActivas > 0) {
+                                $fail("No se puede desactivar: tiene {$rentasActivas} equipo(s) en renta activa. Devuélvelos primero.");
+                            }
+                        };
+                    }),
             ], 2),
             CatalogoBaseFormSchema::section('Información de contacto', 'heroicon-m-phone', [
                 Forms\Components\TextInput::make('contacto_nombre')

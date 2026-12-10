@@ -19,6 +19,7 @@ use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class SolicitudFormSchema
 {
@@ -68,11 +69,19 @@ class SolicitudFormSchema
                                         Forms\Components\TextInput::make('nombre')
                                             ->label('Nombre(s)')
                                             ->required()
-                                            ->maxLength(100),
+                                            ->maxLength(100)
+                                            ->live(onBlur: true)
+                                            ->rule(SigemUniqueValidator::reglaReceptorUnico()),
                                         Forms\Components\TextInput::make('apellido_paterno')
                                             ->label('Apellido paterno')
                                             ->required()
-                                            ->maxLength(100),
+                                            ->maxLength(100)
+                                            ->live(onBlur: true),
+                                        Forms\Components\TextInput::make('apellido_materno')
+                                            ->label('Apellido materno')
+                                            ->maxLength(100)
+                                            ->nullable()
+                                            ->live(onBlur: true),
                                         Forms\Components\Select::make('id_area')
                                             ->label('Área')
                                             ->options(fn (): array => Area::query()->whereNull('deleted_at')->orderBy('nombre')->pluck('nombre', 'id_area')->toArray())
@@ -83,9 +92,23 @@ class SolicitudFormSchema
                                     ->createOptionUsing(function (array $data): int {
                                         abort_unless(auth()->user()?->can('create', Receptor::class), 403);
 
+                                        $nombre = trim((string) ($data['nombre'] ?? ''));
+                                        $apPaterno = trim((string) ($data['apellido_paterno'] ?? ''));
+                                        $apMaterno = filled($data['apellido_materno'] ?? null)
+                                            ? trim((string) $data['apellido_materno'])
+                                            : null;
+
+                                        $analisis = SigemUniqueValidator::analizarReceptor($nombre, $apPaterno, $apMaterno);
+                                        if (($analisis['accion'] ?? '') === SigemUniqueValidator::ACCION_BLOQUEAR) {
+                                            throw ValidationException::withMessages([
+                                                'nombre' => [$analisis['mensaje'] ?? 'Ya existe un receptor con ese nombre.'],
+                                            ]);
+                                        }
+
                                         $rec = Receptor::create([
-                                            'nombre' => trim((string) $data['nombre']),
-                                            'apellido_paterno' => trim((string) $data['apellido_paterno']),
+                                            'nombre' => $nombre,
+                                            'apellido_paterno' => $apPaterno,
+                                            'apellido_materno' => $apMaterno,
                                             'id_area' => (int) $data['id_area'],
                                         ]);
 

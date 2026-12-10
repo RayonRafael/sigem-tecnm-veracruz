@@ -205,15 +205,19 @@ class Fase2SeguridadUxRendimientoTest extends TestCase
             $this->assertStringContainsString($pattern, $dockerignore);
         }
 
-        // SEG-11: ConAccionesCatalogoConfig usa ->authorize() en crear/editar/ver y protege admin principal
+        // SEG-11 + E-04: ConAccionesCatalogoConfig y EditUser delegan protección centralizada en UserResource::validarEdicionUsuario
         $catConfig = file_get_contents(app_path('Filament/Concerns/ConAccionesCatalogoConfig.php'));
         $this->assertNotFalse($catConfig);
         $this->assertGreaterThanOrEqual(4, substr_count($catConfig, '->authorize('));
-        $this->assertStringContainsString('No se puede desactivar ni cambiar el rol del administrador principal.', $catConfig);
+        $this->assertStringContainsString('UserResource::validarEdicionUsuario(', $catConfig);
 
         $editUser = file_get_contents(app_path('Filament/Resources/UserResource/Pages/EditUser.php'));
         $this->assertNotFalse($editUser);
-        $this->assertStringContainsString('No se puede desactivar ni cambiar el rol del administrador principal.', $editUser);
+        $this->assertStringContainsString('UserResource::validarEdicionUsuario(', $editUser);
+
+        $userResource = file_get_contents(app_path('Filament/Resources/UserResource.php'));
+        $this->assertNotFalse($userResource);
+        $this->assertStringContainsString('esSuperAdmin()', $userResource);
     }
 
     public function test_bloque_4_ux_03_fix_wire_y_accesibilidad_teclado(): void

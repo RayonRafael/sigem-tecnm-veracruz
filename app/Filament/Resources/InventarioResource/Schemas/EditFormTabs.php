@@ -14,6 +14,7 @@ use App\Support\SigemUniqueValidator;
 use App\Support\SubformSlideOverHelper;
 use Filament\Forms;
 use Filament\Forms\Components\Actions\Action;
+use Illuminate\Validation\ValidationException;
 
 class EditFormTabs
 {
@@ -74,16 +75,31 @@ class EditFormTabs
                                     CatalogoBaseFormSchema::alertaSimilitudCatalogo('nombre', MarcaMaterial::class, 'una marca', 'nombre', false),
                                     SubformSlideOverHelper::catalogTip('La marca estará disponible inmediatamente en el catálogo.'),
                                 ])
-                                ->createOptionUsing(function (array $data) {
-                                    $clean = trim($data['nombre']);
+                                ->createOptionUsing(function (array $data): string {
+                                    abort_unless(
+                                        auth()->user()?->can('create', MarcaMaterial::class),
+                                        403,
+                                        'No tienes permisos para crear marcas.'
+                                    );
+
+                                    $clean = trim((string) ($data['nombre'] ?? ''));
+                                    if ($clean === '') {
+                                        throw ValidationException::withMessages([
+                                            'nombre' => ['El nombre de la marca es obligatorio.'],
+                                        ]);
+                                    }
+
                                     $existente = SigemUniqueValidator::buscarPorValorNormalizado(MarcaMaterial::class, 'nombre', $clean);
                                     if ($existente instanceof MarcaMaterial) {
                                         if ($existente->trashed()) {
-                                            $existente->restore();
+                                            throw ValidationException::withMessages([
+                                                'nombre' => ["La marca \"{$existente->nombre}\" existe en la Papelera. Restáurala desde Configuración → Papelera."],
+                                            ]);
                                         }
 
                                         return $existente->nombre;
                                     }
+
                                     $marca = MarcaMaterial::create(['nombre' => $clean]);
 
                                     return $marca->nombre;
@@ -94,7 +110,7 @@ class EditFormTabs
                                         '✏️ Agregar marca como nueva opción',
                                         '+ Agregar',
                                         'Marca creada correctamente'
-                                    );
+                                    )->visible(fn (): bool => (bool) auth()->user()?->can('create', MarcaMaterial::class));
                                 })
                                 ->afterStateHydrated(fn (Forms\Components\Component $component, ?Inventario $record) => $component->state($record?->especificaciones['marca'] ?? $record?->especificaciones['cpu_marca'] ?? $record?->material?->marca?->nombre ?? '')),
 
@@ -119,16 +135,23 @@ class EditFormTabs
 
                             Forms\Components\Select::make('estado')
                                 ->label('Estado')
-                                ->options(function (): array {
+                                ->options(function (?Inventario $record = null): array {
                                     $opciones = EstadoInventario::options();
 
-                                    $user = auth()->user();
-                                    $esAdmin = $user && $user->activo && (
-                                        $user->hasRole('Administrador')
-                                        || $user->hasRole('Admin')
-                                        || $user->tipo_usuario === 'Administrador'
-                                    );
+                                    // E-02: Baja / Mantenimiento solo mediante sus flujos dedicados (salvo si el equipo ya está en ese estado)
+                                    $estadosFlujo = [
+                                        EstadoInventario::DadoDeBaja->value,
+                                        EstadoInventario::SolicitudDeBaja->value,
+                                        EstadoInventario::EnMantenimiento->value,
+                                    ];
+                                    foreach ($estadosFlujo as $ef) {
+                                        if ($record?->estado !== $ef) {
+                                            unset($opciones[$ef]);
+                                        }
+                                    }
 
+                                    $user = auth()->user();
+                                    $esAdmin = $user && $user->esAdmin();
                                     if ($esAdmin) {
                                         return $opciones;
                                     }
@@ -140,6 +163,8 @@ class EditFormTabs
 
                                     return $opciones;
                                 })
+                                ->disabled(fn (): bool => (bool) (auth()->user()?->esServicioSocial() && ! auth()->user()?->esAdmin()))
+                                ->dehydrated(fn (): bool => ! (auth()->user()?->esServicioSocial() && ! auth()->user()?->esAdmin()))
                                 ->required(),
 
                             Forms\Components\Select::make('tipo_propiedad')
@@ -149,7 +174,15 @@ class EditFormTabs
                                     'Rentado' => 'Rentado',
                                 ])
                                 ->default('Propio')
-                                ->live(),
+                                ->live()
+                                ->afterStateUpdated(function (?string $state, Forms\Set $set): void {
+                                    if ($state === 'Propio') {
+                                        $set('id_proveedor', null);
+                                        $set('fecha_inicio_renta', null);
+                                        $set('renta_fecha_fin', null);
+                                        $set('observaciones_renta', null);
+                                    }
+                                }),
 
                             Forms\Components\TextInput::make('tipo_impresora')
                                 ->label('Tipo de impresora')
@@ -190,7 +223,8 @@ class EditFormTabs
                                 ->searchable()
                                 ->preload()
                                 ->live()
-                                ->required()
+                                ->required(fn (Forms\Get $get): bool => filled($get('area_id')))
+                                ->helperText('Obligatorio si el equipo tiene área asignada')
                                 ->prefixIcon('heroicon-m-building-office')
                                 ->afterStateHydrated(function (Forms\Components\Select $component, ?Inventario $record): void {
                                     if ($record && blank($component->getState())) {
@@ -215,7 +249,8 @@ class EditFormTabs
                                 ->searchable()
                                 ->preload()
                                 ->live()
-                                ->required()
+                                ->required(fn (Forms\Get $get): bool => filled($get('departamento_id')))
+                                ->helperText('Deja vacío si el equipo está en almacén sin asignar')
                                 ->afterStateUpdated(fn (Forms\Set $set) => $set('aula', null))
                                 ->prefixIcon('heroicon-m-rectangle-group'),
 
@@ -281,14 +316,30 @@ class EditFormTabs
                             Forms\Components\TextInput::make('ip_address')
                                 ->label('Dirección IP')
                                 ->placeholder('Ej. 192.168.1.100')
+                                ->ip()
+                                ->nullable()
                                 ->maxLength(50)
+                                ->unique(
+                                    table: 'inventario',
+                                    column: 'ip_address',
+                                    ignoreRecord: true,
+                                    modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'),
+                                )
                                 ->prefixIcon('heroicon-m-globe-alt')
                                 ->afterStateHydrated(fn (Forms\Components\Component $component, ?Inventario $record) => $component->state($record?->ip_address ?? ($record?->especificaciones['ip_address'] ?? ''))),
 
                             Forms\Components\TextInput::make('mac_address')
                                 ->label('Dirección MAC')
                                 ->placeholder('Ej. AA:BB:CC:DD:EE:FF')
+                                ->regex('/^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/')
+                                ->nullable()
                                 ->maxLength(50)
+                                ->unique(
+                                    table: 'inventario',
+                                    column: 'mac_address',
+                                    ignoreRecord: true,
+                                    modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'),
+                                )
                                 ->prefixIcon('heroicon-m-signal')
                                 ->afterStateHydrated(fn (Forms\Components\Component $component, ?Inventario $record) => $component->state($record?->mac_address ?? ($record?->especificaciones['mac_address'] ?? ''))),
                         ]),
@@ -313,10 +364,20 @@ class EditFormTabs
                             Forms\Components\Select::make('id_proveedor')
                                 ->label('Proveedor')
                                 ->placeholder('Selecciona proveedor...')
-                                ->options(fn (): array => Proveedor::orderBy('nombre_empresa')->pluck('nombre_empresa', 'id_proveedor')->toArray())
+                                ->options(fn (?Inventario $record = null): array => Proveedor::query()
+                                    ->where(function ($q) use ($record): void {
+                                        $q->where('activo', true);
+                                        if ($record?->id_proveedor) {
+                                            $q->orWhere('id_proveedor', $record->id_proveedor);
+                                        }
+                                    })
+                                    ->orderBy('nombre_empresa')
+                                    ->pluck('nombre_empresa', 'id_proveedor')
+                                    ->toArray())
                                 ->searchable()
                                 ->preload()
-                                ->nullable()
+                                ->required(fn (Forms\Get $get): bool => $get('tipo_propiedad') === 'Rentado')
+                                ->helperText('Obligatorio si el equipo es rentado')
                                 ->prefixIcon('heroicon-m-truck'),
 
                             Forms\Components\DatePicker::make('fecha_factura')

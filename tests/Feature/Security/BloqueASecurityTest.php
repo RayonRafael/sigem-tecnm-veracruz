@@ -388,12 +388,16 @@ class BloqueASecurityTest extends TestCase
         $this->assertArrayNotHasKey('Baja', $optionsSs);
         $this->assertArrayNotHasKey('Devuelto a Proveedor', $optionsSs);
 
-        // Admin sí ve las opciones completas
+        // E-02: Admin tampoco puede bypass de Baja/Mantenimiento desde edición libre (solo flujos dedicados)
         $this->actingAs($this->adminUser);
         $containerAdmin = ComponentContainer::make(new AdminDashboard())->components(EditFormTabs::make());
         $estadoAdmin = collect($containerAdmin->getFlatComponents(withHidden: true))
             ->first(fn ($c) => $c instanceof Select && $c->getName() === 'estado');
-        $this->assertArrayHasKey('Dado de baja', $estadoAdmin->getOptions());
+        $optionsAdmin = $estadoAdmin->getOptions();
+        $this->assertArrayNotHasKey('Dado de baja', $optionsAdmin);
+        $this->assertArrayNotHasKey('Solicitud de baja', $optionsAdmin);
+        $this->assertArrayNotHasKey('En Mantenimiento', $optionsAdmin);
+        $this->assertArrayHasKey('Devuelto a Proveedor', $optionsAdmin);
     }
 
     public function test_a5_modificar_todos_requiere_admin_y_omite_equipos_dados_de_baja(): void

@@ -13,6 +13,7 @@ use App\Support\SubformSlideOverHelper;
 use Filament\Forms;
 use Filament\Forms\Components\Actions\Action;
 use Filament\Forms\Form;
+use Illuminate\Validation\ValidationException;
 
 class CatalogoBaseFormSchema
 {
@@ -149,6 +150,7 @@ class CatalogoBaseFormSchema
             'unidad' => [UnidadMedida::class, 'una unidad de medida'],
         ];
 
+        $relModel = null;
         $alertaRelacion = null;
         if (isset($relacionUniqueMap[$relationship])) {
             [$relModel, $relLabel] = $relacionUniqueMap[$relationship];
@@ -176,12 +178,50 @@ class CatalogoBaseFormSchema
             ->preload()
             ->prefixIcon($icon)
             ->createOptionForm($createOptionSchema)
-            ->createOptionAction(fn (Action $action) => SubformSlideOverHelper::configureAction(
-                $action,
-                $modalHeading,
-                '+ Agregar',
-                $successMessage,
-            ));
+            ->createOptionAction(function (Action $action) use ($modalHeading, $successMessage, $relModel) {
+                $configured = SubformSlideOverHelper::configureAction(
+                    $action,
+                    $modalHeading,
+                    '+ Agregar',
+                    $successMessage,
+                );
+
+                if ($relModel !== null) {
+                    $configured->visible(fn (): bool => (bool) auth()->user()?->can('create', $relModel));
+                }
+
+                return $configured;
+            });
+
+        if ($relModel !== null) {
+            $select->createOptionUsing(function (array $data) use ($relModel) {
+                abort_unless(
+                    auth()->user()?->can('create', $relModel),
+                    403,
+                    'No tienes permisos para crear este registro.'
+                );
+
+                $nombre = trim((string) ($data['nombre'] ?? ''));
+                if ($nombre === '') {
+                    throw ValidationException::withMessages([
+                        'nombre' => ['El nombre es obligatorio.'],
+                    ]);
+                }
+
+                $existente = SigemUniqueValidator::buscarPorValorNormalizado($relModel, 'nombre', $nombre);
+                if ($existente !== null) {
+                    if (method_exists($existente, 'trashed') && $existente->trashed()) {
+                        throw ValidationException::withMessages([
+                            'nombre' => ["\"{$nombre}\" está en la Papelera. Restáuralo desde Configuración → Papelera."],
+                        ]);
+                    }
+
+                    return $existente->getKey();
+                }
+
+                return $relModel::create(['nombre' => $nombre])->getKey();
+            });
+        }
 
         if ($columnSpanFull) {
             $select->columnSpanFull();

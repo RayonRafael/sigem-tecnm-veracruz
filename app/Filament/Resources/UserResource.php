@@ -17,6 +17,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 
 class UserResource extends Resource
@@ -74,6 +75,8 @@ class UserResource extends Resource
                                 ->email()
                                 ->unique(ignoreRecord: true)
                                 ->required()
+                                ->disabled(fn (?User $record): bool => (bool) ($record?->esSuperAdmin() && (int) auth()->id() !== (int) $record->id))
+                                ->dehydrated(fn (?User $record): bool => ! ($record?->esSuperAdmin() && (int) auth()->id() !== (int) $record->id))
                                 ->prefixIcon('heroicon-m-envelope')
                                 ->maxLength(255),
                             Forms\Components\TextInput::make('password')
@@ -83,7 +86,8 @@ class UserResource extends Resource
                                 ->rule(Password::min(8)->letters()->numbers())
                                 ->prefixIcon('heroicon-m-key')
                                 ->required(fn (string $operation): bool => $operation === 'create')
-                                ->dehydrated(fn (?string $state): bool => filled($state))
+                                ->disabled(fn (?User $record): bool => (bool) ($record?->esSuperAdmin() && (int) auth()->id() !== (int) $record->id))
+                                ->dehydrated(fn (?string $state, ?User $record): bool => filled($state) && ! ($record?->esSuperAdmin() && (int) auth()->id() !== (int) $record->id))
                                 ->maxLength(255)
                                 ->columnSpanFull(),
                         ])
@@ -97,7 +101,9 @@ class UserResource extends Resource
                                 ->placeholder('Ej. 21020123')
                                 ->prefixIcon('heroicon-m-identification')
                                 ->maxLength(10)
+                                ->regex('/^[A-Za-z0-9\-]+$/')
                                 ->unique(ignoreRecord: true)
+                                ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? strtoupper(trim($state)) : null)
                                 ->nullable(),
                             Forms\Components\TextInput::make('carrera')
                                 ->label('Carrera / área')
@@ -109,18 +115,31 @@ class UserResource extends Resource
                                 ->placeholder('Ej. PELJ900101XXX')
                                 ->prefixIcon('heroicon-m-identification')
                                 ->maxLength(13)
+                                ->regex('/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/i')
                                 ->unique(ignoreRecord: true)
+                                ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? strtoupper(trim($state)) : null)
+                                ->helperText('12-13 caracteres alfanuméricos')
                                 ->nullable(),
                             Forms\Components\Select::make('roles')
                                 ->placeholder('Selecciona...')
                                 ->label('Rol (Spatie)')
                                 ->relationship('roles', 'name')
+                                ->required()
                                 ->preload()
                                 ->prefixIcon('heroicon-m-key')
                                 ->searchable()
                                 ->live()
-                                ->afterStateUpdated(function (Forms\Set $set, ?string $state) {
-                                    $set('tipo_usuario', static::mapRoleToTipoUsuario($state));
+                                ->disabled(fn (?User $record): bool => (bool) (
+                                    ($record?->esSuperAdmin() && (int) auth()->id() !== (int) $record->id)
+                                    || ($record && (int) auth()->id() === (int) $record->id && $record->esAdmin())
+                                ))
+                                ->dehydrated(fn (?User $record): bool => ! (
+                                    ($record?->esSuperAdmin() && (int) auth()->id() !== (int) $record->id)
+                                    || ($record && (int) auth()->id() === (int) $record->id && $record->esAdmin())
+                                ))
+                                ->afterStateUpdated(function (Forms\Set $set, mixed $state) {
+                                    $roleVal = is_array($state) ? (reset($state) ?: null) : $state;
+                                    $set('tipo_usuario', static::mapRoleToTipoUsuario($roleVal !== null ? (string) $roleVal : null));
                                 }),
                             Forms\Components\Hidden::make('tipo_usuario')
                                 ->default('Pendiente')
@@ -130,8 +149,11 @@ class UserResource extends Resource
                                 ->boolean(trueLabel: 'Sí', falseLabel: 'No')
                                 ->inline()
                                 ->default(true)
-                                ->disabled(fn (?User $record): bool => auth()->id() === $record?->id)
-                                ->helperText(fn (?User $record): ?string => auth()->id() === $record?->id ? 'No puedes desactivar tu propia cuenta.' : null)
+                                ->disabled(fn (?User $record): bool => (int) auth()->id() === (int) $record?->id
+                                    || (bool) ($record?->esSuperAdmin() && (int) auth()->id() !== (int) $record->id))
+                                ->dehydrated(fn (?User $record): bool => (int) auth()->id() !== (int) $record?->id
+                                    && ! ($record?->esSuperAdmin() && (int) auth()->id() !== (int) $record->id))
+                                ->helperText(fn (?User $record): ?string => (int) auth()->id() === (int) $record?->id ? 'No puedes desactivar tu propia cuenta.' : null)
                                 ->required()
                                 ->columnSpanFull(),
                         ])
@@ -227,7 +249,7 @@ class UserResource extends Resource
                             ->label('Eliminar')
                             ->color('danger')
                             ->icon('heroicon-m-trash')
-                            ->hidden(fn (?User $record): bool => ! $record || $record->email === 'admin@tecnm.edu.mx' || auth()->id() === $record->id)
+                            ->hidden(fn (?User $record): bool => ! $record || $record->esSuperAdmin() || (int) auth()->id() === (int) $record->id)
                             ->alpineClickHandler(fn (?User $record) => "\$wire.replaceMountedTableAction('delete', '{$record?->getKey()}')"),
                     ]),
                 Tables\Actions\EditAction::make()
@@ -240,12 +262,8 @@ class UserResource extends Resource
                         e($record?->email ?? '—') . ' · ' . e($record?->getRoleNames()->first() ?? 'Sin rol')
                     ))
                     ->mutateFormDataUsing(function (array $data, ?User $record = null): array {
-                        if ($record && $record->email === 'admin@tecnm.edu.mx') {
-                            $desactivando = array_key_exists('activo', $data) && ! (bool) $data['activo'];
-                            $cambiandoRol = isset($data['roles'])
-                                && self::mapRoleToTipoUsuario($data['roles']) !== RoleEnum::ADMIN->value;
-
-                            abort_if($desactivando || $cambiandoRol, 403, 'No se puede desactivar ni cambiar el rol del administrador principal.');
+                        if ($record instanceof User) {
+                            self::validarEdicionUsuario($record, $data);
                         }
 
                         if (isset($data['roles'])) {
@@ -424,5 +442,63 @@ class UserResource extends Resource
             'Servicio Social', 'Servicio' => RoleEnum::SERVICIO_TIPO->value,
             default => 'Pendiente',
         };
+    }
+
+    /**
+     * Validación centralizada en servidor al editar usuarios (E-04, E-05, E-13).
+     * Protege al superadministrador de cambios por terceros y evita auto-bloqueo/auto-degradación.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function validarEdicionUsuario(User $record, array $data): void
+    {
+        $actorId = (int) auth()->id();
+        $targetId = (int) $record->id;
+
+        // E-04: Superadmin protegido frente a modificaciones críticas por terceros
+        if ($record->esSuperAdmin() && $actorId !== $targetId) {
+            if (array_key_exists('email', $data) && strtolower(trim((string) $data['email'])) !== strtolower(trim((string) $record->email))) {
+                throw ValidationException::withMessages([
+                    'email' => ['No puedes modificar el correo del superadministrador.'],
+                ]);
+            }
+
+            if (array_key_exists('password', $data) && filled($data['password'])) {
+                throw ValidationException::withMessages([
+                    'password' => ['No puedes modificar la contraseña del superadministrador.'],
+                ]);
+            }
+
+            if (array_key_exists('activo', $data) && ! (bool) $data['activo']) {
+                throw ValidationException::withMessages([
+                    'activo' => ['No puedes desactivar al superadministrador.'],
+                ]);
+            }
+
+            if (array_key_exists('roles', $data) && self::mapRoleToTipoUsuario($data['roles']) !== RoleEnum::ADMIN->value) {
+                throw ValidationException::withMessages([
+                    'roles' => ['No puedes cambiar el rol del superadministrador.'],
+                ]);
+            }
+        }
+
+        // E-05: Auto-desactivación bloqueada en servidor
+        if ($actorId === $targetId && array_key_exists('activo', $data) && ! (bool) $data['activo']) {
+            throw ValidationException::withMessages([
+                'activo' => ['No puedes desactivarte a ti mismo.'],
+            ]);
+        }
+
+        // E-13: Admin no puede quitarse su propio rol en servidor
+        if (
+            $actorId === $targetId
+            && $record->esAdmin()
+            && array_key_exists('roles', $data)
+            && self::mapRoleToTipoUsuario($data['roles']) !== RoleEnum::ADMIN->value
+        ) {
+            throw ValidationException::withMessages([
+                'roles' => ['No puedes quitarte tu propio rol de administrador.'],
+            ]);
+        }
     }
 }

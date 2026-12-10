@@ -3,7 +3,9 @@
 namespace App\Filament\Pages;
 
 use Filament\Actions\Action;
+use Filament\Forms;
 use Filament\Forms\Components\Component;
+use Filament\Forms\Get;
 use Filament\Pages\Auth\EditProfile as BaseEditProfile;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Js;
@@ -40,6 +42,7 @@ class EditProfile extends BaseEditProfile
                     ->schema([
                         $this->getNameFormComponent(),
                         $this->getEmailFormComponent(),
+                        $this->getCurrentPasswordFormComponent(),
                         $this->getPasswordFormComponent(),
                         $this->getPasswordConfirmationFormComponent(),
                     ])
@@ -61,6 +64,21 @@ class EditProfile extends BaseEditProfile
     {
         return parent::getEmailFormComponent()
             ->placeholder('usuario@veracruz.tecnm.mx');
+    }
+
+    protected function getCurrentPasswordFormComponent(): Component
+    {
+        return Forms\Components\TextInput::make('current_password')
+            ->label('Contraseña actual')
+            ->placeholder('••••••••')
+            ->password()
+            ->revealable(filament()->arePasswordsRevealable())
+            ->nullable()
+            ->required(fn (Get $get): bool => filled($get('password'))
+                || strtolower(trim((string) ($get('email') ?? ''))) !== strtolower(trim((string) $this->getUser()->email)))
+            ->rule('current_password')
+            ->dehydrated(false)
+            ->helperText('Confirma tu contraseña actual para cambiar tu correo electrónico o contraseña.');
     }
 
     protected function getPasswordFormComponent(): Component

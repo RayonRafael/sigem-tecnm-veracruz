@@ -31,7 +31,18 @@ class AreaResource extends Resource
         return [CatalogoBaseFormSchema::section('📍 Datos del área', 'heroicon-m-map-pin', [
             CatalogoBaseFormSchema::campoNombre('Nombre del área', 'Ej. Laboratorio de Redes', uniqueModel: Area::class, uniqueLabel: 'un área'),
             CatalogoBaseFormSchema::alertaSimilitudCatalogo('nombre', Area::class, 'un área'),
-            CatalogoBaseFormSchema::selectRelacionConCreacion('id_departamento', 'Departamento', 'departamento', 'heroicon-m-building-office-2', '✏️ Agregar departamento como nueva opción', 'Nombre del departamento', 'Ej. Sistemas y Computación', 'El departamento estará disponible inmediatamente en el catálogo.', 'Departamento creado correctamente', true),
+            CatalogoBaseFormSchema::selectRelacionConCreacion('id_departamento', 'Departamento', 'departamento', 'heroicon-m-building-office-2', '✏️ Agregar departamento como nueva opción', 'Nombre del departamento', 'Ej. Sistemas y Computación', 'El departamento estará disponible inmediatamente en el catálogo.', 'Departamento creado correctamente', true)
+                ->helperText(function (?Area $record): ?string {
+                    if ($record === null) {
+                        return null;
+                    }
+
+                    $count = $record->inventarios()->count();
+
+                    return $count > 0
+                        ? "Este cambio actualizará el departamento de {$count} equipo(s) asignado(s)."
+                        : null;
+                }),
         ], 2)];
     }
 

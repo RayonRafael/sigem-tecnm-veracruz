@@ -27,7 +27,7 @@ class EditUser extends EditRecord
 
     protected function getRedirectUrl(): string
     {
-        return url('/admin');
+        return static::getResource()::getUrl('index');
     }
 
     protected function getSavedNotificationTitle(): ?string
@@ -42,12 +42,8 @@ class EditUser extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        if ($this->record instanceof \App\Models\User && $this->record->email === 'admin@tecnm.edu.mx') {
-            $desactivando = array_key_exists('activo', $data) && ! (bool) $data['activo'];
-            $cambiandoRol = isset($data['roles'])
-                && UserResource::mapRoleToTipoUsuario($data['roles']) !== \App\Enums\RoleEnum::ADMIN->value;
-
-            abort_if($desactivando || $cambiandoRol, 403, 'No se puede desactivar ni cambiar el rol del administrador principal.');
+        if ($this->record instanceof \App\Models\User) {
+            UserResource::validarEdicionUsuario($this->record, $data);
         }
 
         if (isset($data['roles'])) {

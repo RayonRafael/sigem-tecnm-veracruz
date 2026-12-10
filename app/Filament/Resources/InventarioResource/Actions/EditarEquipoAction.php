@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\InventarioResource\Actions;
 
+use App\Enums\EstadoInventario;
 use App\Filament\Resources\InventarioResource;
 use App\Models\Area;
 use App\Models\Inventario;
@@ -148,6 +149,33 @@ class EditarEquipoAction
             }
         }
 
+        // E-02: Bloquear bypass de flujos (Baja / Mantenimiento) y cambio de estado por SS en servidor
+        if (array_key_exists('estado', $data) && filled($data['estado'])) {
+            $nuevoEstado = EstadoInventario::normalize((string) $data['estado']);
+            $estadoActual = EstadoInventario::normalize((string) $record->estado);
+
+            $user = auth()->user();
+            if ($user && $user->esServicioSocial() && ! $user->esAdmin() && $nuevoEstado !== $estadoActual) {
+                throw ValidationException::withMessages([
+                    'estado' => ['Solo el Administrador puede cambiar el estado del equipo.'],
+                ]);
+            }
+
+            $estadosProhibidos = [
+                EstadoInventario::DadoDeBaja->value,
+                EstadoInventario::SolicitudDeBaja->value,
+                EstadoInventario::EnMantenimiento->value,
+            ];
+
+            if (in_array($nuevoEstado, $estadosProhibidos, true) && ! in_array($estadoActual, $estadosProhibidos, true)) {
+                throw ValidationException::withMessages([
+                    'estado' => ['Para dar de baja un equipo usa el flujo de "Dar de baja". Para enviarlo a mantenimiento, crea un reporte de mantenimiento.'],
+                ]);
+            }
+
+            $data['estado'] = $nuevoEstado;
+        }
+
         return DB::transaction(function () use ($record, $data) {
             // 1. Nombre y Marca en el registro de inventario
             $nuevoNombre = null;
@@ -166,7 +194,9 @@ class EditarEquipoAction
                 $marcaModel = SigemUniqueValidator::buscarPorValorNormalizado(MarcaMaterial::class, 'nombre', $nuevaMarca);
                 if ($marcaModel instanceof MarcaMaterial) {
                     if ($marcaModel->trashed()) {
-                        $marcaModel->restore();
+                        throw ValidationException::withMessages([
+                            'marca' => ["La marca \"{$marcaModel->nombre}\" está en la Papelera. Restáurala desde Configuración → Papelera o elige otra."],
+                        ]);
                     }
                     $specs['marca'] = $marcaModel->nombre;
                     $record->especificaciones = $specs;
@@ -205,7 +235,9 @@ class EditarEquipoAction
 
                     $nuevoMaterial = $queryMat->first();
                     if ($nuevoMaterial && $nuevoMaterial->trashed()) {
-                        $nuevoMaterial->restore();
+                        throw ValidationException::withMessages([
+                            'nombre_equipo' => ["El material \"{$nuevoMaterial->nombre}\" está en la Papelera. Restáuralo desde Configuración → Papelera o usa otro nombre."],
+                        ]);
                     } elseif (! $nuevoMaterial) {
                         $nuevoMaterial = Material::create([
                             'nombre' => substr($targetNombre, 0, 150),
@@ -269,26 +301,37 @@ class EditarEquipoAction
                 $record->especificaciones = $specs;
             }
 
-            // 5. Departamento, Área y Receptor
-            if (isset($data['departamento_id']) && filled($data['departamento_id'])) {
-                $record->departamento_id = (int) $data['departamento_id'];
+            // 5. Departamento, Área y Receptor (E-01 + E-09)
+            if (array_key_exists('departamento_id', $data)) {
+                $record->departamento_id = filled($data['departamento_id']) ? (int) $data['departamento_id'] : null;
             }
-            if (isset($data['area_id']) && filled($data['area_id'])) {
-                $record->area_id = $data['area_id'];
-                $area = Area::find($data['area_id']);
-                if ($area && $area->id_departamento) {
-                    $record->departamento_id = $area->id_departamento;
+            if (array_key_exists('area_id', $data)) {
+                $nuevaAreaId = filled($data['area_id']) ? (int) $data['area_id'] : null;
+                if ($nuevaAreaId !== null && $nuevaAreaId !== (int) $record->area_id) {
+                    $record->fecha_cambio_area = now();
+                }
+                $record->area_id = $nuevaAreaId;
+                if ($nuevaAreaId !== null) {
+                    $area = Area::find($nuevaAreaId);
+                    if ($area && $area->id_departamento) {
+                        $record->departamento_id = $area->id_departamento;
+                    }
+                } else {
+                    $record->salon_id = null;
                 }
             }
             if (array_key_exists('id_receptor', $data)) {
                 $specs = $record->especificaciones ?? [];
                 if (filled($data['id_receptor'])) {
-                    $receptor = Receptor::find((int) $data['id_receptor']);
+                    $receptorId = (int) $data['id_receptor'];
+                    $record->id_receptor = $receptorId;
+                    $receptor = Receptor::find($receptorId);
                     if ($receptor) {
                         $specs['id_receptor'] = $receptor->id_receptor;
                         $specs['receptor_nombre'] = $receptor->nombre_completo;
                     }
                 } else {
+                    $record->id_receptor = null;
                     unset($specs['id_receptor'], $specs['receptor_nombre']);
                 }
                 $record->especificaciones = $specs;
@@ -322,6 +365,13 @@ class EditarEquipoAction
             if ($tipoPropFinal === 'Propio') {
                 unset($specs['renta_fecha_fin']);
                 $record->fecha_fin_renta = null;
+                $record->fecha_inicio_renta = null;
+                $record->observaciones_renta = null;
+                if (($data['tipo_propiedad'] ?? null) === 'Propio' && $record->getOriginal('tipo_propiedad') === 'Rentado') {
+                    $record->id_proveedor = null;
+                    unset($data['id_proveedor']);
+                }
+                unset($data['fecha_inicio_renta'], $data['observaciones_renta']);
             } elseif ($tipoPropFinal === 'Rentado') {
                 if (array_key_exists('renta_fecha_fin', $data) && filled($data['renta_fecha_fin'])) {
                     $finStr = Carbon::parse($data['renta_fecha_fin'])->format('Y-m-d');

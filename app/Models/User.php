@@ -8,6 +8,8 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -25,7 +27,23 @@ use Spatie\Permission\Traits\HasRoles;
  */
 class User extends Authenticatable implements FilamentUser
 {
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasRoles, LogsActivity, Notifiable;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'email', 'activo', 'tipo_usuario', 'num_control', 'RFC'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->setDescriptionForEvent(function (string $eventName) {
+                return match ($eventName) {
+                    'created' => 'creado',
+                    'updated' => 'actualizado',
+                    'deleted' => 'eliminado',
+                    default => $eventName,
+                };
+            });
+    }
 
     /**
      * Los atributos que se pueden asignar en masa.
@@ -109,7 +127,8 @@ class User extends Authenticatable implements FilamentUser
     {
         $superAdminEmail = strtolower((string) config('sigem.superadmin_email', 'admin@tecnm.edu.mx'));
 
-        return $superAdminEmail !== '' && strtolower((string) $this->email) === $superAdminEmail;
+        return ($superAdminEmail !== '' && strtolower((string) $this->email) === $superAdminEmail)
+            || $this->hasRole('Super Admin');
     }
 
     // ==========================================

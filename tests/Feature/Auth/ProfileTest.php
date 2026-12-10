@@ -59,6 +59,7 @@ class ProfileTest extends TestCase
             ->fillForm([
                 'name' => 'Administrador Actualizado',
                 'email' => 'admin.nuevo@veracruz.tecnm.mx',
+                'current_password' => 'admin123',
                 'password' => 'NuevaClaveSegura2026!',
                 'passwordConfirmation' => 'NuevaClaveSegura2026!',
             ])

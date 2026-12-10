@@ -6,6 +6,7 @@ use App\Filament\Concerns\ConCatalogoResource;
 use App\Filament\Schemas\CatalogoBaseFormSchema;
 use App\Filament\Schemas\CatalogoBaseTableSchema;
 use App\Models\UnidadMedida;
+use Filament\Forms;
 use Filament\Infolists\Components\Section;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -29,8 +30,14 @@ class UnidadMedidaResource extends Resource
         return [
             CatalogoBaseFormSchema::section('📏 Datos de la unidad de medida', 'heroicon-m-bars-3-bottom-left', [
                 CatalogoBaseFormSchema::campoNombre('Nombre de la unidad', 'Ej. Pieza, Caja, Metro', 'heroicon-m-bars-3-bottom-left', 50, UnidadMedida::class, 'una unidad de medida'),
+                Forms\Components\TextInput::make('abreviatura')
+                    ->label('Abreviatura')
+                    ->placeholder('Ej. pza, kg, m')
+                    ->prefixIcon('heroicon-m-hashtag')
+                    ->maxLength(10)
+                    ->nullable(),
                 CatalogoBaseFormSchema::alertaSimilitudCatalogo('nombre', UnidadMedida::class, 'una unidad de medida'),
-            ]),
+            ], 2),
         ];
     }
 
@@ -38,6 +45,7 @@ class UnidadMedidaResource extends Resource
     {
         return [
             CatalogoBaseTableSchema::columnaTexto('nombre', 'Nombre', individualSearch: true, sortable: true),
+            CatalogoBaseTableSchema::columnaTexto('abreviatura', 'Abreviatura', sortable: true)->placeholder('—'),
             CatalogoBaseTableSchema::columnaFechaCreacion(),
         ];
     }
@@ -47,8 +55,9 @@ class UnidadMedidaResource extends Resource
         return [
             Section::make('📏 Datos de la unidad de medida')->schema([
                 TextEntry::make('nombre')->label('Nombre')->icon('heroicon-m-bars-3-bottom-left'),
+                TextEntry::make('abreviatura')->label('Abreviatura')->icon('heroicon-m-hashtag')->placeholder('—'),
                 TextEntry::make('materiales_count')->label('Materiales vinculados')->state(fn (UnidadMedida $record): string => $record->materiales()->count() . ' vinculados')->icon('heroicon-m-cube'),
-            ])->columns(2),
+            ])->columns(3),
         ];
     }
 

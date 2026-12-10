@@ -16,6 +16,7 @@ use Filament\Infolists\Components\Section;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Tables;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 
 class ReceptorSchema
 {
@@ -152,19 +153,59 @@ class ReceptorSchema
                         Forms\Components\Select::make('id_departamento')
                             ->placeholder('Selecciona...')
                             ->label('Departamento')
-                            ->options(Departamento::pluck('nombre', 'id_departamento'))
+                            ->options(fn (): array => Departamento::orderBy('nombre')->pluck('nombre', 'id_departamento')->toArray())
                             ->searchable()
                             ->preload()
                             ->required(),
                         SubformSlideOverHelper::catalogTip('El área estará disponible inmediatamente en el catálogo.'),
                     ])
-                    ->createOptionUsing(fn (array $data): int => Area::create($data)->id_area)
+                    ->createOptionUsing(function (array $data): int {
+                        abort_unless(
+                            auth()->user()?->can('create', Area::class),
+                            403,
+                            'No tienes permisos para crear áreas.'
+                        );
+
+                        $nombre = trim((string) ($data['nombre'] ?? ''));
+                        if ($nombre === '') {
+                            throw ValidationException::withMessages([
+                                'nombre' => ['El nombre del área es obligatorio.'],
+                            ]);
+                        }
+
+                        $idDepto = (int) ($data['id_departamento'] ?? 0);
+                        if ($idDepto <= 0) {
+                            throw ValidationException::withMessages([
+                                'id_departamento' => ['Selecciona un departamento.'],
+                            ]);
+                        }
+
+                        $existente = Area::withTrashed()
+                            ->where('nombre', $nombre)
+                            ->where('id_departamento', $idDepto)
+                            ->first();
+
+                        if ($existente) {
+                            if ($existente->trashed()) {
+                                throw ValidationException::withMessages([
+                                    'nombre' => ["El área \"{$nombre}\" existe en la Papelera. Restáurala desde Configuración → Papelera."],
+                                ]);
+                            }
+
+                            return $existente->id_area;
+                        }
+
+                        return Area::create([
+                            'nombre' => $nombre,
+                            'id_departamento' => $idDepto,
+                        ])->id_area;
+                    })
                     ->createOptionAction(fn (Action $action) => SubformSlideOverHelper::configureAction(
                         $action,
                         '✏️ Agregar área como nueva opción',
                         '+ Agregar',
                         'Área creada correctamente',
-                    )),
+                    )->visible(fn (): bool => (bool) auth()->user()?->can('create', Area::class))),
             ], 2),
         ];
     }
