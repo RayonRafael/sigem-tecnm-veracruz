@@ -11,11 +11,21 @@ use App\Models\Salon;
 use App\Models\TipoMaterial;
 use App\Models\UnidadMedida;
 use App\Models\User;
+use App\Services\SafeDeleteService;
+use Illuminate\Validation\ValidationException;
 
 class InventarioObserver
 {
     // NOTA: el stock de Material ya NO se incrementa/decrementa aquí.
     // Es un valor derivado (ver Material::stockActual()).
+
+    public function deleting(Inventario $inventario): void
+    {
+        $motivo = SafeDeleteService::verificar($inventario);
+        if ($motivo !== null) {
+            throw ValidationException::withMessages(['eliminar' => [$motivo]]);
+        }
+    }
 
     public function creating(Inventario $inventario): void
     {

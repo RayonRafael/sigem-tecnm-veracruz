@@ -34,6 +34,7 @@ use App\Policies\SolicitudPolicy;
 use App\Policies\TipoMaterialPolicy;
 use App\Policies\UnidadMedidaPolicy;
 use App\Policies\UserPolicy;
+use App\Services\SafeDeleteService;
 use App\Support\SigemPagination;
 use Filament\Facades\Filament;
 use Filament\Tables\Table;
@@ -109,6 +110,28 @@ class AppServiceProvider extends ServiceProvider
 
         Inventario::observe(InventarioObserver::class);
         Mantenimiento::observe(MantenimientoObserver::class);
+
+        // Última línea de defensa de integridad referencial en deleting() para modelos sin observer propio
+        $guardDeleting = static function (\Illuminate\Database\Eloquent\Model $record): void {
+            $motivo = SafeDeleteService::verificar($record);
+            if ($motivo !== null) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['eliminar' => [$motivo]]);
+            }
+        };
+        foreach ([
+            Area::class,
+            Departamento::class,
+            User::class,
+            Solicitud::class,
+            Material::class,
+            TipoMaterial::class,
+            MarcaMaterial::class,
+            UnidadMedida::class,
+            Proveedor::class,
+            Receptor::class,
+        ] as $protectedModel) {
+            $protectedModel::deleting($guardDeleting);
+        }
 
         // Invalidación automática O(1) del caché de reportes y catálogos ante cambios en modelos fuente (PER-09)
         $invalidateReportsCache = static function (): void {

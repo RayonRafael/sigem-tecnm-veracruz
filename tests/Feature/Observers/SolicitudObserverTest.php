@@ -147,6 +147,7 @@ class SolicitudObserverTest extends TestCase
         $this->assertEquals(5, $material->fresh()->stock_actual);
 
         DetalleSolicitud::where('id_solicitud', $solicitud->id_solicitud)->delete();
+        $solicitud->update(['estado' => 'Pendiente']);
         $solicitud->delete();
         $this->assertEquals(10, $material->fresh()->stock_actual);
     }

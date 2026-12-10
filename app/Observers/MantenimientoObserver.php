@@ -7,10 +7,20 @@ use App\Enums\EstadoMantenimiento;
 use App\Models\HistorialEstado;
 use App\Models\Mantenimiento;
 use App\Models\User;
+use App\Services\SafeDeleteService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class MantenimientoObserver
 {
+    public function deleting(Mantenimiento $mantenimiento): void
+    {
+        $motivo = SafeDeleteService::verificar($mantenimiento);
+        if ($motivo !== null) {
+            throw ValidationException::withMessages(['eliminar' => [$motivo]]);
+        }
+    }
+
     // Cuando se CREA un nuevo mantenimiento
     public function created(Mantenimiento $mantenimiento): void
     {
