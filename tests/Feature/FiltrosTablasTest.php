@@ -370,7 +370,7 @@ class FiltrosTablasTest extends TestCase
             'id_usuario' => $this->admin->id,
             'id_receptor' => $this->receptorIndustrial->id_receptor,
             'tipo_movimiento' => 'Asignacion Temporal',
-            'estado' => EstadoSolicitud::Pendiente->value,
+            'estado' => EstadoSolicitud::Completado->value,
             'fecha_solicitud' => '2026-07-20',
             'observaciones' => 'Entrega industrial',
         ]);

@@ -184,7 +184,7 @@ class FormatoCambioAreaTest extends TestCase
         $this->assertStringContainsString('INGENIERÍA INDUSTRIAL', $html);
         $this->assertStringContainsString('ENTREGA', $html);
         $this->assertStringContainsString('RECIBE', $html);
-        $this->assertStringContainsString('SOPORTE TÉCNICO', $html);
+        $this->assertStringContainsString('JEFE DE DEPARTAMENTO', $html);
     }
 
     public function test_cambio_area_muestra_logos_y_footer(): void

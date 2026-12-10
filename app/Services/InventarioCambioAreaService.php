@@ -31,7 +31,13 @@ class InventarioCambioAreaService
             ]);
         }
 
-        DB::transaction(function () use ($inventario, $departamentoId, $areaId, $salonId, $estacion, $motivo, $usuarioId) {
+        // PDF-06 / PDF-07: Capturar origen y responsable ANTES de mutar la ubicación
+        $inventario->loadMissing(['departamento', 'area.departamento']);
+        $origenDepto = $inventario->departamento?->nombre ?? $inventario->area?->departamento?->nombre;
+        $origenArea = $inventario->area?->nombre;
+        $jefeOrigen = $inventario->departamento?->encargado ?? $inventario->area?->departamento?->encargado;
+
+        DB::transaction(function () use ($inventario, $departamentoId, $areaId, $salonId, $estacion, $motivo, $usuarioId, $origenDepto, $origenArea, $jefeOrigen) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
             $estadoAnterior = $inventario->estado ?? EstadoInventario::Disponible->value;
 
@@ -57,6 +63,30 @@ class InventarioCambioAreaService
             } else {
                 unset($specs['aula']);
             }
+            if (filled($origenDepto)) {
+                $specs['cambio_origen_depto'] = $origenDepto;
+            }
+            if (filled($origenArea)) {
+                $specs['cambio_origen_area'] = $origenArea;
+            }
+            if (filled($jefeOrigen)) {
+                $specs['cambio_jefe_origen'] = $jefeOrigen;
+            }
+            if (filled($motivo)) {
+                $specs['cambio_motivo'] = $motivo;
+            }
+            $specs['fecha_cambio'] = now()->toDateTimeString();
+
+            $ejecutor = $userId ? \App\Models\User::find($userId) : auth()->user();
+            if ($ejecutor) {
+                $specs['cambio_ejecutado_por'] = \App\Support\SigemPdfGenerator::unirNombre(
+                    $ejecutor->name,
+                    $ejecutor->apellido_paterno,
+                    $ejecutor->apellido_materno
+                ) ?: $ejecutor->name;
+                $specs['cambio_ejecutado_cargo'] = $ejecutor->getRoleNames()->first() ?: 'JEFE DE DEPARTAMENTO';
+            }
+
             $inventario->especificaciones = $specs;
 
             if (! empty($ubicacionNueva)) {
@@ -171,7 +201,13 @@ class InventarioCambioAreaService
             }
         }
 
-        DB::transaction(function () use ($inventario, $usuarioId, $solicitud) {
+        // PDF-06 / PDF-07: Capturar origen ANTES de aprobar el cambio de área
+        $inventario->loadMissing(['departamento', 'area.departamento']);
+        $origenDepto = $inventario->departamento?->nombre ?? $inventario->area?->departamento?->nombre;
+        $origenArea = $inventario->area?->nombre;
+        $jefeOrigen = $inventario->departamento?->encargado ?? $inventario->area?->departamento?->encargado;
+
+        DB::transaction(function () use ($inventario, $usuarioId, $solicitud, $origenDepto, $origenArea, $jefeOrigen) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
             $estadoPrevio = $inventario->estado_previo_cambio ?? EstadoInventario::Disponible->value;
 
@@ -199,6 +235,30 @@ class InventarioCambioAreaService
             } else {
                 unset($specs['aula']);
             }
+            if (filled($origenDepto)) {
+                $specs['cambio_origen_depto'] = $origenDepto;
+            }
+            if (filled($origenArea)) {
+                $specs['cambio_origen_area'] = $origenArea;
+            }
+            if (filled($jefeOrigen)) {
+                $specs['cambio_jefe_origen'] = $jefeOrigen;
+            }
+            if (filled($solicitud['motivo'] ?? null)) {
+                $specs['cambio_motivo'] = $solicitud['motivo'];
+            }
+            $specs['fecha_cambio'] = now()->toDateTimeString();
+
+            $ejecutor = $userId ? \App\Models\User::find($userId) : auth()->user();
+            if ($ejecutor) {
+                $specs['cambio_ejecutado_por'] = \App\Support\SigemPdfGenerator::unirNombre(
+                    $ejecutor->name,
+                    $ejecutor->apellido_paterno,
+                    $ejecutor->apellido_materno
+                ) ?: $ejecutor->name;
+                $specs['cambio_ejecutado_cargo'] = $ejecutor->getRoleNames()->first() ?: 'JEFE DE DEPARTAMENTO';
+            }
+
             $inventario->especificaciones = $specs;
 
             $ubicacionNueva = UbicacionHelper::construir($depto, $area, $aula ?: $salon, $estacion);

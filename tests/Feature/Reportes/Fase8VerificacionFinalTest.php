@@ -422,6 +422,7 @@ class Fase8VerificacionFinalTest extends TestCase
             'reaprovechamiento',
             'danado_inservible',
             'desalojo',
+            'otro',
         ];
         $this->assertSame($clavesEsperadas, array_keys($base));
         foreach ($base as $causa) {
@@ -447,7 +448,8 @@ class Fase8VerificacionFinalTest extends TestCase
         }
 
         $otro = SigemBajaFormatHelper::mapearCausas('Otro');
-        $this->assertSame(0, collect($otro)->where('marcada', true)->count());
+        $this->assertSame(1, collect($otro)->where('marcada', true)->count());
+        $this->assertTrue($otro['otro']['marcada']);
 
         foreach ($clavesEsperadas as $clave) {
             $this->assertNotSame($clave, SigemBajaFormatHelper::etiquetaCausa($clave));

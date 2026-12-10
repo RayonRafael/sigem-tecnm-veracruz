@@ -3,6 +3,7 @@
 namespace App\Support\Pdf;
 
 use App\Models\Inventario;
+use App\Support\SigemBajaFormatHelper;
 use App\Support\SigemPdfGenerator;
 use Barryvdh\DomPDF\PDF;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -23,8 +24,20 @@ class PdfBajaGenerator
             ? $inventarios
             : collect($inventarios);
 
+        // PDF-05: Validar que cada equipo esté en estado de baja o solicitud de baja
+        foreach ($registros as $item) {
+            if ($item instanceof Inventario && ! SigemBajaFormatHelper::esEstadoBaja($item->estado)) {
+                $identificador = $item->codigo ?: ('#' . $item->id_inventario);
+
+                throw new \RuntimeException(
+                    "El equipo \"{$identificador}\" no está en estado de baja (actual: {$item->estado})."
+                );
+            }
+        }
+
+        $relaciones = ['departamento', 'area.departamento', 'material.marca', 'usuarioBaja'];
         if ($registros instanceof EloquentCollection) {
-            $registros->loadMissing(['departamento', 'area.departamento', 'material.marca']);
+            $registros->loadMissing($relaciones);
         } else {
             $soloModelos = $registros
                 ->filter(fn ($item): bool => $item instanceof Inventario)
@@ -32,8 +45,7 @@ class PdfBajaGenerator
                 ->all();
 
             if (! empty($soloModelos)) {
-                EloquentCollection::make($soloModelos)
-                    ->loadMissing(['departamento', 'area.departamento', 'material.marca']);
+                EloquentCollection::make($soloModelos)->loadMissing($relaciones);
             }
         }
 

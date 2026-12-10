@@ -111,23 +111,22 @@ class Fase2DatosFormatosTest extends TestCase
             'Destrucción' => 'destruccion',
             'Reaprovechamiento' => 'reaprovechamiento',
             'Desalojo' => 'desalojo',
+            'Otro' => 'otro',
         ];
 
         foreach ($esperado as $motivo => $claveMarcada) {
             $causas = SigemBajaFormatHelper::mapearCausas($motivo);
-            $this->assertCount(7, $causas);
+            $this->assertCount(8, $causas);
             $this->assertTrue($causas[$claveMarcada]['marcada'], "Motivo '{$motivo}' debe marcar '{$claveMarcada}'");
 
             $marcadas = array_keys(array_filter($causas, fn (array $c) => $c['marcada']));
             $this->assertSame([$claveMarcada], $marcadas);
         }
 
-        // 'Otro' y null no marcan ninguna de las 7 casillas
-        foreach (['Otro', null] as $sinCasilla) {
-            $causas = SigemBajaFormatHelper::mapearCausas($sinCasilla);
-            $marcadas = array_filter($causas, fn (array $c) => $c['marcada']);
-            $this->assertCount(0, $marcadas);
-        }
+        // null no marca ninguna de las 8 casillas
+        $causas = SigemBajaFormatHelper::mapearCausas(null);
+        $marcadas = array_filter($causas, fn (array $c) => $c['marcada']);
+        $this->assertCount(0, $marcadas);
 
         $this->assertSame('Dañado e inservible', SigemBajaFormatHelper::etiquetaCausa('danado_inservible'));
     }

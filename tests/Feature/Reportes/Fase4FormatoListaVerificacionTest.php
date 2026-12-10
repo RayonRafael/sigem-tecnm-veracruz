@@ -232,7 +232,7 @@ class Fase4FormatoListaVerificacionTest extends TestCase
         $this->assertStringContainsString('MANTENIMIENTO', $html);
         $this->assertStringContainsString('LISTA DE VERIFICACIÓN', $html);
         $this->assertStringContainsString('Miguel Ángel Pérez Cabada', $html);
-        $this->assertStringContainsString('Subdirección de Planeación y Vinculación', $html);
+        $this->assertStringContainsString('Subdirección de Servicios Administrativos', $html);
         $this->assertStringContainsString('Mantenimiento y Equipo', $html);
         $this->assertStringContainsString('25/08/2026', $html);
 

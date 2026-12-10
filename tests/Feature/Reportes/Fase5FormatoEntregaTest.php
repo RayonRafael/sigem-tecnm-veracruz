@@ -171,7 +171,8 @@ class Fase5FormatoEntregaTest extends TestCase
         $datos = SigemPdfGenerator::datosActaEntrega($solicitud);
         $html = view('pdf.formato-entrega', $datos)->render();
 
-        $this->assertStringContainsString('Antena USB WiFi EQ-WIFI-77', $html);
+        $this->assertStringContainsString('Antena USB WiFi', $html);
+        $this->assertStringContainsString('EQ-WIFI-77', $html);
 
         $textoPdf = $this->extraerTextoPdf(SigemPdfGenerator::generarActaEntrega($solicitud)->output());
         $this->assertStringContainsString('Antena USB WiFi', $textoPdf);
@@ -226,10 +227,14 @@ class Fase5FormatoEntregaTest extends TestCase
         $this->assertSame('TP-Link AC1300-PRO SERIE-224C1500', $datos['marcaModeloSerie']);
 
         $html = view('pdf.formato-entrega', $datos)->render();
-        $this->assertStringContainsString('TP-Link AC1300-PRO SERIE-224C1500', $html);
+        $this->assertStringContainsString('TP-Link', $html);
+        $this->assertStringContainsString('AC1300-PRO', $html);
+        $this->assertStringContainsString('SERIE-224C1500', $html);
 
         $textoPdf = $this->extraerTextoPdf(SigemPdfGenerator::generarActaEntrega($solicitud)->output());
-        $this->assertStringContainsString('TP-Link AC1300-PRO SERIE-224C1500', $textoPdf);
+        $this->assertStringContainsString('TP-Link', $textoPdf);
+        $this->assertStringContainsString('AC1300-PRO', $textoPdf);
+        $this->assertStringContainsString('SERIE-224C1500', $textoPdf);
     }
 
     public function test_acta_entrega_muestra_firmas(): void

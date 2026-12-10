@@ -8,6 +8,7 @@ use App\Models\Departamento;
 use App\Models\Inventario;
 use App\Support\SigemPdfGenerator;
 use Barryvdh\DomPDF\PDF;
+use Carbon\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -32,6 +33,8 @@ class PdfCambioAreaGenerator
 
         $config = SigemPdfGenerator::datosInstitucionales();
         $specs = is_array($inventario->especificaciones) ? $inventario->especificaciones : [];
+
+        $folio = 'CA-' . str_pad((string) $inventario->id_inventario, 5, '0', STR_PAD_LEFT);
 
         $equipos = collect();
         if (filled($inventario->estacion)) {
@@ -71,7 +74,7 @@ class PdfCambioAreaGenerator
 
         $origenDepto = $specs['cambio_origen_depto']
             ?? $origenDeptoObj?->nombre
-            ?? ($config['centro_computo']['nombre'] ?? 'Departamento de Centro de Cómputo');
+            ?? ($config['centro_computo']['nombre'] ?? 'Centro de Cómputo');
         $origenArea = $specs['cambio_origen_area']
             ?? $origenAreaObj?->nombre
             ?? 'Centro de Cómputo';
@@ -101,40 +104,64 @@ class PdfCambioAreaGenerator
             ?: ($solicitudUbicacion['motivo'] ?? null)
             ?: ($specs['cambio_motivo'] ?? null);
 
-        $nombreEntrega = '';
-        if (auth()->check()) {
-            $u = auth()->user();
-            $nombreEntrega = SigemPdfGenerator::unirNombre($u->name, $u->apellido_paterno ?? '', $u->apellido_materno ?? '');
-        }
-        if ($nombreEntrega === '') {
-            $nombreEntrega = $config['centro_computo']['jefe'] ?: 'SOPORTE TÉCNICO';
+        // PDF-07: Firmante persistente (NO auth()->user(), que cambia al reimprimir)
+        $nombreEntrega = $specs['cambio_ejecutado_por']
+            ?? $specs['cambio_jefe_origen']
+            ?? $origenDeptoObj?->encargado
+            ?? ($config['centro_computo']['jefe'] ?: 'JEFE DE DEPARTAMENTO');
+
+        $cargoEntrega = $specs['cambio_ejecutado_cargo'] ?? 'JEFE DE DEPARTAMENTO';
+
+        // PDF-07: Evitar duplicación "DEPARTAMENTO DE DEPARTAMENTO DE ..."
+        $deptoEntregaBase = mb_strtoupper((string) ($config['centro_computo']['nombre'] ?? 'CENTRO DE CÓMPUTO'), 'UTF-8');
+        $deptoEntregaDisplay = str_starts_with($deptoEntregaBase, 'DEPARTAMENTO')
+            ? $deptoEntregaBase
+            : 'DEPARTAMENTO DE ' . $deptoEntregaBase;
+
+        // PDF-06 + PDF-15: Fecha determinista desde BD (NO now()) y formato unificado dd/mm/yyyy
+        $fechaFuente = $inventario->fecha_cambio_area
+            ?? ($specs['fecha_cambio'] ?? null)
+            ?? $inventario->updated_at
+            ?? $inventario->created_at
+            ?? now();
+        $carbonFecha = Carbon::parse($fechaFuente);
+        $fechaCorta = $carbonFecha->format('d/m/Y');
+
+        if (! empty($specs['fecha_cambio']) && str_contains((string) $specs['fecha_cambio'], ':')) {
+            $horaTexto = Carbon::parse($specs['fecha_cambio'])->format('H:i');
+        } elseif ($inventario->updated_at) {
+            $horaTexto = $inventario->updated_at->format('H:i');
+        } else {
+            $horaTexto = $carbonFecha->format('H:i');
         }
 
-        $meses = [
-            1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
-            5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
-            9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre',
-        ];
-        $ahora = now();
-        $fechaTexto = $ahora->day . '/' . ($meses[$ahora->month] ?? $ahora->format('m')) . '/' . $ahora->year;
-
+        // PDF-12: Incluir 'motivo' por defecto en campos activos
         $camposActivos = $camposSeleccionados ?? [
             'num_serie',
             'origen',
             'destino',
             'jefe_destino',
             'fecha_cambio',
+            'motivo',
         ];
+
+        // PDF-12: Redacción coherente con tipo_propiedad (no decir "reutilización" para equipo Propio)
+        $tipoPropiedad = $inventario->tipo_propiedad ?? 'Propio';
+        $notaPropiedad = $tipoPropiedad === 'Propio'
+            ? 'El equipo es un bien propio del Centro de Cómputo en buenas condiciones, siendo el siguiente el que se entrega:'
+            : 'El equipo es un bien en arrendamiento/reutilización en buenas condiciones, siendo el siguiente el que se entrega:';
 
         return array_merge([
             'config' => $config,
+            'folio' => $folio,
             'inventario' => $inventario,
             'equipos' => $equipos,
-            'fecha' => $fechaTexto,
-            'fechaCorta' => $ahora->format('d/m/Y'),
-            'hora' => $ahora->format('H:i'),
+            'fecha' => $fechaCorta,
+            'fechaCorta' => $fechaCorta,
+            'hora' => $horaTexto,
             'receptor' => $inventario->receptor_nombre ?: '—',
-            'tipoPropiedad' => $inventario->tipo_propiedad ?? 'Propio',
+            'tipoPropiedad' => $tipoPropiedad,
+            'notaPropiedad' => $notaPropiedad,
             'origenDepto' => $origenDepto,
             'origenArea' => $origenArea,
             'jefeOrigen' => $jefeOrigen,
@@ -145,9 +172,10 @@ class PdfCambioAreaGenerator
             'destinatarioNombre' => mb_strtoupper($destNombre, 'UTF-8'),
             'destinatarioCargo' => mb_strtoupper($destCargo, 'UTF-8'),
             'destinatarioDepto' => mb_strtoupper($deptoNombre, 'UTF-8'),
-            'nombreEntrega' => mb_strtoupper($nombreEntrega, 'UTF-8'),
-            'cargoEntrega' => 'SOPORTE TÉCNICO',
-            'deptoEntrega' => mb_strtoupper($config['centro_computo']['nombre'] ?? 'DEPARTAMENTO DE CENTRO DE CÓMPUTO', 'UTF-8'),
+            'nombreEntrega' => mb_strtoupper((string) $nombreEntrega, 'UTF-8'),
+            'cargoEntrega' => mb_strtoupper((string) $cargoEntrega, 'UTF-8'),
+            'deptoEntrega' => $deptoEntregaDisplay,
+            'deptoEntregaDisplay' => $deptoEntregaDisplay,
             'motivo' => $motivoFinal,
             'camposSeleccionados' => $camposActivos,
         ], SigemPdfGenerator::logosInstitucionales($config));

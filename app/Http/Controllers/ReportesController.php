@@ -9,8 +9,11 @@ use App\Models\Solicitud;
 use App\Support\SigemBajaFormatHelper;
 use App\Support\SigemPdfGenerator;
 use App\Support\SigemReportExporter;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ReportesController
 {
@@ -42,61 +45,74 @@ class ReportesController
 
         $esAdmin = $user->esAdmin();
 
-        switch ($tipo) {
-            case 'entrega':
-                $solicitud = Solicitud::findOrFail($id);
-                if (! $esAdmin && (int) $solicitud->id_usuario !== (int) $user->id) {
-                    abort(403, 'No tienes permiso para ver este formato.');
-                }
-                $pdf = SigemPdfGenerator::generarActaEntrega($solicitud);
-                $filename = 'acta-entrega-' . $solicitud->id_solicitud . '.pdf';
-                break;
+        try {
+            switch ($tipo) {
+                case 'entrega':
+                    $solicitud = Solicitud::findOrFail($id);
+                    if (! $esAdmin && (int) $solicitud->id_usuario !== (int) $user->id) {
+                        abort(403, 'No tienes permiso para ver este formato.');
+                    }
+                    $pdf = SigemPdfGenerator::generarActaEntrega($solicitud);
+                    $filename = 'acta-entrega-' . $solicitud->id_solicitud . '.pdf';
+                    break;
 
-            case 'orden_trabajo':
-                $mantenimiento = Mantenimiento::findOrFail($id);
-                if (! $esAdmin && (int) $mantenimiento->id_usuario_solicita !== (int) $user->id) {
-                    abort(403, 'No tienes permiso para ver este formato.');
-                }
-                $pdf = SigemPdfGenerator::generarOrdenTrabajo($mantenimiento);
-                $filename = 'orden-trabajo-' . $mantenimiento->id_mantenimiento . '.pdf';
-                break;
+                case 'orden_trabajo':
+                    $mantenimiento = Mantenimiento::findOrFail($id);
+                    if (! $esAdmin && (int) $mantenimiento->id_usuario_solicita !== (int) $user->id) {
+                        abort(403, 'No tienes permiso para ver este formato.');
+                    }
+                    $pdf = SigemPdfGenerator::generarOrdenTrabajo($mantenimiento);
+                    $filename = 'orden-trabajo-' . $mantenimiento->id_mantenimiento . '.pdf';
+                    break;
 
-            case 'lista_verificacion':
-                $mantenimiento = Mantenimiento::findOrFail($id);
-                if (! $esAdmin && (int) $mantenimiento->id_usuario_solicita !== (int) $user->id) {
-                    abort(403, 'No tienes permiso para ver este formato.');
-                }
-                $pdf = SigemPdfGenerator::generarListaVerificacion($mantenimiento);
-                $filename = 'lista-verificacion-' . $mantenimiento->id_mantenimiento . '.pdf';
-                break;
+                case 'lista_verificacion':
+                    $mantenimiento = Mantenimiento::findOrFail($id);
+                    if (! $esAdmin && (int) $mantenimiento->id_usuario_solicita !== (int) $user->id) {
+                        abort(403, 'No tienes permiso para ver este formato.');
+                    }
+                    $pdf = SigemPdfGenerator::generarListaVerificacion($mantenimiento);
+                    $filename = 'lista-verificacion-' . $mantenimiento->id_mantenimiento . '.pdf';
+                    break;
 
-            case 'baja':
-                $inventario = Inventario::findOrFail($id);
-                abort_unless(\App\Services\ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inventario), 403, 'No tienes permisos para descargar este documento.');
-                abort_unless(SigemBajaFormatHelper::esEstadoBaja($inventario->estado), 404);
-                $pdf = SigemPdfGenerator::generarFormatoBaja($inventario);
-                $codigo = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($inventario->codigo ?: $inventario->id_inventario));
-                $filename = 'tramite-baja-' . $codigo . '.pdf';
-                break;
+                case 'baja':
+                    $inventario = Inventario::findOrFail($id);
+                    abort_unless(\App\Services\ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inventario), 403, 'No tienes permisos para descargar este documento.');
+                    abort_unless(SigemBajaFormatHelper::esEstadoBaja($inventario->estado), 404);
+                    $pdf = SigemPdfGenerator::generarFormatoBaja($inventario);
+                    $codigo = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($inventario->codigo ?: $inventario->id_inventario));
+                    $filename = 'tramite-baja-' . $codigo . '.pdf';
+                    break;
 
-            case 'cambio_area':
-                $inventario = Inventario::findOrFail($id);
-                abort_unless(\App\Services\ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inventario), 403, 'No tienes permisos para descargar este documento.');
-                $pdf = SigemPdfGenerator::generarCambioArea($inventario);
-                $codigo = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($inventario->codigo ?: $inventario->id_inventario));
-                $filename = 'formato-cambio-area-' . $codigo . '.pdf';
-                break;
+                case 'cambio_area':
+                    $inventario = Inventario::findOrFail($id);
+                    abort_unless(\App\Services\ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inventario), 403, 'No tienes permisos para descargar este documento.');
+                    $pdf = SigemPdfGenerator::generarCambioArea($inventario);
+                    $codigo = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($inventario->codigo ?: $inventario->id_inventario));
+                    $filename = 'formato-cambio-area-' . $codigo . '.pdf';
+                    break;
 
-            default:
-                abort(404, 'Tipo de formato no válido');
+                default:
+                    abort(404, 'Tipo de formato no válido');
+            }
+
+            $contenido = $pdf->output();
+
+            return response($contenido, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => "{$disposition}; filename=\"{$filename}\"",
+            ]);
+        } catch (HttpExceptionInterface|ModelNotFoundException $e) {
+            throw $e;
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        } catch (\Throwable $e) {
+            Log::error("Error generando PDF {$tipo} #{$id}: " . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Error al generar el documento. Contacte al administrador.',
+            ], 500);
         }
-
-        $contenido = $pdf->output();
-
-        return response($contenido, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => "{$disposition}; filename=\"{$filename}\"",
-        ]);
     }
 }
-

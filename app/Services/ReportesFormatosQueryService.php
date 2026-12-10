@@ -100,8 +100,9 @@ class ReportesFormatosQueryService
 
     public static function baseQuerySolicitudes(array $filtros, bool $esAdmin, int $userId)
     {
+        // PDF-01: Solo solicitudes Autorizadas o Completadas son elegibles para Acta de Entrega
         $query = Solicitud::query()
-            ->where('estado', '!=', 'Rechazado')
+            ->whereIn('estado', ['Autorizado', 'Completado'])
             ->whereIn('tipo_movimiento', [
                 'Asignacion Permanente',
                 'Asignacion Temporal',
@@ -188,9 +189,18 @@ class ReportesFormatosQueryService
         return $query;
     }
 
-    public static function baseQueryInventariosBaja(array $filtros)
+    public static function baseQueryInventariosBaja(array $filtros, bool $esAdmin = true, int $userId = 0)
     {
         $query = Inventario::query()->whereIn('estado', SigemBajaFormatHelper::ESTADOS_BAJA);
+
+        // PDF-10: Servicio Social solo ve sus propios equipos en el listado de formatos
+        if (! $esAdmin && $userId > 0) {
+            $query->where(function ($q) use ($userId): void {
+                $q->where('id_usuario', $userId)
+                    ->orWhere('id_usuario_baja', $userId);
+            });
+        }
+
         self::aplicarFiltroFecha($query, 'fecha_baja', $filtros['desde'] ?? null, $filtros['hasta'] ?? null);
         self::aplicarFiltroDeptoInventario($query, filled($filtros['depto_id'] ?? null) ? (int) $filtros['depto_id'] : null);
 
@@ -211,7 +221,7 @@ class ReportesFormatosQueryService
         return $query;
     }
 
-    public static function baseQueryInventariosCambioArea(array $filtros)
+    public static function baseQueryInventariosCambioArea(array $filtros, bool $esAdmin = true, int $userId = 0)
     {
         $query = Inventario::query()
             ->where(function ($q) {
@@ -219,6 +229,11 @@ class ReportesFormatosQueryService
                     ->orWhere('estado', 'Cambio de área')
                     ->orWhereNotNull('especificaciones->cambio_origen_depto');
             });
+
+        // PDF-10: Servicio Social solo ve sus propios equipos en el listado de formatos
+        if (! $esAdmin && $userId > 0) {
+            $query->where('id_usuario', $userId);
+        }
 
         self::aplicarFiltroFecha($query, 'fecha_cambio_area', $filtros['desde'] ?? null, $filtros['hasta'] ?? null);
         self::aplicarFiltroDeptoInventario($query, filled($filtros['depto_id'] ?? null) ? (int) $filtros['depto_id'] : null);
@@ -266,19 +281,19 @@ class ReportesFormatosQueryService
             ->get();
     }
 
-    public static function getInventariosBaja(array $filtros): Collection
+    public static function getInventariosBaja(array $filtros, bool $esAdmin = true, int $userId = 0): Collection
     {
-        return self::baseQueryInventariosBaja($filtros)
-            ->with(['material.marca', 'departamento', 'area.departamento'])
+        return self::baseQueryInventariosBaja($filtros, $esAdmin, $userId)
+            ->with(['material.marca', 'departamento', 'area.departamento', 'usuarioBaja'])
             ->orderByDesc('fecha_baja')
             ->orderByDesc('id_inventario')
             ->limit(SigemBajaFormatHelper::MAX_LOTE_BAJAS)
             ->get();
     }
 
-    public static function getInventariosCambioArea(array $filtros): Collection
+    public static function getInventariosCambioArea(array $filtros, bool $esAdmin = true, int $userId = 0): Collection
     {
-        return self::baseQueryInventariosCambioArea($filtros)
+        return self::baseQueryInventariosCambioArea($filtros, $esAdmin, $userId)
             ->with(['material.marca', 'departamento', 'area.departamento', 'salon'])
             ->orderByDesc('fecha_cambio_area')
             ->orderByDesc('id_inventario')
@@ -305,8 +320,8 @@ class ReportesFormatosQueryService
         return Cache::remember("sigem_fmt_cnt_v{$ver}_{$hash}", SigemReportExporter::CACHE_TTL_SECONDS, function () use ($filtros, $esAdmin, $userId) {
             $cntEntrega = min(100, (int) self::baseQuerySolicitudes($filtros, $esAdmin, $userId)->count());
             $cntMant = min(100, (int) self::baseQueryMantenimientos($filtros, $esAdmin, $userId, false)->count());
-            $cntBaja = min(SigemBajaFormatHelper::MAX_LOTE_BAJAS, (int) self::baseQueryInventariosBaja($filtros)->count());
-            $cntCambio = min(100, (int) self::baseQueryInventariosCambioArea($filtros)->count());
+            $cntBaja = min(SigemBajaFormatHelper::MAX_LOTE_BAJAS, (int) self::baseQueryInventariosBaja($filtros, $esAdmin, $userId)->count());
+            $cntCambio = min(100, (int) self::baseQueryInventariosCambioArea($filtros, $esAdmin, $userId)->count());
 
             return [
                 'entrega' => $cntEntrega,
@@ -345,7 +360,7 @@ class ReportesFormatosQueryService
                 'depto' => $m->inventario?->departamento?->nombre ?? ($m->inventario?->area?->departamento?->nombre ?? '—'),
                 'fecha' => $m->fecha_fin ? $m->fecha_fin->format('d/m/Y') : ($m->fecha_solicitud ? $m->fecha_solicitud->format('d/m/Y') : '—'),
             ]),
-            'cambio_area' => self::getInventariosCambioArea($filtros)->map(fn ($c) => [
+            'cambio_area' => self::getInventariosCambioArea($filtros, $esAdmin, $userId)->map(fn ($c) => [
                 'tipo_nombre' => 'Cambio de Área',
                 'tipo_clave' => 'cambio_area',
                 'id' => $c->id_inventario,
@@ -353,7 +368,7 @@ class ReportesFormatosQueryService
                 'depto' => $c->departamento?->nombre ?? ($c->area?->departamento?->nombre ?? '—'),
                 'fecha' => $c->fecha_cambio_area ? Carbon::parse($c->fecha_cambio_area)->format('d/m/Y') : '—',
             ]),
-            default => self::getInventariosBaja($filtros)->map(fn ($b) => [
+            default => self::getInventariosBaja($filtros, $esAdmin, $userId)->map(fn ($b) => [
                 'tipo_nombre' => 'Baja',
                 'tipo_clave' => 'baja',
                 'id' => $b->id_inventario,

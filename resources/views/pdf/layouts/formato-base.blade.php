@@ -13,7 +13,7 @@
 
         body {
             font-family: 'DejaVu Sans', sans-serif;
-            font-size: 11px;
+            font-size: 10px;
             color: #111827;
             margin: 0;
             padding: 0;

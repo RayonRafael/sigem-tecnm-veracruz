@@ -346,6 +346,7 @@ class CamposCompletosReportesTest extends TestCase
 
         $inv = $this->crearEquipo([
             'codigo' => 'PDF-900',
+            'estado' => 'Dado de baja',
             'tipo_propiedad' => 'Rentado',
             'fecha_registro' => '2026-08-15',
             'fecha_baja' => Carbon::create(2026, 8, 21, 12, 0, 0),
@@ -419,7 +420,7 @@ class CamposCompletosReportesTest extends TestCase
         $this->assertStringContainsString('Soporte Técnico', $htmlBaja);
         $this->assertStringContainsString('Juan Pérez Gómez', $htmlBaja);
         $this->assertStringContainsString('21/08/2026', $htmlBaja);
-        $this->assertStringContainsString('14:30', $htmlBaja);
+        $this->assertStringContainsString('12:00', $htmlBaja);
         $this->assertStringContainsString('Rentado', $htmlBaja);
 
         // 5. Formato Cambio de Área

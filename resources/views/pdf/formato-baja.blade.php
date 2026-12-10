@@ -109,6 +109,8 @@
             border: 1px solid #000000;
             padding: 5px 8px;
             vertical-align: top;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
         }
 
         .baja-grid td.no-padding {
@@ -303,8 +305,11 @@
 @foreach($registrosArray as $idx => $inv)
     @php
         $causas = \App\Support\SigemBajaFormatHelper::mapearCausas($inv->motivo_baja);
+        $especificarCausa = \App\Support\SigemBajaFormatHelper::especificarCausa($inv->motivo_baja, $inv->observaciones_baja);
 
-        $codigoFuente = mb_substr((string) ($inv->codigo ?? ''), 0, 28, 'UTF-8');
+        $codigoCompleto = (string) ($inv->codigo ?? '');
+        $codigoExcede28 = mb_strlen($codigoCompleto, 'UTF-8') > 28;
+        $codigoFuente = mb_substr($codigoCompleto, 0, 28, 'UTF-8');
         $codigoChars = $codigoFuente === ''
             ? []
             : mb_str_split($codigoFuente, 1, 'UTF-8');
@@ -317,6 +322,15 @@
         $responsable = $inv->departamento?->encargado
             ?: ($config['centro_computo']['jefe'] ?? '');
 
+        $usuarioBajaNombre = $inv->usuarioBaja
+            ? \App\Support\SigemPdfGenerator::unirNombre(
+                $inv->usuarioBaja->name,
+                $inv->usuarioBaja->apellido_paterno,
+                $inv->usuarioBaja->apellido_materno
+            )
+            : '—';
+        $estadoPrevio = $inv->estado_previo_baja ?: '—';
+
         $nombreBien = trim(collect([
             $inv->material?->nombre,
             filled($inv->especificacion_texto) && $inv->especificacion_texto !== $inv->material?->nombre
@@ -328,13 +342,14 @@
             ?? (is_array($inv->especificaciones) ? ($inv->especificaciones['marca'] ?? null) : null)
             ?? '—';
 
+        // PDF-05: Usar fecha_baja tanto para fecha como para hora (NO created_at)
         $fechaBaja = $inv->fecha_baja
             ? \Carbon\Carbon::parse($inv->fecha_baja)->format('d/m/Y')
             : now()->format('d/m/Y');
 
-        $horaRegistro = $inv->created_at
-            ? \Carbon\Carbon::parse($inv->created_at)->format('H:i')
-            : now()->format('H:i');
+        $horaBaja = $inv->fecha_baja
+            ? \Carbon\Carbon::parse($inv->fecha_baja)->format('H:i')
+            : '—';
 
         $deptoNombre = $inv->departamento?->nombre
             ?? $inv->area?->departamento?->nombre
@@ -343,6 +358,8 @@
         $areaNombre = $inv->area?->nombre ?? '—';
         $receptorNombre = $inv->receptor_nombre ?: '—';
         $tipoPropiedad = $inv->tipo_propiedad ?? 'Propio';
+        $numeroBien = $loop->iteration;
+        $totalBienes = $registrosArray->count();
     @endphp
 
     <div class="baja-pagina{{ ! $loop->last ? ' page-break' : '' }}">
@@ -384,7 +401,10 @@
             {{ mb_strtoupper($config['almacen']['oficina'] ?? 'Oficina de Almacén e Inventario', 'UTF-8') }}
         </div>
         <div class="header-titulo">
-            TRAMITE DE BAJA
+            TRÁMITE DE BAJA
+            @if($totalBienes > 1)
+                <span style="font-size: 9px; font-weight: normal; margin-left: 8px;">(Bien {{ $numeroBien }} de {{ $totalBienes }})</span>
+            @endif
         </div>
 
         <!-- TABLA PRINCIPAL -->
@@ -401,7 +421,7 @@
                             </td>
                             <td style="width: 22%;">
                                 <div class="campo-valor">{{ $fechaBaja }}</div>
-                                <div style="font-size: 8px; color: #374151; margin-top: 2px;">Hora: {{ $horaRegistro }}</div>
+                                <div style="font-size: 8px; color: #374151; margin-top: 2px;">Hora: {{ $horaBaja }}</div>
                             </td>
                             <td style="width: 34%;">
                                 <div class="campo-label">FOLIO SIBESEP</div>
@@ -412,13 +432,16 @@
                 </td>
             </tr>
 
-            <!-- DESCRIPCIÓN ESPECIFICA DEL BIEN -->
+            <!-- DESCRIPCIÓN ESPECÍFICA DEL BIEN -->
             <tr>
                 <td class="cell-desc-bien" colspan="3">
-                    <div class="campo-label">DESCRIPCIÓN ESPECIFICA DEL BIEN</div>
+                    <div class="campo-label">DESCRIPCIÓN ESPECÍFICA DEL BIEN</div>
                     <div class="campo-valor">{{ $nombreBien }}</div>
                     <div style="font-size: 8px; color: #374151; margin-top: 3px;">
-                        Propiedad: <strong>{{ $tipoPropiedad }}</strong> &nbsp;|&nbsp; Receptor: <strong>{{ $receptorNombre }}</strong>
+                        Propiedad: <strong>{{ $tipoPropiedad }}</strong> &nbsp;|&nbsp;
+                        Receptor: <strong>{{ $receptorNombre }}</strong> &nbsp;|&nbsp;
+                        Estado previo: <strong>{{ $estadoPrevio }}</strong> &nbsp;|&nbsp;
+                        Dio de baja: <strong>{{ $usuarioBajaNombre }}</strong>
                     </div>
                 </td>
             </tr>
@@ -458,6 +481,11 @@
                             @endforeach
                         </tr>
                     </table>
+                    @if($codigoExcede28)
+                        <div style="font-size: 8px; text-align: center; padding: 2px 6px; border-top: 1px solid #000000; overflow-wrap: break-word; word-wrap: break-word;">
+                            Código completo: <strong>{{ $codigoCompleto }}</strong>
+                        </div>
+                    @endif
                 </td>
             </tr>
 
@@ -473,10 +501,10 @@
             <tr>
                 <td class="no-padding" colspan="3">
                     <table class="causa-rows">
-                        @foreach($causas as $causa)
+                        @foreach($causas as $clave => $causa)
                             <tr>
                                 <td class="causa-check">{{ $causa['marcada'] ? 'X' : "\u{00A0}" }}</td>
-                                <td class="causa-texto">{{ $causa['label'] }}</td>
+                                <td class="causa-texto">{{ $causa['label'] }}@if($clave === 'otro' && $causa['marcada'] && $especificarCausa !== ''): <strong>{{ $especificarCausa }}</strong>@endif</td>
                             </tr>
                         @endforeach
                     </table>

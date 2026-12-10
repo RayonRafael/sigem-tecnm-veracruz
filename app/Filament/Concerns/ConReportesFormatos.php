@@ -10,7 +10,9 @@ use App\Support\SigemBajaFormatHelper;
 use App\Support\SigemPdfGenerator;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Computed;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Trait de estado y descarga de Formatos PDF institucionales en ReportesPage (COD-02).
@@ -56,8 +58,7 @@ trait ConReportesFormatos
 
     public function cambiarPestanaFormato(string $pestana): void
     {
-        $validas = ['entrega', 'orden_trabajo', 'lista_verificacion', 'baja', 'cambio_area', 'filtrar'];
-        if (in_array($pestana, $validas, true)) {
+        if (in_array($pestana, ['entrega', 'orden_trabajo', 'lista_verificacion', 'baja', 'cambio_area', 'filtrar'], true)) {
             $this->pestanaFormatoActiva = $pestana;
         }
     }
@@ -71,12 +72,8 @@ trait ConReportesFormatos
 
     public function tieneFiltrosFormatosActivos(): bool
     {
-        return filled($this->formatoSearch)
-            || filled($this->formatoFechaDesde)
-            || filled($this->formatoFechaHasta)
-            || filled($this->formatoDepartamentoId)
-            || filled($this->formatoEstado)
-            || filled($this->formatoTipoServicio);
+        return filled($this->formatoSearch) || filled($this->formatoFechaDesde) || filled($this->formatoFechaHasta)
+            || filled($this->formatoDepartamentoId) || filled($this->formatoEstado) || filled($this->formatoTipoServicio);
     }
 
     protected function reiniciarSeleccionesFormatos(): void
@@ -116,12 +113,12 @@ trait ConReportesFormatos
 
     public function getInventariosBajaParaFormato(): Collection
     {
-        return ReportesFormatosQueryService::getInventariosBaja($this->obtenerFiltrosFormatoActuales());
+        return ReportesFormatosQueryService::getInventariosBaja($this->obtenerFiltrosFormatoActuales(), $this->esUsuarioAdminReportes(), (int) (auth()->id() ?? 0));
     }
 
     public function getInventariosCambioAreaParaFormato(): Collection
     {
-        return ReportesFormatosQueryService::getInventariosCambioArea($this->obtenerFiltrosFormatoActuales());
+        return ReportesFormatosQueryService::getInventariosCambioArea($this->obtenerFiltrosFormatoActuales(), $this->esUsuarioAdminReportes(), (int) (auth()->id() ?? 0));
     }
 
     /** @return array{entrega: int, orden_trabajo: int, lista_verificacion: int, baja: int, cambio_area: int} */
@@ -136,20 +133,8 @@ trait ConReportesFormatos
         return ReportesFormatosQueryService::getFilasFiltradas($this->formatoFiltroTipo, $this->obtenerFiltrosFormatoActuales(), $this->esUsuarioAdminReportes(), (int) (auth()->id() ?? 0));
     }
 
-    /**
-     * @template TModel of \Illuminate\Database\Eloquent\Model
-     * @param  Collection<int, TModel>  $candidatos
-     * @param  class-string<TModel>  $modeloClase
-     * @return TModel|null
-     */
-    protected function resolverRegistroFormatoAutorizado(
-        Collection $candidatos,
-        ?string $seleccionId,
-        string $clavePk,
-        string $modeloClase,
-        string $campoUsuario,
-        string $mensajeSinRegistros
-    ) {
+    protected function resolverRegistroFormatoAutorizado(Collection $candidatos, ?string $seleccionId, string $clavePk, string $modeloClase, string $campoUsuario, string $mensajeSinRegistros)
+    {
         $seleccionadoId = filled($seleccionId) ? (int) $seleccionId : null;
 
         if ($seleccionadoId !== null && ! $this->esUsuarioAdminReportes()) {
@@ -159,10 +144,7 @@ trait ConReportesFormatos
             }
         }
 
-        $registro = $seleccionadoId !== null
-            ? $candidatos->firstWhere($clavePk, $seleccionadoId)
-            : $candidatos->first();
-
+        $registro = $seleccionadoId !== null ? $candidatos->firstWhere($clavePk, $seleccionadoId) : $candidatos->first();
         if (! $registro) {
             $this->notificarSinRegistrosFormato($mensajeSinRegistros);
 
@@ -180,25 +162,53 @@ trait ConReportesFormatos
     {
         $idStr = filled($registroId) ? (string) $registroId : null;
 
-        return match ($formatoId) {
-            'entrega' => ($s = $this->resolverRegistroFormatoAutorizado($this->getSolicitudesParaFormato(), $idStr ?? $this->formatoSeleccionadoEntrega, 'id_solicitud', Solicitud::class, 'id_usuario', 'No hay solicitudes de entrega que coincidan con los filtros.'))
-                ? SigemPdfGenerator::descargarActaEntrega($s) : null,
-            'orden_trabajo' => ($m = $this->resolverRegistroFormatoAutorizado($this->getMantenimientosParaOrdenFormato(), $idStr ?? $this->formatoSeleccionadoOrden, 'id_mantenimiento', Mantenimiento::class, 'id_usuario_solicita', 'No hay mantenimientos que coincidan con los filtros.'))
-                ? SigemPdfGenerator::descargarOrdenTrabajo($m) : null,
-            'lista_verificacion' => ($m = $this->resolverRegistroFormatoAutorizado($this->getMantenimientosParaVerificacionFormato(), $idStr ?? $this->formatoSeleccionadoVerificacion, 'id_mantenimiento', Mantenimiento::class, 'id_usuario_solicita', 'No hay mantenimientos disponibles para Lista de Verificación.'))
-                ? SigemPdfGenerator::descargarListaVerificacion($m) : null,
-            'baja' => $this->descargarFormatoBajaSeleccion($idStr),
-            'cambio_area' => ($inv = $this->resolverRegistroFormatoAutorizado($this->getInventariosCambioAreaParaFormato(), $idStr ?? $this->formatoSeleccionadoCambioArea, 'id_inventario', Inventario::class, 'id_usuario', 'No hay equipos con cambio de área que coincidan con los filtros.'))
-                ? SigemPdfGenerator::descargarCambioArea($inv) : null,
-            default => null,
-        };
+        try {
+            return match ($formatoId) {
+                'entrega' => ($s = $this->resolverRegistroFormatoAutorizado($this->getSolicitudesParaFormato(), $idStr ?? $this->formatoSeleccionadoEntrega, 'id_solicitud', Solicitud::class, 'id_usuario', 'No hay solicitudes de entrega que coincidan con los filtros.'))
+                    ? SigemPdfGenerator::descargarActaEntrega($s) : null,
+                'orden_trabajo' => ($m = $this->resolverRegistroFormatoAutorizado($this->getMantenimientosParaOrdenFormato(), $idStr ?? $this->formatoSeleccionadoOrden, 'id_mantenimiento', Mantenimiento::class, 'id_usuario_solicita', 'No hay mantenimientos que coincidan con los filtros.'))
+                    ? SigemPdfGenerator::descargarOrdenTrabajo($m) : null,
+                'lista_verificacion' => ($m = $this->resolverRegistroFormatoAutorizado($this->getMantenimientosParaVerificacionFormato(), $idStr ?? $this->formatoSeleccionadoVerificacion, 'id_mantenimiento', Mantenimiento::class, 'id_usuario_solicita', 'No hay mantenimientos disponibles para Lista de Verificación.'))
+                    ? SigemPdfGenerator::descargarListaVerificacion($m) : null,
+                'baja' => $this->descargarFormatoBajaSeleccion($idStr),
+                'cambio_area' => $this->descargarFormatoCambioAreaSeleccion($idStr),
+                default => null,
+            };
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\RuntimeException $e) {
+            Notification::make()->title('No se puede generar el documento')->body($e->getMessage())->warning()->send();
+
+            return null;
+        } catch (\Throwable $e) {
+            Log::error("Error generando formato {$formatoId}: " . $e->getMessage());
+            Notification::make()->title('Error al generar el documento')->body('Contacte al administrador del sistema.')->danger()->send();
+
+            return null;
+        }
+    }
+
+    protected function descargarFormatoCambioAreaSeleccion(?string $idStr)
+    {
+        $user = auth()->user();
+        abort_unless($user && $user->activo, 403);
+        $candidatos = $this->getInventariosCambioAreaParaFormato();
+        $selId = filled($idStr ?? $this->formatoSeleccionadoCambioArea) ? (int) ($idStr ?? $this->formatoSeleccionadoCambioArea) : null;
+        $inv = $selId !== null ? ($candidatos->firstWhere('id_inventario', $selId) ?? Inventario::find($selId)) : $candidatos->first();
+        if (! $inv) {
+            $this->notificarSinRegistrosFormato('No hay equipos con cambio de área que coincidan con los filtros.');
+
+            return null;
+        }
+        abort_unless(ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inv), 403, 'No tienes permisos para descargar este documento.');
+
+        return SigemPdfGenerator::descargarCambioArea($inv);
     }
 
     protected function descargarFormatoBajaSeleccion(?string $idStr)
     {
         $user = auth()->user();
         abort_unless($user && $user->activo && $user->can('viewAny', Inventario::class), 403);
-
         $candidatos = $this->getInventariosBajaParaFormato();
         if ($idStr !== null) {
             $inv = $candidatos->firstWhere('id_inventario', (int) $idStr) ?? Inventario::find((int) $idStr);
@@ -213,25 +223,17 @@ trait ConReportesFormatos
         $bajas = (! empty($ids) ? $candidatos->whereIn('id_inventario', $ids) : $candidatos)
             ->filter(static fn (Inventario $inv): bool => ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inv))
             ->values();
-
         if ($bajas->isEmpty()) {
             $this->notificarSinRegistrosFormato('No hay equipos dados de baja o en solicitud que coincidan con los filtros.');
 
             return null;
         }
-
         if ($bajas->count() > SigemBajaFormatHelper::MAX_LOTE_BAJAS) {
             $bajas = $bajas->take(SigemBajaFormatHelper::MAX_LOTE_BAJAS)->values();
-            Notification::make()
-                ->title('Lote limitado a ' . SigemBajaFormatHelper::MAX_LOTE_BAJAS . ' equipos')
-                ->body('Se generará el PDF con los primeros ' . SigemBajaFormatHelper::MAX_LOTE_BAJAS . ' equipos para optimizar el rendimiento.')
-                ->warning()
-                ->send();
+            Notification::make()->title('Lote limitado a ' . SigemBajaFormatHelper::MAX_LOTE_BAJAS . ' equipos')->body('Se generará el PDF con los primeros ' . SigemBajaFormatHelper::MAX_LOTE_BAJAS . ' equipos para optimizar el rendimiento.')->warning()->send();
         }
 
-        return $bajas->count() === 1
-            ? SigemPdfGenerator::descargarFormatoBaja($bajas->first())
-            : SigemPdfGenerator::descargarFormatosBajaLote($bajas);
+        return $bajas->count() === 1 ? SigemPdfGenerator::descargarFormatoBaja($bajas->first()) : SigemPdfGenerator::descargarFormatosBajaLote($bajas);
     }
 
     public function generarFormatosFiltrados()

@@ -9,6 +9,7 @@
         'destino',
         'jefe_destino',
         'fecha_cambio',
+        'motivo',
     ];
     $mostrarSerie = in_array('num_serie', $camposSeleccionados, true);
     $mostrarDescExtendida = in_array('descripcion_extendida', $camposSeleccionados, true);
@@ -16,12 +17,12 @@
 
 @section('estilos')
     @page {
-        margin: 12mm 16mm 14mm 16mm;
+        margin: 12mm 14mm 26mm 14mm;
     }
 
     body {
         font-family: 'DejaVu Sans', sans-serif;
-        font-size: 9.5pt;
+        font-size: 10px;
         color: #000000;
         line-height: 1.35;
     }
@@ -129,6 +130,7 @@
     .equipos-table {
         width: 100%;
         border-collapse: collapse;
+        table-layout: fixed;
         margin-top: 8px;
         margin-bottom: 16px;
         font-size: 9pt;
@@ -147,26 +149,33 @@
         border: 1px solid #000000;
         padding: 6px 6px;
         vertical-align: top;
+        overflow-wrap: break-word;
+        word-wrap: break-word;
     }
 
+    /* PDF-08: Anchos de columna suman exactamente 100% (8+30+10+15+10+27 = 100%) */
     .col-cant {
-        width: 10%;
+        width: 8%;
     }
 
     .col-desc {
-        width: 34%;
+        width: 30%;
     }
 
     .col-marca {
-        width: 12%;
+        width: 10%;
     }
 
     .col-modelo {
-        width: 18%;
+        width: 15%;
+    }
+
+    .col-propiedad {
+        width: 10%;
     }
 
     .col-serie {
-        width: 26%;
+        width: 27%;
     }
 
     .desc-ext {
@@ -287,12 +296,13 @@
                 @endif
                 <div class="inst-text">
                     <div class="inst-title">{{ $config['institucion']['nombre'] ?? 'Instituto Tecnológico de Veracruz' }}</div>
-                    <div>{{ $config['almacen']['subdireccion'] ?? 'Subdirección de Servicios Administrativos' }}</div>
-                    <div>Departamento de {{ $config['centro_computo']['nombre'] ?? 'Centro de Cómputo' }}</div>
+                    <div>{{ $config['subdireccion']['nombre'] ?? 'Subdirección de Servicios Administrativos' }}</div>
+                    <div>{{ $deptoEntregaDisplay ?? 'DEPARTAMENTO DE CENTRO DE CÓMPUTO' }}</div>
                 </div>
                 @if(in_array('fecha_cambio', $camposSeleccionados, true))
                     <div class="fecha-row">
-                        H. Veracruz, Ver., <span class="fecha-highlight">{{ $fecha }}</span> · {{ $hora ?? now()->format('H:i') }} hrs
+                        <strong>FOLIO: {{ $folio ?? '—' }}</strong> &nbsp;|&nbsp;
+                        H. Veracruz, Ver., <span class="fecha-highlight">{{ $fecha }}</span> · {{ $hora ?? '00:00' }} hrs
                     </div>
                 @endif
             </td>
@@ -313,9 +323,9 @@
         <div class="presente">PRESENTE</div>
     </div>
 
-    <!-- Asunto e introducción oficial -->
+    <!-- Asunto e introducción oficial (PDF-12: redacción acorde a tipo_propiedad) -->
     <p class="parrafo-intro">
-        Por este medio le envío un cordial saludo, el motivo principal del mismo es informarle que se realizará el cambio de área del siguiente equipo de cómputo para el departamento que honra dirigir. El equipo es un equipo de reutilización en buenas condiciones, siendo el siguiente el que se entrega:
+        Por este medio le envío un cordial saludo, el motivo principal del mismo es informarle que se realizará el cambio de área del siguiente equipo de cómputo para el departamento que honra dirigir. {{ $notaPropiedad ?? 'El equipo es un bien propio del Centro de Cómputo en buenas condiciones, siendo el siguiente el que se entrega:' }}
     </p>
 
     <!-- Origen y Destino (condicional según checklist) -->
@@ -366,7 +376,7 @@
                 <th class="col-desc">Descripción</th>
                 <th class="col-marca">Marca</th>
                 <th class="col-modelo">Modelo</th>
-                <th style="width: 11%;">Propiedad</th>
+                <th class="col-propiedad">Propiedad</th>
                 @if($mostrarSerie)
                     <th class="col-serie">Serie</th>
                 @endif
@@ -427,9 +437,9 @@
         </tbody>
     </table>
 
-    <!-- Cierre oficial -->
+    <!-- Cierre oficial (PDF-17: punto final) -->
     <p class="parrafo-cierre">
-        Sin más por el momento quedo a sus más finas atenciones y al pendiente de cualquier duda o aclaración al respecto
+        Sin más por el momento quedo a sus más finas atenciones y al pendiente de cualquier duda o aclaración al respecto.
     </p>
 
     <!-- Firmas: ENTREGA (origen) / RECIBE (destino) — SIEMPRE visibles -->
@@ -440,7 +450,7 @@
                 <div class="firma-nombre">{{ $nombreEntrega }}</div>
                 <div class="firma-cargo">
                     {{ $cargoEntrega }}<br>
-                    DEPARTAMENTO DE {{ $deptoEntrega }}
+                    {{ $deptoEntregaDisplay ?? $deptoEntrega }}
                 </div>
             </td>
             <td>

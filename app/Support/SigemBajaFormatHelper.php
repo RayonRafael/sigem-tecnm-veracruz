@@ -83,7 +83,7 @@ class SigemBajaFormatHelper
     }
 
     /**
-     * Retorna un array con las 7 causas del formato oficial
+     * Retorna un array con las 8 causas del formato oficial (incluyendo 'Otro', PDF-05)
      * y cuál está marcada con [X] según el motivo_baja de SIGEM.
      */
     public static function mapearCausas(?string $motivoBaja): array
@@ -96,6 +96,7 @@ class SigemBajaFormatHelper
             'reaprovechamiento' => ['label' => 'REAPROVECHAMIENTO (INSERVIBLE O DAÑADO SUS PARTES SE UTILIZAN)', 'marcada' => false],
             'danado_inservible' => ['label' => 'DAÑADO E INSERVIBLE', 'marcada' => false],
             'desalojo' => ['label' => 'DESALOJO', 'marcada' => false],
+            'otro' => ['label' => 'OTRO (ESPECIFICAR)', 'marcada' => false],
         ];
 
         $mapa = [
@@ -106,6 +107,7 @@ class SigemBajaFormatHelper
             'Destrucción' => 'destruccion',
             'Reaprovechamiento' => 'reaprovechamiento',
             'Desalojo' => 'desalojo',
+            'Otro' => 'otro',
         ];
 
         if ($motivoBaja !== null && isset($mapa[$motivoBaja])) {
@@ -113,6 +115,20 @@ class SigemBajaFormatHelper
         }
 
         return $causas;
+    }
+
+    /**
+     * Devuelve el detalle de especificación cuando el motivo de baja es 'Otro' (PDF-05).
+     */
+    public static function especificarCausa(?string $motivo, ?string $observaciones = null): string
+    {
+        if ($motivo !== 'Otro') {
+            return '';
+        }
+
+        return filled($observaciones)
+            ? trim((string) $observaciones)
+            : 'Especifique: ___________________________';
     }
 
     /**
@@ -128,6 +144,7 @@ class SigemBajaFormatHelper
             'reaprovechamiento' => 'Reaprovechamiento',
             'danado_inservible' => 'Dañado e inservible',
             'desalojo' => 'Desalojo',
+            'otro' => 'Otro (especificar)',
         ];
 
         return $etiquetas[$causa] ?? $causa;

@@ -23,10 +23,18 @@ return [
         'jefe' => '', // Nombre del jefe (se llena desde departamento.encargado)
     ],
 
-    // Subdirección (datos institucionales fijos)
+    // Subdirección (datos institucionales unificados para los 5 formatos, PDF-04)
     'subdireccion' => [
-        'nombre' => 'Subdirección de Planeación y Vinculación',
-        'responsable' => '', // Nombre del subdirector
+        'nombre' => 'Subdirección de Servicios Administrativos',
+        'responsable' => env('SIGEM_SUBDIRECCION_RESPONSABLE', ''),
+    ],
+
+    // Códigos de control de formatos oficiales (PDF-17)
+    'formatos' => [
+        'orden_trabajo' => [
+            'codigo' => 'F-CC-04',
+            'revision' => '01',
+        ],
     ],
 
     // Oficina de Almacén e Inventario (para formato baja)

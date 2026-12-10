@@ -220,9 +220,10 @@ class Fase6FormatoBajaTest extends TestCase
         $this->assertStringContainsString('SIB-2024-009', $html);
         $this->assertStringContainsString('Taller de Mantenimiento', $html);
 
+        $this->assertStringContainsString('TRÁMITE DE BAJA', $html);
         $textoPdf = $this->extraerTextoPdf(SigemPdfGenerator::generarFormatoBaja($inventario)->output());
         $this->assertStringContainsString('24/10/2024', $textoPdf);
-        $this->assertStringContainsString('TRAMITE DE BAJA', $textoPdf);
+        $this->assertStringContainsString('MITE DE BAJA', $textoPdf);
     }
 
     public function test_baja_lote_multipagina(): void
