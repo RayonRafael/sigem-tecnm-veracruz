@@ -245,10 +245,10 @@ class CamposCompletosReportesTest extends TestCase
             'created_at' => Carbon::create(2026, 8, 15, 8, 5, 0),
         ]);
 
-        // Equipo independiente en estado Dañado para validar el reporte equipos_baja_danados (FN-06)
+        // Equipo independiente en estado Solicitud de baja para validar el reporte equipos_baja_danados (PK-05)
         $this->crearEquipo([
             'codigo' => 'LEG-002',
-            'estado' => 'Dañado',
+            'estado' => 'Solicitud de baja',
             'tipo_propiedad' => 'Rentado',
             'fecha_registro' => '2026-08-15',
             'created_at' => Carbon::create(2026, 8, 15, 8, 5, 0),

@@ -32,9 +32,9 @@ class LegacyInventarioReportsBuilder
                 SUM(CASE WHEN inventario.estado = 'Disponible' THEN 1 ELSE 0 END) as disponibles,
                 SUM(CASE WHEN inventario.estado = 'Asignado' THEN 1 ELSE 0 END) as asignados,
                 SUM(CASE WHEN inventario.estado = 'En Mantenimiento' THEN 1 ELSE 0 END) as mantenimiento,
-                SUM(CASE WHEN inventario.estado = 'Reasignado' THEN 1 ELSE 0 END) as reasignados,
+                SUM(CASE WHEN inventario.estado = 'Cambio de área' THEN 1 ELSE 0 END) as cambio_area,
                 SUM(CASE WHEN inventario.estado IN ('Dañado', 'Dado de baja', 'Solicitud de baja') THEN 1 ELSE 0 END) as danados_baja,
-                SUM(CASE WHEN inventario.estado IN ('Solicitud de baja', 'Dañado', 'Dado de baja') OR inventario.estado_registro = 'Rechazado' THEN 1 ELSE 0 END) as solicitud_baja
+                SUM(CASE WHEN inventario.estado = 'Solicitud de baja' THEN 1 ELSE 0 END) as solicitud_baja
             ")
             ->groupBy('material.id_tipodematerial');
 
@@ -101,7 +101,7 @@ class LegacyInventarioReportsBuilder
             $disp = (int) $st->disponibles;
             $mantto = (int) $st->mantenimiento;
             $asig = (int) $st->asignados;
-            $cambio = (int) $st->reasignados;
+            $cambio = (int) $st->cambio_area;
             $baja = (int) $st->solicitud_baja;
             $propios = (int) $st->propios;
             $rentados = (int) $st->rentados;
@@ -160,53 +160,80 @@ class LegacyInventarioReportsBuilder
             });
         }
         $areas = $areasQ->get();
-        $invQ = Inventario::select(['id_inventario', 'area_id', 'ubicacion_fisica', 'especificaciones', 'tipo_propiedad', 'estado', 'estado_registro']);
+        $areaIds = $areas->pluck('id_area')->all();
+
+        // PK-10: Agregación SQL directa con GROUP BY area_id (elimina carga completa y loop O(N×M) en PHP)
+        $estadoFiltro = null;
         if (! empty($filtros['estado'])) {
             $estadoNorm = EstadoInventario::normalize((string) $filtros['estado']);
             if ($estadoNorm !== null && EstadoInventario::tryFrom($estadoNorm) !== null) {
-                $invQ->where('estado', $estadoNorm);
-            }
-        }
-        $inventarios = $invQ->get();
-
-        $areasById = $areas->keyBy(fn ($a) => (string) $a->id_area);
-        $asignadosPorArea = [];
-        $sinAreaDirecta = [];
-
-        foreach ($inventarios as $inv) {
-            $areaIdStr = (string) ($inv->area_id ?? '');
-            if ($areaIdStr !== '' && $areasById->has($areaIdStr)) {
-                $asignadosPorArea[$areaIdStr][] = $inv;
-                continue;
-            }
-
-            $espec = is_array($inv->especificaciones) ? $inv->especificaciones : json_decode($inv->especificaciones ?? '[]', true);
-            $especAreaIdStr = isset($espec['area_id']) ? (string) $espec['area_id'] : '';
-            if ($especAreaIdStr !== '' && $areasById->has($especAreaIdStr)) {
-                $asignadosPorArea[$especAreaIdStr][] = $inv;
-                continue;
-            }
-
-            if ($areaIdStr === '' && $especAreaIdStr === '') {
-                $ubicacion = trim((string) ($inv->ubicacion_fisica ?? ''));
-                if ($ubicacion !== '') {
-                    $sinAreaDirecta[] = ['inv' => $inv, 'ubicacion' => $ubicacion];
-                }
+                $estadoFiltro = $estadoNorm;
             }
         }
 
-        if (! empty($sinAreaDirecta)) {
-            $areasPorEspecificidad = $areas
-                ->filter(fn ($a) => trim((string) $a->nombre) !== '')
-                ->sortByDesc(fn ($a) => mb_strlen(trim((string) $a->nombre)))
-                ->values();
+        $statsByArea = collect();
+        if (! empty($areaIds)) {
+            $statsQ = Inventario::query()
+                ->whereIn('area_id', $areaIds)
+                ->selectRaw("
+                    area_id,
+                    COUNT(*) as total,
+                    SUM(CASE WHEN tipo_propiedad = 'Propio' THEN 1 ELSE 0 END) as propios,
+                    SUM(CASE WHEN tipo_propiedad = 'Rentado' THEN 1 ELSE 0 END) as rentados,
+                    SUM(CASE WHEN estado = 'Disponible' THEN 1 ELSE 0 END) as disponibles,
+                    SUM(CASE WHEN estado = 'Asignado' THEN 1 ELSE 0 END) as asignados,
+                    SUM(CASE WHEN estado = 'En Mantenimiento' THEN 1 ELSE 0 END) as mantenimiento,
+                    SUM(CASE WHEN estado = 'Cambio de área' THEN 1 ELSE 0 END) as cambio_area,
+                    SUM(CASE WHEN estado = 'Solicitud de baja' THEN 1 ELSE 0 END) as solicitud_baja
+                ")
+                ->groupBy('area_id');
 
-            foreach ($sinAreaDirecta as $item) {
-                foreach ($areasPorEspecificidad as $area) {
-                    $areaNombre = trim((string) $area->nombre);
-                    if (mb_stripos($item['ubicacion'], $areaNombre) !== false) {
-                        $asignadosPorArea[(string) $area->id_area][] = $item['inv'];
-                        break;
+            if ($estadoFiltro !== null) {
+                $statsQ->where('estado', $estadoFiltro);
+            }
+
+            $statsByArea = $statsQ->get()->keyBy(fn ($r) => (int) $r->area_id);
+        }
+
+        // Respaldo acotado SOLO para registros legacy con area_id NULL (0 filas en datos normalizados)
+        $legacyPorArea = [];
+        if (! empty($areaIds)) {
+            $sinAreaQ = Inventario::query()
+                ->select(['id_inventario', 'ubicacion_fisica', 'especificaciones', 'tipo_propiedad', 'estado'])
+                ->whereNull('area_id');
+            if ($estadoFiltro !== null) {
+                $sinAreaQ->where('estado', $estadoFiltro);
+            }
+            $sinAreaRows = $sinAreaQ->get();
+
+            if ($sinAreaRows->isNotEmpty()) {
+                $areasById = $areas->keyBy(fn ($a) => (int) $a->id_area);
+                $areasPorEspecificidad = $areas
+                    ->filter(fn ($a) => trim((string) $a->nombre) !== '')
+                    ->sortByDesc(fn ($a) => mb_strlen(trim((string) $a->nombre)))
+                    ->values();
+
+                foreach ($sinAreaRows as $inv) {
+                    $destinoAreaId = null;
+                    $espec = is_array($inv->especificaciones) ? $inv->especificaciones : json_decode($inv->especificaciones ?? '[]', true);
+                    $especAreaId = isset($espec['area_id']) && is_numeric($espec['area_id']) ? (int) $espec['area_id'] : null;
+
+                    if ($especAreaId !== null && $areasById->has($especAreaId)) {
+                        $destinoAreaId = $especAreaId;
+                    } else {
+                        $ubicacion = trim((string) ($inv->ubicacion_fisica ?? ''));
+                        if ($ubicacion !== '') {
+                            foreach ($areasPorEspecificidad as $areaCand) {
+                                if (mb_stripos($ubicacion, trim((string) $areaCand->nombre)) !== false) {
+                                    $destinoAreaId = (int) $areaCand->id_area;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    if ($destinoAreaId !== null) {
+                        $legacyPorArea[$destinoAreaId][] = $inv;
                     }
                 }
             }
@@ -215,11 +242,37 @@ class LegacyInventarioReportsBuilder
         $rows = [];
 
         foreach ($areas as $area) {
-            $areaIdStr = (string) $area->id_area;
-            $areaInventarios = collect($asignadosPorArea[$areaIdStr] ?? []);
-            $total = $areaInventarios->count();
+            $aid = (int) $area->id_area;
+            $st = $statsByArea->get($aid);
+            $leg = $legacyPorArea[$aid] ?? [];
+
+            $total = (int) ($st->total ?? 0) + count($leg);
             if ($total === 0) {
                 continue;
+            }
+
+            $propios = (int) ($st->propios ?? 0);
+            $rentados = (int) ($st->rentados ?? 0);
+            $disp = (int) ($st->disponibles ?? 0);
+            $asig = (int) ($st->asignados ?? 0);
+            $mantto = (int) ($st->mantenimiento ?? 0);
+            $cambio = (int) ($st->cambio_area ?? 0);
+            $baja = (int) ($st->solicitud_baja ?? 0);
+
+            foreach ($leg as $li) {
+                if ($li->tipo_propiedad === 'Rentado') {
+                    $rentados++;
+                } elseif ($li->tipo_propiedad === 'Propio') {
+                    $propios++;
+                }
+                match ($li->estado) {
+                    'Disponible' => $disp++,
+                    'Asignado' => $asig++,
+                    'En Mantenimiento' => $mantto++,
+                    EstadoInventario::CambioDeArea->value => $cambio++,
+                    EstadoInventario::SolicitudDeBaja->value => $baja++,
+                    default => null,
+                };
             }
 
             if ($formato === 'csv') {
@@ -227,27 +280,14 @@ class LegacyInventarioReportsBuilder
                     'depto' => $area->departamento?->nombre ?? 'N/A',
                     'area' => $area->nombre,
                     'total' => (string) $total,
-                    'propio' => (string) $areaInventarios->where('tipo_propiedad', 'Propio')->count(),
-                    'renta' => (string) $areaInventarios->where('tipo_propiedad', 'Rentado')->count(),
-                    'disponibles' => (string) $areaInventarios->where('estado', 'Disponible')->count(),
-                    'asignados' => (string) $areaInventarios->where('estado', 'Asignado')->count(),
+                    'propio' => (string) $propios,
+                    'renta' => (string) $rentados,
+                    'disponibles' => (string) $disp,
+                    'asignados' => (string) $asig,
                 ];
                 continue;
             }
 
-            $disp = $areaInventarios->where('estado', 'Disponible')->count();
-            $mantto = $areaInventarios->where('estado', 'En Mantenimiento')->count();
-            $asig = $areaInventarios->where('estado', 'Asignado')->count();
-            $cambio = $areaInventarios->where('estado', 'Reasignado')->count();
-            $baja = $areaInventarios->where(function ($i) {
-                return in_array($i->estado, [
-                    EstadoInventario::SolicitudDeBaja->value,
-                    EstadoInventario::Danado->value,
-                    EstadoInventario::DadoDeBaja->value,
-                ], true) || $i->estado_registro === 'Rechazado';
-            })->count();
-            $propios = $areaInventarios->where('tipo_propiedad', 'Propio')->count();
-            $rentados = $areaInventarios->where('tipo_propiedad', 'Rentado')->count();
             $deptoNombre = $area->departamento?->nombre ?? 'Sin depto';
 
             if ($formato === 'xlsx') {

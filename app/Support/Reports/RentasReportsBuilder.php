@@ -43,6 +43,7 @@ class RentasReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $q = Inventario::where('tipo_propiedad', 'Rentado')
             ->whereNotIn('estado', self::ESTADOS_EXCLUIDOS)
             ->with(['material', 'proveedor', 'area']);
@@ -62,7 +63,7 @@ class RentasReportsBuilder
                 $inv->proveedor?->nombre_empresa ?? 'Sin proveedor',
                 SigemReportExporter::resolverAreaNombre($inv),
                 SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                SigemReportExporter::resolverReceptorNombre($inv),
+                SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                 $ini,
                 SigemReportExporter::resolverHoraRegistro($inv),
                 $fin,
@@ -77,6 +78,7 @@ class RentasReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $hoy = Carbon::now()->startOfDay();
         $limite = $hoy->copy()->addMonths(6)->endOfDay();
 
@@ -97,7 +99,7 @@ class RentasReportsBuilder
                     max(0, $diasRestantes) . ' días',
                     SigemReportExporter::resolverAreaNombre($inv),
                     SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                    SigemReportExporter::resolverReceptorNombre($inv),
+                    SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                     SigemReportExporter::resolverFechaRegistro($inv),
                     SigemReportExporter::resolverHoraRegistro($inv),
                     SigemReportExporter::resolverTipoPropiedad($inv),
@@ -112,6 +114,7 @@ class RentasReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $hoy = Carbon::now()->startOfDay();
         $q = Inventario::where('tipo_propiedad', 'Rentado')
             ->whereNotIn('estado', self::ESTADOS_EXCLUIDOS)
@@ -129,7 +132,7 @@ class RentasReportsBuilder
                     $inv->proveedor?->nombre_empresa ?? 'Sin proveedor',
                     SigemReportExporter::resolverAreaNombre($inv),
                     SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                    SigemReportExporter::resolverReceptorNombre($inv),
+                    SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                     SigemReportExporter::resolverFechaRegistro($inv),
                     SigemReportExporter::resolverHoraRegistro($inv),
                     $fechaFin->format('d/m/Y'),
@@ -145,15 +148,36 @@ class RentasReportsBuilder
     protected function rentasGastoMensual(array $filtros = []): array
     {
         $rows = [];
-        $q = Inventario::where('tipo_propiedad', 'Rentado')
-            ->whereNotIn('estado', self::ESTADOS_EXCLUIDOS);
-        SigemReportExporter::aplicarFiltrosInventario($q, $filtros);
-        $rentados = $q->get();
-        $agrupados = $rentados->groupBy(function ($inv) {
-            $fecha = $inv->fecha_inicio_renta ?? $inv->created_at ?? Carbon::now();
+        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        $ymExpr = $driver === 'sqlite'
+            ? "strftime('%Y-%m', COALESCE(inventario.fecha_inicio_renta, inventario.created_at))"
+            : "DATE_FORMAT(COALESCE(inventario.fecha_inicio_renta, inventario.created_at), '%Y-%m')";
+        $costoRawExpr = $driver === 'sqlite'
+            ? "json_extract(inventario.especificaciones, '$.costo_renta')"
+            : "NULLIF(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(inventario.especificaciones, '$.costo_renta')), 'null'), '')";
+        $costoNumExpr = $driver === 'sqlite'
+            ? "CASE WHEN {$costoRawExpr} IS NOT NULL AND typeof({$costoRawExpr}) IN ('integer','real') THEN CAST({$costoRawExpr} AS REAL) ELSE 0 END"
+            : "CASE WHEN {$costoRawExpr} REGEXP '^-?[0-9]+(\\\\.[0-9]+)?$' THEN CAST({$costoRawExpr} AS DECIMAL(14,2)) ELSE 0 END";
+        $tieneCostoExpr = $driver === 'sqlite'
+            ? "CASE WHEN {$costoRawExpr} IS NOT NULL AND typeof({$costoRawExpr}) IN ('integer','real') THEN 1 ELSE 0 END"
+            : "CASE WHEN {$costoRawExpr} REGEXP '^-?[0-9]+(\\\\.[0-9]+)?$' THEN 1 ELSE 0 END";
 
-            return Carbon::parse($fecha)->format('Y-m');
-        })->sortKeysDesc();
+        // PK-13: Agrupación mensual en SQL con GROUP BY (sin cargar todos los modelos a PHP)
+        $q = Inventario::query()
+            ->where('inventario.tipo_propiedad', 'Rentado')
+            ->whereNotIn('inventario.estado', self::ESTADOS_EXCLUIDOS);
+        SigemReportExporter::aplicarFiltrosInventario($q, $filtros);
+
+        $agrupados = $q
+            ->selectRaw("
+                {$ymExpr} as ym,
+                COUNT(*) as cant,
+                SUM({$costoNumExpr}) as costo_total,
+                SUM({$tieneCostoExpr}) as con_costo
+            ")
+            ->groupByRaw($ymExpr)
+            ->orderByDesc('ym')
+            ->get();
 
         $mesesNombres = [
             '01' => 'Enero', '02' => 'Febrero', '03' => 'Marzo', '04' => 'Abril',
@@ -161,19 +185,16 @@ class RentasReportsBuilder
             '09' => 'Septiembre', '10' => 'Octubre', '11' => 'Noviembre', '12' => 'Diciembre',
         ];
 
-        foreach ($agrupados as $ym => $grupo) {
+        foreach ($agrupados as $grupo) {
+            $ym = (string) ($grupo->ym ?: Carbon::now()->format('Y-m'));
+            if (! str_contains($ym, '-')) {
+                continue;
+            }
             [$anio, $mesNum] = explode('-', $ym);
             $mesTexto = ($mesesNombres[$mesNum] ?? $mesNum) . ' ' . $anio;
-            $cant = $grupo->count();
-            $costoTotal = 0.0;
-            $tieneCostoRegistrado = false;
-            foreach ($grupo as $item) {
-                $costoRaw = $item->especificaciones['costo_renta'] ?? null;
-                if ($costoRaw !== null && is_numeric($costoRaw)) {
-                    $costoTotal += (float) $costoRaw;
-                    $tieneCostoRegistrado = true;
-                }
-            }
+            $cant = (int) $grupo->cant;
+            $tieneCostoRegistrado = ((int) ($grupo->con_costo ?? 0)) > 0;
+            $costoTotal = (float) ($grupo->costo_total ?? 0);
 
             $rows[] = [
                 $mesTexto,
@@ -220,6 +241,7 @@ class RentasReportsBuilder
     protected function rentSeguimiento(array $filtros): array
     {
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $q = Inventario::where('tipo_propiedad', 'Rentado')
             ->whereNotIn('estado', self::ESTADOS_EXCLUIDOS)
             ->with(['material', 'proveedor', 'area']);
@@ -256,7 +278,7 @@ class RentasReportsBuilder
                     $badgeTexto,
                     SigemReportExporter::resolverAreaNombre($inv),
                     SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                    SigemReportExporter::resolverReceptorNombre($inv),
+                    SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                     SigemReportExporter::resolverHoraRegistro($inv),
                     SigemReportExporter::resolverTipoPropiedad($inv),
                 ],

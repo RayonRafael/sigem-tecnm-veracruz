@@ -89,12 +89,24 @@ trait ConUbicacionInventario
     }
 
     /**
-     * FN-12: Prioriza el nombre vivo del Receptor en BD sobre el caché JSON (evita nombres desactualizados).
+     * FN-12 + PK-01: Prioriza el nombre vivo del Receptor en BD usando el mapa cacheado
+     * compartido (evita N+1 de Receptor::find() por equipo).
      */
     public function getReceptorNombreAttribute(): ?string
     {
-        return $this->receptor?->nombre_completo
-            ?? ($this->especificaciones['receptor_nombre'] ?? null);
+        $receptorId = $this->id_receptor;
+        if ($receptorId !== null) {
+            if ($this->receptorResuelto !== null && $this->receptorResueltoId === $receptorId) {
+                return $this->receptorResuelto->nombre_completo;
+            }
+
+            $mapa = \App\Support\SigemReportExporter::getReceptoresMap();
+            if (isset($mapa[$receptorId]) && $mapa[$receptorId] !== '') {
+                return $mapa[$receptorId];
+            }
+        }
+
+        return $this->especificaciones['receptor_nombre'] ?? null;
     }
 
     public function getDepartamentoIdAttribute(): ?int

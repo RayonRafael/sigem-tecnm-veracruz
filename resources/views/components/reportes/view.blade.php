@@ -122,6 +122,11 @@
                 : $primerReporteId;
             $repActivo = $reportesSeccion->firstWhere('id', $activoId);
 
+            // PK-06: En Gráficas, hidratar únicamente la gráfica activa (las otras 11 quedan lazy)
+            if ($esSeccionGraficas && $repActivo && empty($repActivo['data_loaded'])) {
+                $repActivo = $livewire->obtenerDatosGraficaActiva($repActivo['id']) ?? $repActivo;
+            }
+
             $reportesConFechas = $livewire->getReportesIdsConFechas($reportesSeccion);
             $mostrarControlesFecha = count($reportesConFechas) > 0;
             $usaFechasInicial = $activoId !== null && in_array($activoId, $reportesConFechas, true);
@@ -157,7 +162,10 @@
                                 $esTabActivo = $tabId === $activoId;
                                 $tabTituloUi = $repTab['titulo_ui'] ?? $repTab['titulo'];
                                 $tabTituloLegacy = $repTab['titulo'] ?? $tabTituloUi;
-                                $tabConteo = count($repTab['rows'] ?? []);
+                                $tabCargado = $esTabActivo ? true : (bool) ($repTab['data_loaded'] ?? true);
+                                $tabConteo = $esTabActivo
+                                    ? count($repActivo['rows'] ?? [])
+                                    : count($repTab['rows'] ?? []);
                             @endphp
                             <button type="button"
                                     role="tab"
@@ -165,13 +173,15 @@
                                     wire:key="sigem-level2-tab-{{ $tabId }}"
                                     wire:click="cambiarReporteActivo('{{ $tabId }}')"
                                     @click="openId = '{{ $tabId }}'"
-                                    title="{{ $tabTituloUi }} ({{ $tabConteo }})"
+                                    title="{{ $tabCargado ? "{$tabTituloUi} ({$tabConteo})" : $tabTituloUi }}"
                                     class="sigem-subtab-btn sigem-level2-btn {{ $esTabActivo ? 'is-active' : '' }}">
                                 <span class="sigem-level2-btn-label">{{ $repTab['emoji'] }} {{ $tabTituloUi }}</span>
                                 @if ($tabTituloLegacy !== $tabTituloUi)
                                     <span class="sr-only">{{ $tabTituloLegacy }}</span>
                                 @endif
-                                <span class="sigem-subtab-count">({{ $tabConteo }})</span>
+                                @if ($tabCargado)
+                                    <span class="sigem-subtab-count">({{ $tabConteo }})</span>
+                                @endif
                             </button>
                         @endforeach
                     </div>

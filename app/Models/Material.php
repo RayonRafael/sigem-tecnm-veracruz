@@ -220,9 +220,11 @@ class Material extends Model
             })
             ->groupBy('d.id_producto');
 
+        $fnMax = DB::connection()->getDriverName() === 'sqlite' ? 'MAX' : 'GREATEST';
+
         return $query
             ->leftJoinSub($invSub, 'sigem_inv_stock', 'sigem_inv_stock.inv_producto_id', '=', 'material.id_producto')
             ->leftJoinSub($solSub, 'sigem_sol_stock', 'sigem_sol_stock.sol_producto_id', '=', 'material.id_producto')
-            ->whereRaw('(COALESCE(sigem_inv_stock.inv_disponible, 0) - COALESCE(sigem_sol_stock.sol_comprometido, 0)) < material.stock_minimo');
+            ->whereRaw("{$fnMax}(0, COALESCE(sigem_inv_stock.inv_disponible, 0) - COALESCE(sigem_sol_stock.sol_comprometido, 0)) < material.stock_minimo");
     }
 }

@@ -15,7 +15,9 @@ use App\Models\Solicitud;
 use App\Models\TipoMaterial;
 use App\Models\UnidadMedida;
 use App\Models\User;
+use App\Support\SigemReportExporter;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 
@@ -61,21 +63,25 @@ class ConfigBitacoraService
      */
     public static function getBitacoraModelos(): array
     {
-        $tiposPresentes = Activity::query()
-            ->whereNotNull('subject_type')
-            ->where('subject_type', '!=', '')
-            ->distinct()
-            ->pluck('subject_type');
+        $ver = SigemReportExporter::cacheVersion();
 
-        $modelos = [];
-        foreach ($tiposPresentes as $clase) {
-            $cls = (string) $clase;
-            $modelos[$cls] = self::MODELO_LABELS[$cls] ?? class_basename($cls);
-        }
+        return Cache::remember("sigem_bitacora_modelos_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function (): array {
+            $tiposPresentes = Activity::query()
+                ->whereNotNull('subject_type')
+                ->where('subject_type', '!=', '')
+                ->distinct()
+                ->pluck('subject_type');
 
-        asort($modelos, SORT_NATURAL | SORT_FLAG_CASE);
+            $modelos = [];
+            foreach ($tiposPresentes as $clase) {
+                $cls = (string) $clase;
+                $modelos[$cls] = self::MODELO_LABELS[$cls] ?? class_basename($cls);
+            }
 
-        return $modelos;
+            asort($modelos, SORT_NATURAL | SORT_FLAG_CASE);
+
+            return $modelos;
+        });
     }
 
     /**
@@ -98,23 +104,45 @@ class ConfigBitacoraService
      */
     public static function getBitacoraAcciones(): array
     {
-        $acciones = self::EVENTO_LABELS;
+        $ver = SigemReportExporter::cacheVersion();
 
-        $eventosDb = Activity::query()
-            ->whereNotNull('event')
-            ->where('event', '!=', '')
-            ->distinct()
-            ->orderBy('event')
-            ->pluck('event');
+        return Cache::remember("sigem_bitacora_acciones_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function (): array {
+            $acciones = self::EVENTO_LABELS;
 
-        foreach ($eventosDb as $ev) {
-            $key = (string) $ev;
-            if (! array_key_exists($key, $acciones)) {
-                $acciones[$key] = ucfirst(str_replace('_', ' ', $key));
+            $eventosDb = Activity::query()
+                ->whereNotNull('event')
+                ->where('event', '!=', '')
+                ->distinct()
+                ->orderBy('event')
+                ->pluck('event');
+
+            foreach ($eventosDb as $ev) {
+                $key = (string) $ev;
+                if (! array_key_exists($key, $acciones)) {
+                    $acciones[$key] = ucfirst(str_replace('_', ' ', $key));
+                }
             }
-        }
 
-        return $acciones;
+            return $acciones;
+        });
+    }
+
+    /**
+     * Busca IDs de inventario coincidentes por código o serie con límite defensivo (PK-15).
+     *
+     * @return list<int>
+     */
+    public static function buscarInventarioIds(string $termino, int $limit = 500): array
+    {
+        return Inventario::withTrashed()
+            ->where(function ($iq) use ($termino) {
+                $iq->where('codigo', 'like', "%{$termino}%")
+                    ->orWhere('num_serie', 'like', "%{$termino}%");
+            })
+            ->limit(max(1, $limit))
+            ->pluck('id_inventario')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     protected static function construirQueryBitacora(array $filtros = [])
@@ -123,13 +151,7 @@ class ConfigBitacoraService
 
         if (! empty($filtros['search'])) {
             $s = trim((string) $filtros['search']);
-            $invMatchIds = Inventario::withTrashed()
-                ->where(function ($iq) use ($s) {
-                    $iq->where('codigo', 'like', "%{$s}%")
-                        ->orWhere('num_serie', 'like', "%{$s}%");
-                })
-                ->pluck('id_inventario')
-                ->all();
+            $invMatchIds = self::buscarInventarioIds($s);
 
             $query->where(function ($q) use ($s, $invMatchIds) {
                 $q->where('description', 'like', "%{$s}%")

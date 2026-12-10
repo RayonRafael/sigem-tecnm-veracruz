@@ -24,6 +24,9 @@ class LegacyOperacionReportsBuilder
             if ($estadoNorm !== null && EstadoMantenimiento::tryFrom($estadoNorm) !== null) {
                 $mantsQ->where('estado', $estadoNorm);
             }
+        } else {
+            // PK-04: Por defecto listar solo mantenimientos activos (en curso / pendientes de revisión)
+            $mantsQ->whereIn('estado', EstadoMantenimiento::activos());
         }
         if (! empty($filtros['tipo']) && in_array((string) $filtros['tipo'], TipoMantenimiento::values(), true)) {
             $mantsQ->where('tipo_mantenimiento', (string) $filtros['tipo']);
@@ -66,6 +69,7 @@ class LegacyOperacionReportsBuilder
         }
 
         $mantenimientos = $mantsQ->get();
+        $receptoresMap = \App\Support\SigemReportExporter::getReceptoresMap();
         $rows = [];
 
         if ($formato === 'csv') {
@@ -77,7 +81,7 @@ class LegacyOperacionReportsBuilder
                     'equipo' => $inv?->material?->nombre ?? 'N/A',
                     'area' => $inv?->area?->nombre ?? 'Sin área',
                     'departamento' => $inv?->departamento?->nombre ?? $inv?->area?->departamento?->nombre ?? 'Sin depto',
-                    'receptor' => self::extraerReceptor($inv),
+                    'receptor' => self::extraerReceptor($inv, $receptoresMap),
                     'fecha' => $m->fecha_solicitud ? $m->fecha_solicitud->format('d/m/Y') : ($inv?->fecha_registro?->format('d/m/Y') ?? '—'),
                     'hora' => $m->created_at ? $m->created_at->format('H:i') : ($inv?->created_at?->format('H:i') ?? '—'),
                     'propiedad' => $esPropio ? 'Propio' : 'Rentado',
@@ -107,7 +111,7 @@ class LegacyOperacionReportsBuilder
             $categoria = $inv?->material?->tipo?->nombre ?? $inv?->subtipo ?? 'General';
             $area = $inv?->area?->nombre ?? ($inv?->ubicacion_fisica ?: 'Sin área');
             $depto = $inv?->departamento?->nombre ?? $inv?->area?->departamento?->nombre ?? 'Sin depto';
-            $receptor = self::extraerReceptor($inv);
+            $receptor = self::extraerReceptor($inv, $receptoresMap);
             $fechaStr = $m->fecha_solicitud ? $m->fecha_solicitud->format('d/m/Y') : ($inv?->fecha_registro?->format('d/m/Y') ?? '—');
             $horaStr = $m->created_at ? $m->created_at->format('H:i') : ($inv?->created_at?->format('H:i') ?? '—');
             $tipoProp = $inv?->tipo_propiedad ?? 'Propio';
@@ -149,21 +153,16 @@ class LegacyOperacionReportsBuilder
 
     public static function equiposBajaDanados(string $fecha, string $formato, array $filtros = []): array
     {
-        $invQ = Inventario::with(['material.tipo', 'area.departamento', 'departamento'])
-            ->where(function ($q) {
-                $q->whereIn('estado', [
-                    EstadoInventario::SolicitudDeBaja->value,
-                    EstadoInventario::Danado->value,
-                    EstadoInventario::DadoDeBaja->value,
-                ])
-                    ->orWhere('estado_registro', 'Rechazado');
-            });
+        $invQ = Inventario::with(['material.tipo', 'area.departamento', 'departamento']);
 
         if (! empty($filtros['estado'])) {
             $estadoNorm = EstadoInventario::normalize((string) $filtros['estado']);
             if ($estadoNorm !== null && EstadoInventario::tryFrom($estadoNorm) !== null) {
                 $invQ->where('estado', $estadoNorm);
             }
+        } else {
+            // PK-05: "Solicitudes de baja" cuenta únicamente estado 'Solicitud de baja' (sin mezclar Dañado/Dado de baja/Rechazado)
+            $invQ->where('estado', EstadoInventario::SolicitudDeBaja->value);
         }
         if (! empty($filtros['departamento_id'])) {
             $deptoId = (int) $filtros['departamento_id'];
@@ -211,6 +210,7 @@ class LegacyOperacionReportsBuilder
             ->latest('updated_at')
             ->get();
 
+        $receptoresMap = \App\Support\SigemReportExporter::getReceptoresMap();
         $rows = [];
 
         if ($formato === 'csv') {
@@ -220,7 +220,7 @@ class LegacyOperacionReportsBuilder
                     'material' => $i->material?->nombre ?? 'N/A',
                     'area' => $i->area?->nombre ?? 'Sin área',
                     'departamento' => $i->departamento?->nombre ?? $i->area?->departamento?->nombre ?? 'Sin depto',
-                    'receptor' => self::extraerReceptor($i),
+                    'receptor' => self::extraerReceptor($i, $receptoresMap),
                     'fecha' => $i->fecha_baja ? $i->fecha_baja->format('d/m/Y') : ($i->fecha_registro ? $i->fecha_registro->format('d/m/Y') : '—'),
                     'hora' => $i->created_at ? $i->created_at->format('H:i') : '—',
                     'propiedad' => $i->tipo_propiedad ?? 'Propio',
@@ -248,7 +248,7 @@ class LegacyOperacionReportsBuilder
             $categoria = $i->material?->tipo?->nombre ?? $i->subtipo ?? 'General';
             $area = $i->area?->nombre ?? ($i->ubicacion_fisica ?: 'Sin área');
             $depto = $i->departamento?->nombre ?? $i->area?->departamento?->nombre ?? 'Sin depto';
-            $receptor = self::extraerReceptor($i);
+            $receptor = self::extraerReceptor($i, $receptoresMap);
             $tipoProp = $i->tipo_propiedad ?? 'Propio';
 
             if ($formato === 'xlsx') {
@@ -284,15 +284,33 @@ class LegacyOperacionReportsBuilder
         ];
     }
 
-    protected static function extraerReceptor(?Inventario $inv): string
+    protected static function extraerReceptor(?Inventario $inv, ?array $receptoresMap = null): string
     {
-        if (! $inv) {
-            return '—';
-        }
+        return \App\Support\SigemReportExporter::resolverReceptorNombreSafe($inv, $receptoresMap);
+    }
 
-        $specs = is_array($inv->especificaciones) ? $inv->especificaciones : json_decode($inv->especificaciones ?? '[]', true);
-        $nombre = trim((string) ($specs['receptor_nombre'] ?? ''));
+    /**
+     * Conteo SQL ligero sin hidratar filas completas para reportes principales (PK-12).
+     */
+    public static function countSinFiltros(string $reportId): int
+    {
+        $ver = \App\Support\SigemReportExporter::cacheVersion();
+        $user = auth()->user();
+        $scope = (! $user || $user->esAdmin()) ? 'admin' : ('ss_' . $user->id);
+        $cacheKey = "sigem_legacy_cnt_v{$ver}_{$scope}_{$reportId}";
 
-        return $nombre !== '' ? $nombre : '—';
+        return (int) \Illuminate\Support\Facades\Cache::remember($cacheKey, \App\Support\SigemReportExporter::CACHE_TTL_SECONDS, static function () use ($reportId, $user): int {
+            return match ($reportId) {
+                'equipos_mantenimiento' => Mantenimiento::whereIn('estado', EstadoMantenimiento::activos())->count(),
+                'equipos_baja_danados' => Inventario::where('estado', EstadoInventario::SolicitudDeBaja->value)->count(),
+                'movimientos_recientes' => min(
+                    50,
+                    \Spatie\Activitylog\Models\Activity::query()
+                        ->when($user && ! $user->esAdmin(), fn ($q) => $q->where('causer_id', (int) $user->id))
+                        ->count()
+                ),
+                default => count(\App\Support\SigemLegacyReportBuilder::generar($reportId, 'pantalla', [])['rows'] ?? []),
+            };
+        });
     }
 }

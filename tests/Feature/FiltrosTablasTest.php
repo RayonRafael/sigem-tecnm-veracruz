@@ -170,7 +170,7 @@ class FiltrosTablasTest extends TestCase
         ]);
         $this->crearEquipo([
             'codigo' => 'EQ-DAN-003',
-            'estado' => EstadoInventario::Danado->value,
+            'estado' => EstadoInventario::SolicitudDeBaja->value,
             'departamento_id' => $this->deptoIndustrial->id_departamento,
             'area_id' => $this->areaLab->id_area,
         ]);

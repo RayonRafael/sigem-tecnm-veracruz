@@ -13,6 +13,7 @@ use App\Support\Reports\SigemReportChartBuilder;
 use App\Support\Reports\SigemReportMetadataHelper;
 use App\Support\Reports\SigemReportRowResolver;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -74,12 +75,23 @@ class SigemReportExporter
 
     public static function clearCache(): void
     {
+        SigemReportRowResolver::clearMemoryCache();
+
         if (self::$deferCacheInvalidation) {
             return;
         }
 
         Cache::add(self::CACHE_VERSION_KEY, 1);
         Cache::increment(self::CACHE_VERSION_KEY);
+
+        if (config('cache.default') === 'database') {
+            try {
+                DB::table(config('cache.stores.database.table', 'cache'))
+                    ->where('expiration', '<=', time())
+                    ->delete();
+            } catch (\Throwable) {
+            }
+        }
     }
 
     public static function getCatalogo(): array
@@ -121,30 +133,35 @@ class SigemReportExporter
         return $resultado;
     }
 
+    public static function buildReportCacheKey(string $tipo, array $filtros = []): string
+    {
+        $canonical = self::$aliasMap[$tipo] ?? $tipo;
+
+        return SigemReportRowResolver::construirFiltrosYCacheKey($canonical, $filtros)[1];
+    }
+
     public static function getReportData(string $tipo, array $filtros = []): array
     {
         $canonical = self::$aliasMap[$tipo] ?? $tipo;
-        $filtrosNorm = [
-            'search' => ! empty($filtros['search']) ? trim((string) $filtros['search']) : '',
-            'fecha_desde' => ! empty($filtros['fecha_desde']) ? (string) $filtros['fecha_desde'] : '',
-            'fecha_hasta' => ! empty($filtros['fecha_hasta']) ? (string) $filtros['fecha_hasta'] : '',
-            'departamento_id' => ! empty($filtros['departamento_id']) ? (string) $filtros['departamento_id'] : '',
-            'area_id' => ! empty($filtros['area_id']) ? (string) $filtros['area_id'] : '',
-            'aula' => ! empty($filtros['aula']) ? (string) $filtros['aula'] : '',
-            'estado' => ! empty($filtros['estado']) ? trim((string) $filtros['estado']) : '',
-            'tipo' => ! empty($filtros['tipo']) ? trim((string) $filtros['tipo']) : '',
-            'marca_id' => ! empty($filtros['marca_id']) ? (string) $filtros['marca_id'] : '',
-            'proveedor_id' => ! empty($filtros['proveedor_id']) ? (string) $filtros['proveedor_id'] : '',
-            'tipo_propiedad' => ! empty($filtros['tipo_propiedad']) ? trim((string) $filtros['tipo_propiedad']) : '',
-            'usuario_id' => ! empty($filtros['usuario_id']) ? (string) $filtros['usuario_id'] : '',
-        ];
+        [$filtrosNorm, $cacheKey] = SigemReportRowResolver::construirFiltrosYCacheKey($canonical, $filtros);
 
-        $ver = self::cacheVersion();
-        $cacheKey = 'sigem_rep_v' . $ver . '_' . $canonical . '_' . md5(json_encode($filtrosNorm));
+        return Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, fn () => self::computeReportData($canonical, $filtrosNorm));
+    }
 
-        return Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, function () use ($canonical, $filtrosNorm) {
-            return self::computeReportData($canonical, $filtrosNorm);
-        });
+    public static function countSinFiltros(string $tipo): int
+    {
+        return SigemReportRowResolver::countReportSinFiltros(self::$aliasMap[$tipo] ?? $tipo);
+    }
+
+    /** @return array<int, string> */
+    public static function getReceptoresMap(): array
+    {
+        return SigemReportRowResolver::getReceptoresMap();
+    }
+
+    public static function resolverReceptorNombreSafe(?Inventario $inv, ?array $receptoresMap = null): string
+    {
+        return SigemReportRowResolver::resolverReceptorNombre($inv, $receptoresMap);
     }
 
     /**
@@ -309,9 +326,9 @@ class SigemReportExporter
         return SigemReportRowResolver::resolverDeptoNombre($inv, $deptosMap);
     }
 
-    public static function resolverReceptorNombre(?Inventario $inv): string
+    public static function resolverReceptorNombre(?Inventario $inv, ?array $receptoresMap = null): string
     {
-        return SigemReportRowResolver::resolverReceptorNombre($inv);
+        return SigemReportRowResolver::resolverReceptorNombre($inv, $receptoresMap);
     }
 
     public static function resolverFechaRegistro(?Inventario $inv): string

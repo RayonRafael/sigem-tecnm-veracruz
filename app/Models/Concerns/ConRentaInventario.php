@@ -75,43 +75,53 @@ trait ConRentaInventario
     }
 
     /**
-     * Resumen consolidado de equipos rentados para Dashboard y alertas (cacheado O(1) con versión de reportes).
+     * Resumen consolidado de equipos rentados para Dashboard y alertas (SQL directo + cacheado O(1), PK-13).
      *
-     * @return array{total: int, vigentes: int, por_vencer: int, vencidas: int}
+     * @return array{total: int, vigentes: int, por_vencer: int, vencidas: int, sin_fecha: int}
      */
     public static function resumenRentas(): array
     {
         $ver = SigemReportExporter::cacheVersion();
-        $hoy = Carbon::now()->toDateString();
+        $hoy = Carbon::now()->startOfDay();
+        $hoyStr = $hoy->toDateString();
+        $limiteStr = $hoy->copy()->addMonths(6)->toDateString();
 
-        return Cache::remember("sigem_resumen_rentas_v{$ver}_{$hoy}", SigemReportExporter::CACHE_TTL_SECONDS, function () {
-            $rentados = static::query()
-                ->select(['id_inventario', 'estado', 'tipo_propiedad', 'fecha_registro', 'fecha_fin_renta', 'especificaciones'])
+        return Cache::remember("sigem_resumen_rentas_v{$ver}_{$hoyStr}", SigemReportExporter::CACHE_TTL_SECONDS, function () use ($hoyStr, $limiteStr): array {
+            $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+            $fechaFinExpr = $driver === 'sqlite'
+                ? "COALESCE(
+                    NULLIF(NULLIF(json_extract(especificaciones, '$.renta_fecha_fin'), 'null'), ''),
+                    date(fecha_fin_renta),
+                    CASE WHEN fecha_registro IS NOT NULL THEN date(fecha_registro, '+3 years') ELSE NULL END
+                )"
+                : "COALESCE(
+                    STR_TO_DATE(SUBSTRING(NULLIF(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(especificaciones, '$.renta_fecha_fin')), 'null'), ''), 1, 10), '%Y-%m-%d'),
+                    DATE(fecha_fin_renta),
+                    CASE WHEN fecha_registro IS NOT NULL THEN DATE_ADD(DATE(fecha_registro), INTERVAL 3 YEAR) ELSE NULL END
+                )";
+
+            $agg = static::toBase()
+                ->whereNull('deleted_at')
                 ->where('tipo_propiedad', 'Rentado')
                 ->whereNotIn('estado', [
                     \App\Enums\EstadoInventario::DadoDeBaja->value,
                     \App\Enums\EstadoInventario::DevueltoAProveedor->value,
                 ])
-                ->get();
-
-            $vigentes = 0;
-            $porVencer = 0;
-            $vencidas = 0;
-
-            foreach ($rentados as $inv) {
-                match ($inv->renta_estado) {
-                    'Vencida' => $vencidas++,
-                    'Por vencer' => $porVencer++,
-                    'Vigente' => $vigentes++,
-                    default => null,
-                };
-            }
+                ->selectRaw("
+                    COUNT(*) as total,
+                    SUM(CASE WHEN ({$fechaFinExpr}) IS NOT NULL AND ({$fechaFinExpr}) < ? THEN 1 ELSE 0 END) as vencidas,
+                    SUM(CASE WHEN ({$fechaFinExpr}) IS NOT NULL AND ({$fechaFinExpr}) >= ? AND ({$fechaFinExpr}) <= ? THEN 1 ELSE 0 END) as por_vencer,
+                    SUM(CASE WHEN ({$fechaFinExpr}) IS NOT NULL AND ({$fechaFinExpr}) > ? THEN 1 ELSE 0 END) as vigentes,
+                    SUM(CASE WHEN ({$fechaFinExpr}) IS NULL THEN 1 ELSE 0 END) as sin_fecha
+                ", [$hoyStr, $hoyStr, $limiteStr, $limiteStr])
+                ->first();
 
             return [
-                'total' => $rentados->count(),
-                'vigentes' => $vigentes,
-                'por_vencer' => $porVencer,
-                'vencidas' => $vencidas,
+                'total' => (int) ($agg->total ?? 0),
+                'vigentes' => (int) ($agg->vigentes ?? 0),
+                'por_vencer' => (int) ($agg->por_vencer ?? 0),
+                'vencidas' => (int) ($agg->vencidas ?? 0),
+                'sin_fecha' => (int) ($agg->sin_fecha ?? 0),
             ];
         });
     }

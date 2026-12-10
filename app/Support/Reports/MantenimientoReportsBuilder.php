@@ -152,11 +152,19 @@ class MantenimientoReportsBuilder
     protected function mantenimientoPorMes(array $filtros): array
     {
         $rows = [];
-        $mantQ = Mantenimiento::query()->select(['id_mantenimiento', 'fecha_solicitud'])->whereNotNull('fecha_solicitud');
-        $this->aplicarFiltrosMantenimiento($mantQ, $filtros);
-        $mants = $mantQ->get();
+        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        $ymExpr = $driver === 'sqlite'
+            ? "strftime('%Y-%m', mantenimiento.fecha_solicitud)"
+            : "DATE_FORMAT(mantenimiento.fecha_solicitud, '%Y-%m')";
 
-        $agrupados = $mants->groupBy(fn ($m) => Carbon::parse($m->fecha_solicitud)->format('Y-m'))->sortKeysDesc();
+        // PK-13: Agrupación mensual en SQL con GROUP BY
+        $mantQ = Mantenimiento::query()->whereNotNull('mantenimiento.fecha_solicitud');
+        $this->aplicarFiltrosMantenimiento($mantQ, $filtros);
+        $agrupados = $mantQ
+            ->selectRaw("{$ymExpr} as ym, COUNT(*) as total")
+            ->groupByRaw($ymExpr)
+            ->orderByDesc('ym')
+            ->get();
 
         $mesesNombres = [
             '01' => 'Enero', '02' => 'Febrero', '03' => 'Marzo', '04' => 'Abril',
@@ -164,10 +172,14 @@ class MantenimientoReportsBuilder
             '09' => 'Septiembre', '10' => 'Octubre', '11' => 'Noviembre', '12' => 'Diciembre',
         ];
 
-        foreach ($agrupados as $ym => $grupo) {
+        foreach ($agrupados as $grupo) {
+            $ym = (string) ($grupo->ym ?? '');
+            if (! str_contains($ym, '-')) {
+                continue;
+            }
             [$anio, $mesNum] = explode('-', $ym);
             $mesTexto = $mesesNombres[$mesNum] ?? $mesNum;
-            $rows[] = [$mesTexto, $anio, $grupo->count()];
+            $rows[] = [$mesTexto, $anio, (int) $grupo->total];
         }
 
         return $rows;
@@ -177,6 +189,7 @@ class MantenimientoReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $mantsQ = Mantenimiento::with(['inventario.material', 'inventario.departamento', 'inventario.area.departamento'])
             ->whereIn('estado', EstadoMantenimiento::activos());
         $this->aplicarFiltrosMantenimiento($mantsQ, $filtros);
@@ -190,7 +203,7 @@ class MantenimientoReportsBuilder
                 $inv?->material?->nombre ?? $inv?->subtipo ?? 'Equipo',
                 SigemReportExporter::resolverAreaNombre($inv),
                 SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                SigemReportExporter::resolverReceptorNombre($inv),
+                SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                 $m->fecha_solicitud ? Carbon::parse($m->fecha_solicitud)->format('d/m/Y') : '—',
                 $horaMant,
                 SigemReportExporter::resolverTipoPropiedad($inv),
@@ -233,6 +246,7 @@ class MantenimientoReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $mants = Mantenimiento::with(['inventario.material', 'inventario.area'])->orderBy('fecha_solicitud', 'desc');
         $this->aplicarFiltrosMantenimiento($mants, $filtros);
 
@@ -244,7 +258,7 @@ class MantenimientoReportsBuilder
                 $inv?->material?->nombre ?? $inv?->subtipo ?? 'Equipo',
                 SigemReportExporter::resolverAreaNombre($inv),
                 SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                SigemReportExporter::resolverReceptorNombre($inv),
+                SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                 $m->fecha_solicitud ? Carbon::parse($m->fecha_solicitud)->format('d/m/Y') : '—',
                 $horaMant,
                 SigemReportExporter::resolverTipoPropiedad($inv),

@@ -186,6 +186,9 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
+        // PK-17: Invalidar caché cuando se registran eventos de bitácora sin mutación de modelo fuente
+        \Spatie\Activitylog\Models\Activity::created($invalidateReportsCache);
+
         // Limpiar caché en memoria de ubicaciones cuando cambian Departamento/Area/Salon
         $clearUbicacionCache = static function (): void {
             UbicacionHelper::clearMemoryCache();

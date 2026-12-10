@@ -22,23 +22,54 @@ class ConfigPreferenciasService
         'rent_seguimiento',
     ];
 
+    /** Memo por petición de Schema::hasTable('app_settings') (PK-14). */
+    private static ?bool $appSettingsTableExists = null;
+
+    public static function resetTableExistsCache(): void
+    {
+        self::$appSettingsTableExists = null;
+    }
+
+    protected static function hasAppSettingsTable(): bool
+    {
+        if (self::$appSettingsTableExists === null) {
+            try {
+                self::$appSettingsTableExists = Schema::hasTable('app_settings');
+            } catch (\Throwable) {
+                return false;
+            }
+        }
+
+        return self::$appSettingsTableExists;
+    }
+
     public static function getSetting(string $key, mixed $default = null): mixed
     {
+        $sentinelKey = 'sigem_setting_wrap_' . $key;
+        $cachedWrap = Cache::get($sentinelKey);
+        if (is_array($cachedWrap) && array_key_exists('__sigem_found', $cachedWrap)) {
+            return $cachedWrap['__sigem_found'] ? $cachedWrap['value'] : $default;
+        }
+
         if (Cache::has($key)) {
             return Cache::get($key);
         }
 
         try {
-            if (Schema::hasTable('app_settings')) {
+            if (self::hasAppSettingsTable()) {
                 $raw = DB::table('app_settings')->where('key', $key)->value('value');
                 if ($raw !== null) {
                     $decoded = json_decode((string) $raw, true);
                     if (json_last_error() === JSON_ERROR_NONE) {
+                        Cache::put($sentinelKey, ['__sigem_found' => true, 'value' => $decoded], 300);
                         Cache::put($key, $decoded, 300);
 
                         return $decoded;
                     }
                 }
+
+                // PK-14: Cachear ausencia (sentinel) para evitar cache penetration en cada request
+                Cache::put($sentinelKey, ['__sigem_found' => false, 'value' => null], 300);
             }
         } catch (\Throwable) {
             // Fallback seguro al valor por defecto si aún no existe la tabla o hay fallo transitorio.
@@ -51,7 +82,7 @@ class ConfigPreferenciasService
     {
         $now = now();
         try {
-            if (Schema::hasTable('app_settings')) {
+            if (self::hasAppSettingsTable()) {
                 $exists = DB::table('app_settings')->where('key', $key)->exists();
                 $encoded = json_encode($value, JSON_UNESCAPED_UNICODE);
 
@@ -73,6 +104,7 @@ class ConfigPreferenciasService
             // Continuar escribiendo en caché si la tabla aún no existe en entornos de prueba parciales.
         }
 
+        Cache::put('sigem_setting_wrap_' . $key, ['__sigem_found' => true, 'value' => $value], 300);
         Cache::put($key, $value, 300);
     }
 

@@ -8,6 +8,15 @@ use Illuminate\Support\Facades\Schema;
 Schedule::command('activitylog:clean')->dailyAt('21:00');
 Schedule::command('auth:clear-resets')->dailyAt('21:00');
 
+// Limpieza horaria de entradas expiradas en la tabla cache (evita crecimiento infinito por versionado, PK-02)
+Schedule::call(static function (): void {
+    if (config('cache.default') === 'database' && Schema::hasTable(config('cache.stores.database.table', 'cache'))) {
+        DB::table(config('cache.stores.database.table', 'cache'))
+            ->where('expiration', '<=', time())
+            ->delete();
+    }
+})->name('sigem-cache-prune')->hourly();
+
 // Limpieza diaria de entradas expiradas en tablas database de cache y sessions (TiDB / MySQL)
 Schedule::call(static function (): void {
     if (Schema::hasTable('sessions')) {
@@ -17,9 +26,9 @@ Schedule::call(static function (): void {
             ->delete();
     }
 
-    if (config('cache.default') === 'database' && Schema::hasTable('cache')) {
-        DB::table('cache')
-            ->where('expiration', '<', now()->getTimestamp())
+    if (config('cache.default') === 'database' && Schema::hasTable(config('cache.stores.database.table', 'cache'))) {
+        DB::table(config('cache.stores.database.table', 'cache'))
+            ->where('expiration', '<=', now()->getTimestamp())
             ->delete();
     }
 })->name('sigem:prune-db-sessions-and-cache')->dailyAt('21:00');

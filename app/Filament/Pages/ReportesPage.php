@@ -57,6 +57,9 @@ class ReportesPage extends Page
     /** @var array<string, int> */
     public array $paginasNuevosReportes = [];
 
+    /** Gráficas cargadas bajo demanda (lazy loading, PK-06). @var array<string, array<string, mixed>> */
+    public array $graficasCargadas = [];
+
     public function getTitle(): string
     {
         return '📊 Reportes';
@@ -286,6 +289,7 @@ class ReportesPage extends Page
             if (in_array($pestana, self::SECCIONES_REPORTES, true)) {
                 $this->subpestanaReportes = $pestana;
                 $this->nuevoReporteActivo = null;
+                $this->graficasCargadas = [];
                 $this->reiniciarPaginacionNuevosReportes();
             }
         }
@@ -301,6 +305,7 @@ class ReportesPage extends Page
             $this->pestanaPrincipal = $subpestana;
             $this->subpestanaReportes = $subpestana;
             $this->nuevoReporteActivo = null;
+            $this->graficasCargadas = [];
             $this->reiniciarPaginacionNuevosReportes();
         }
     }
@@ -309,7 +314,40 @@ class ReportesPage extends Page
     {
         if (SigemReportExporter::findReporte($reportId) !== null) {
             $this->nuevoReporteActivo = $reportId;
+            if ($this->pestanaPrincipal === 'graficas' && $this->puedeVerReporte($reportId)) {
+                $this->cargarGrafica($reportId);
+            }
         }
+    }
+
+    /**
+     * PK-06: Carga los datos de una gráfica individual bajo demanda.
+     */
+    public function cargarGrafica(string $reportId): void
+    {
+        if (! $this->puedeVerReporte($reportId)) {
+            return;
+        }
+
+        $data = SigemReportExporter::getReportData($reportId, $this->obtenerFiltrosNuevosReportes());
+        $data['data_loaded'] = true;
+        $this->graficasCargadas[$reportId] = $data;
+    }
+
+    /**
+     * PK-06: Obtiene los datos completos solo de la gráfica actualmente visible (evita cargar las otras 11).
+     */
+    public function obtenerDatosGraficaActiva(string $reportId): ?array
+    {
+        if (! $this->puedeVerReporte($reportId)) {
+            return null;
+        }
+
+        $data = SigemReportExporter::getReportData($reportId, $this->obtenerFiltrosNuevosReportes());
+        $data['data_loaded'] = true;
+        $this->graficasCargadas[$reportId] = $data;
+
+        return $data;
     }
 
     /**
@@ -471,6 +509,7 @@ class ReportesPage extends Page
     public function reiniciarPaginacionNuevosReportes(): void
     {
         $this->paginasNuevosReportes = [];
+        $this->graficasCargadas = [];
     }
 
     public function exportarNuevoReporte(string $reportId, string $formato = 'xlsx')
@@ -499,10 +538,30 @@ class ReportesPage extends Page
         $resultado = [];
 
         if ($seccion === 'graficas') {
+            // PK-06: Carga lazy — retornar metadatos ligeros sin ejecutar los 12 reportes en 1 request
             foreach ($catalogo as $reportes) {
                 foreach ($reportes as $key => $meta) {
                     if (! empty($meta['has_chart']) && $this->puedeVerReporte($key)) {
-                        $resultado[] = SigemReportExporter::getReportData($key, $filtros);
+                        if (isset($this->graficasCargadas[$key])) {
+                            $resultado[] = $this->graficasCargadas[$key];
+                        } else {
+                            $resultado[] = [
+                                'id' => $meta['id'] ?? $key,
+                                'alias' => $meta['alias'] ?? $key,
+                                'subpestana' => $meta['categoria'] ?? 'graficas',
+                                'titulo' => $meta['titulo'] ?? 'Gráfica',
+                                'titulo_ui' => $meta['titulo_ui'] ?? ($meta['titulo'] ?? 'Gráfica'),
+                                'emoji' => $meta['icono'] ?? '📊',
+                                'descripcion_corta' => $meta['descripcion_corta'] ?? ($meta['descripcion'] ?? ''),
+                                'descripcion' => $meta['descripcion'] ?? '',
+                                'usa_fechas' => (bool) ($meta['usa_fechas'] ?? false),
+                                'has_chart' => true,
+                                'headers' => $meta['columnas'] ?? [],
+                                'rows' => [],
+                                'chart' => null,
+                                'data_loaded' => false,
+                            ];
+                        }
                     }
                 }
             }
@@ -568,9 +627,7 @@ class ReportesPage extends Page
             return 0;
         }
 
-        $base = SigemLegacyReportBuilder::generar($reportId, 'pantalla', []);
-
-        return count($base['rows'] ?? []);
+        return SigemLegacyReportBuilder::countSinFiltros($reportId);
     }
 
     public function getTotalSinFiltrosNuevoReporte(string $reportId): int
@@ -579,8 +636,6 @@ class ReportesPage extends Page
             return 0;
         }
 
-        $base = SigemReportExporter::getReportData($reportId, []);
-
-        return count($base['rows'] ?? []);
+        return SigemReportExporter::countSinFiltros($reportId);
     }
 }

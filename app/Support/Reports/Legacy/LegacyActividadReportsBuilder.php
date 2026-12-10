@@ -96,10 +96,11 @@ class LegacyActividadReportsBuilder
             ->get()
             ->keyBy('tipo_movimiento');
 
+        // PK-16: Etiquetas alineadas al enum TipoSolicitud (sin Salida/Entrada/Traslado)
         $tiposMov = [
-            'Salida' => ['Asignacion Permanente'],
-            'Entrada' => ['Asignacion Temporal'],
-            'Traslado' => ['Renta Externa'],
+            'Asignación Permanente' => ['Asignacion Permanente'],
+            'Asignación Temporal' => ['Asignacion Temporal'],
+            'Renta Externa' => ['Renta Externa'],
         ];
 
         $rows = [];

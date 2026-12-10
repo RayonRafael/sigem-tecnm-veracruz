@@ -19,23 +19,28 @@ trait ConFiltrosEncadenados
     public function getAreasFiltradasProperty(): array
     {
         $deptoRaw = trim((string) ($this->tableColumnSearches['departamento'] ?? ''));
+        $ver = SigemReportExporter::cacheVersion();
+        $cacheKey = "sigem_dash_areas_v{$ver}_" . md5($deptoRaw);
 
-        if ($deptoRaw === '' || strtoupper($deptoRaw) === 'TODOS') {
-            return ['' => 'Todas'] + Area::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
-        }
+        // PK-18: Cachear áreas encadenadas por versión y departamento
+        return Cache::remember($cacheKey, 300, function () use ($deptoRaw): array {
+            if ($deptoRaw === '' || strtoupper($deptoRaw) === 'TODOS') {
+                return ['' => 'Todas'] + Area::orderBy('nombre')->pluck('nombre', 'nombre')->toArray();
+            }
 
-        $depto = is_numeric($deptoRaw)
-            ? Departamento::find((int) $deptoRaw)
-            : Departamento::where('nombre', $deptoRaw)->first();
+            $depto = is_numeric($deptoRaw)
+                ? Departamento::find((int) $deptoRaw)
+                : Departamento::where('nombre', $deptoRaw)->first();
 
-        if (! $depto) {
-            return ['' => 'Todas'];
-        }
+            if (! $depto) {
+                return ['' => 'Todas'];
+            }
 
-        return ['' => 'Todas'] + Area::where('id_departamento', $depto->id_departamento)
-            ->orderBy('nombre')
-            ->pluck('nombre', 'nombre')
-            ->toArray();
+            return ['' => 'Todas'] + Area::where('id_departamento', $depto->id_departamento)
+                ->orderBy('nombre')
+                ->pluck('nombre', 'nombre')
+                ->toArray();
+        });
     }
 
     /**

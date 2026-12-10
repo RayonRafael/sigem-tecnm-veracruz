@@ -78,6 +78,7 @@ class HistoricoReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $historial = HistorialEstado::where(function ($q) {
             $q->where('motivo_cambio', 'like', '%área%')
                 ->orWhere('motivo_cambio', 'like', '%ubicación%')
@@ -100,7 +101,7 @@ class HistoricoReportsBuilder
                 $inv?->codigo ?: ($inv?->material?->nombre ?? ('#' . $h->id_inventario)),
                 SigemReportExporter::resolverAreaNombre($inv),
                 SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                SigemReportExporter::resolverReceptorNombre($inv),
+                SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                 SigemReportExporter::resolverTipoPropiedad($inv),
                 $origen ?: 'Sin origen',
                 $destino ?: 'Sin destino',
@@ -115,6 +116,7 @@ class HistoricoReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $bajas = Inventario::where('estado', EstadoInventario::DadoDeBaja->value)->with(['material', 'area', 'usuario'])->orderBy('fecha_baja', 'desc');
         SigemReportExporter::aplicarFiltrosInventario($bajas, $filtros);
         if (! empty($filtros['usuario_id']) && is_numeric($filtros['usuario_id'])) {
@@ -130,7 +132,7 @@ class HistoricoReportsBuilder
                 $inv->material?->nombre ?? $inv->subtipo ?? 'Equipo',
                 SigemReportExporter::resolverAreaNombre($inv),
                 SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                SigemReportExporter::resolverReceptorNombre($inv),
+                SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                 $inv->fecha_baja ? Carbon::parse($inv->fecha_baja)->format('d/m/Y') : '—',
                 $horaBaja,
                 SigemReportExporter::resolverTipoPropiedad($inv),
@@ -153,6 +155,11 @@ class HistoricoReportsBuilder
                     ->orWhere('estado', 'Autorizado');
             })
             ->orderBy('fecha_solicitud', 'desc');
+
+        $user = auth()->user();
+        if ($user && ! $user->esAdmin()) {
+            $solicitudes->where('solicitud.id_usuario', (int) $user->id);
+        }
 
         if (! empty($filtros['fecha_desde'])) {
             $solicitudes->where('fecha_solicitud', '>=', $filtros['fecha_desde']);
@@ -241,6 +248,7 @@ class HistoricoReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $historial = HistorialEstado::with(['inventario.material', 'inventario.area', 'usuario'])->orderBy('fecha_cambio', 'desc');
         $this->aplicarFiltrosHistorial($historial, $filtros);
 
@@ -254,7 +262,7 @@ class HistoricoReportsBuilder
                 $eq,
                 SigemReportExporter::resolverAreaNombre($inv),
                 SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                SigemReportExporter::resolverReceptorNombre($inv),
+                SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                 SigemReportExporter::resolverTipoPropiedad($inv),
                 $h->estado_anterior ?? '—',
                 $h->estado_nuevo ?? '—',

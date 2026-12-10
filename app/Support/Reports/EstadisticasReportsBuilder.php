@@ -29,6 +29,7 @@ class EstadisticasReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $q = Inventario::with(['material', 'departamento', 'area.departamento']);
         SigemReportExporter::aplicarFiltrosInventario($q, $filtros);
         $q->orderByRaw('COALESCE(fecha_factura, fecha_registro, created_at) ASC')->limit(20);
@@ -45,7 +46,7 @@ class EstadisticasReportsBuilder
                 SigemReportExporter::resolverHoraRegistro($inv),
                 SigemReportExporter::resolverAreaNombre($inv),
                 SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                SigemReportExporter::resolverReceptorNombre($inv),
+                SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                 SigemReportExporter::resolverTipoPropiedad($inv),
                 $inv->estado ?? 'Disponible',
             ];
@@ -58,6 +59,7 @@ class EstadisticasReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $q = Inventario::with(['material.tipo', 'area'])->where('estado', 'Disponible')
             ->where(function ($sub) {
                 $sub->whereNull('departamento_id')->orWhereNull('area_id');
@@ -71,7 +73,7 @@ class EstadisticasReportsBuilder
                 $inv->material?->tipo?->nombre ?? 'General',
                 SigemReportExporter::resolverAreaNombre($inv),
                 SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                SigemReportExporter::resolverReceptorNombre($inv),
+                SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                 SigemReportExporter::resolverFechaRegistro($inv),
                 SigemReportExporter::resolverHoraRegistro($inv),
                 SigemReportExporter::resolverTipoPropiedad($inv),
@@ -130,6 +132,7 @@ class EstadisticasReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $agg = HistorialEstado::query()
             ->where(function ($q) {
                 $q->where('motivo_cambio', 'like', '%área%')
@@ -162,7 +165,7 @@ class EstadisticasReportsBuilder
                     $horaUltimo,
                     SigemReportExporter::resolverAreaNombre($inv),
                     SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
-                    SigemReportExporter::resolverReceptorNombre($inv),
+                    SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                     SigemReportExporter::resolverTipoPropiedad($inv),
                 ];
             }
@@ -173,7 +176,12 @@ class EstadisticasReportsBuilder
 
     protected function estadisticasPropioVsRentado(array $filtros): array
     {
-        $baseQ = Inventario::query();
+        // PK-09: Excluir dados de baja y devueltos a proveedor para cuadrar con Dashboard y módulo Rentas
+        $baseQ = Inventario::query()
+            ->whereNotIn('estado', [
+                \App\Enums\EstadoInventario::DadoDeBaja->value,
+                \App\Enums\EstadoInventario::DevueltoAProveedor->value,
+            ]);
         SigemReportExporter::aplicarFiltrosInventario($baseQ, $filtros);
         $agg = $baseQ->selectRaw("
             COUNT(*) as total,
@@ -195,7 +203,12 @@ class EstadisticasReportsBuilder
 
     protected function estadisticasResumenGeneral(array $filtros): array
     {
-        $baseQ = Inventario::query();
+        // PK-09: Conteo de equipos activos (excluyendo dados de baja / devueltos) y usuarios activos
+        $baseQ = Inventario::query()
+            ->whereNotIn('estado', [
+                \App\Enums\EstadoInventario::DadoDeBaja->value,
+                \App\Enums\EstadoInventario::DevueltoAProveedor->value,
+            ]);
         SigemReportExporter::aplicarFiltrosInventario($baseQ, $filtros);
         $agg = $baseQ->selectRaw("
             COUNT(*) as total,
@@ -207,7 +220,7 @@ class EstadisticasReportsBuilder
         $propios = $totalEquipos - $rentados;
 
         return [
-            [$totalEquipos, Departamento::count(), Area::count(), User::count(), $propios, $rentados],
+            [$totalEquipos, Departamento::count(), Area::count(), User::where('activo', true)->count(), $propios, $rentados],
         ];
     }
 }

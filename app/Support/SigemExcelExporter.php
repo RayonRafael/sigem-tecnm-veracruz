@@ -167,69 +167,75 @@ class SigemExcelExporter
             'MAC',
         ];
 
-        $rows = [];
-        $query
-            ->select('inventario.*')
-            ->with(['material.tipo', 'departamento', 'area.departamento', 'salon'])
-            ->orderByDesc('inventario.created_at')
-            ->orderByDesc('inventario.id_inventario')
-            ->chunk(500, function ($registros) use (&$rows): void {
-                foreach ($registros as $record) {
-                    $depto = $record->departamento?->nombre
-                        ?? $record->area?->departamento?->nombre
-                        ?? ($record->ubicacion_fisica ? (explode(' > ', $record->ubicacion_fisica)[0] ?? null) : null)
-                        ?? '—';
+        // PK-08: Streaming real O(1) en memoria usando lazy(500) + Generator (sin acumular $rows[] en RAM)
+        $rowsStream = (static function () use ($query): \Generator {
+            $emitted = false;
 
-                    $codigo = ! empty($record->codigo)
-                        ? $record->codigo
-                        : ($record->num_serie ?: ('#' . ($record->id_inventario ?? $record->id)));
+            $cursor = $query
+                ->select('inventario.*')
+                ->with(['material.tipo', 'departamento', 'area.departamento', 'salon'])
+                ->orderByDesc('inventario.created_at')
+                ->orderByDesc('inventario.id_inventario')
+                ->lazy(500);
 
-                    $equipo = $record->material?->nombre ?? $record->subtipo ?? 'Equipo';
-                    $categoria = $record->material?->tipo?->nombre ?? $record->subtipo ?? 'General';
-                    $estado = $record->estado ?? 'Disponible';
+            foreach ($cursor as $record) {
+                $emitted = true;
 
-                    $area = $record->area?->nombre;
-                    if (! $area && ! empty($record->ubicacion_fisica)) {
-                        $parts = explode(' > ', $record->ubicacion_fisica);
-                        $area = $parts[1] ?? $parts[0] ?? null;
-                    }
-                    $area = $area ?: '—';
+                $depto = $record->departamento?->nombre
+                    ?? $record->area?->departamento?->nombre
+                    ?? ($record->ubicacion_fisica ? (explode(' > ', $record->ubicacion_fisica)[0] ?? null) : null)
+                    ?? '—';
 
-                    $aula = $record->aula
-                        ?? $record->salon?->nombre
-                        ?? ($record->especificaciones['aula'] ?? null)
-                        ?? (preg_match('/Aula\s+([A-Za-z0-9_-]+)/i', $record->ubicacion_fisica ?? '', $m) ? $m[1] : null)
-                        ?? '—';
+                $codigo = ! empty($record->codigo)
+                    ? $record->codigo
+                    : ($record->num_serie ?: ('#' . ($record->id_inventario ?? $record->id)));
 
-                    $numSerie = $record->num_serie ?: '—';
-                    $ip = $record->ip_address ?? ($record->especificaciones['ip_address'] ?? null) ?? '—';
-                    $mac = $record->mac_address ?? ($record->especificaciones['mac_address'] ?? null) ?? '—';
+                $equipo = $record->material?->nombre ?? $record->subtipo ?? 'Equipo';
+                $categoria = $record->material?->tipo?->nombre ?? $record->subtipo ?? 'General';
+                $estado = $record->estado ?? 'Disponible';
 
-                    $rows[] = [
-                        $depto,
-                        $codigo,
-                        $equipo,
-                        $categoria,
-                        $estado,
-                        $area,
-                        $aula,
-                        $numSerie,
-                        $ip,
-                        $mac,
-                    ];
+                $area = $record->area?->nombre;
+                if (! $area && ! empty($record->ubicacion_fisica)) {
+                    $parts = explode(' > ', $record->ubicacion_fisica);
+                    $area = $parts[1] ?? $parts[0] ?? null;
                 }
-            });
+                $area = $area ?: '—';
 
-        if (empty($rows)) {
-            $rows[] = ['Sin registros', '—', '—', '—', '—', '—', '—', '—', '—', '—'];
-        }
+                $aula = $record->aula
+                    ?? $record->salon?->nombre
+                    ?? ($record->especificaciones['aula'] ?? null)
+                    ?? (preg_match('/Aula\s+([A-Za-z0-9_-]+)/i', $record->ubicacion_fisica ?? '', $m) ? $m[1] : null)
+                    ?? '—';
+
+                $numSerie = $record->num_serie ?: '—';
+                $ip = $record->ip_address ?? ($record->especificaciones['ip_address'] ?? null) ?? '—';
+                $mac = $record->mac_address ?? ($record->especificaciones['mac_address'] ?? null) ?? '—';
+
+                yield [
+                    $depto,
+                    $codigo,
+                    $equipo,
+                    $categoria,
+                    $estado,
+                    $area,
+                    $aula,
+                    $numSerie,
+                    $ip,
+                    $mac,
+                ];
+            }
+
+            if (! $emitted) {
+                yield ['Sin registros', '—', '—', '—', '—', '—', '—', '—', '—', '—'];
+            }
+        })();
 
         $fileName = 'inventario-sigem-' . now()->format('Y-m-d-His') . '.xlsx';
 
         return self::export(
             'Inventario de Equipos y Materiales',
             $headers,
-            $rows,
+            $rowsStream,
             $fileName
         );
     }

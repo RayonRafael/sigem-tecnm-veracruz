@@ -180,7 +180,7 @@ class PostRefactorFullVerificationTest extends TestCase
             'id_producto' => $this->material->id_producto,
             'codigo' => 'EQ-DANO-001',
             'num_serie' => 'SN-DANO-001',
-            'estado' => 'Dañado',
+            'estado' => 'Solicitud de baja',
             'tipo_propiedad' => 'Propio',
             'departamento_id' => $this->deptoSistemas->id_departamento,
             'area_id' => $this->areaRedes->id_area,
@@ -233,6 +233,17 @@ class PostRefactorFullVerificationTest extends TestCase
             'estado' => 'Completado',
             'fecha_solicitud' => now()->subDays(3),
             'fecha_fin' => now(),
+        ]);
+
+        Mantenimiento::create([
+            'id_inventario' => $this->equipoRentadoVencido->id_inventario,
+            'id_usuario_solicita' => $this->ss->id,
+            'tipo_mantenimiento' => 'Correctivo',
+            'tipo_servicio' => 'Personal Técnico',
+            'nombre_tecnico' => 'Técnico Activo',
+            'descripcion_falla' => 'Revisión activa en laboratorio',
+            'estado' => 'En proceso',
+            'fecha_solicitud' => now()->subDay(),
         ]);
 
         HistorialEstado::create([

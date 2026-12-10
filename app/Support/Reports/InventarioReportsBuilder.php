@@ -26,6 +26,7 @@ class InventarioReportsBuilder
     {
         $rows = [];
         $deptosMap = SigemReportExporter::getDepartamentosMap();
+        $receptoresMap = SigemReportExporter::getReceptoresMap();
         $q = Inventario::with(['material.marca', 'material.tipo', 'area', 'salon'])->orderBy('codigo');
         SigemReportExporter::aplicarFiltrosInventario($q, $filtros);
 
@@ -40,7 +41,7 @@ class InventarioReportsBuilder
                 SigemReportExporter::resolverAreaNombre($inv),
                 SigemReportExporter::resolverDeptoNombre($inv, $deptosMap),
                 $inv->aula_efectiva ?? ($inv->aula ?: ($inv->salon?->nombre ?? '—')),
-                SigemReportExporter::resolverReceptorNombre($inv),
+                SigemReportExporter::resolverReceptorNombre($inv, $receptoresMap),
                 SigemReportExporter::resolverFechaRegistro($inv),
                 SigemReportExporter::resolverHoraRegistro($inv),
                 SigemReportExporter::resolverTipoPropiedad($inv),

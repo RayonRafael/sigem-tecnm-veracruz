@@ -20,36 +20,12 @@ class SigemLegacyReportBuilder
     public static function getMetadataPrincipales(): array
     {
         return [
-            'inventario_categoria' => [
-                'titulo_ui' => 'Inventario por categoría',
-                'emoji' => '📦',
-                'descripcion_corta' => 'Concentrado de equipos agrupados por categoría (CPU, Monitores, RAM, etc.)',
-            ],
-            'equipos_area' => [
-                'titulo_ui' => 'Distribución por área',
-                'emoji' => '🏢',
-                'descripcion_corta' => 'Distribución física de activos por área y estatus de operación',
-            ],
-            'equipos_mantenimiento' => [
-                'titulo_ui' => 'Equipos en mantenimiento',
-                'emoji' => '🔧',
-                'descripcion_corta' => 'Equipos actualmente en proceso de reparación o revisión técnica',
-            ],
-            'equipos_baja_danados' => [
-                'titulo_ui' => 'Solicitudes de baja',
-                'emoji' => '⚠️',
-                'descripcion_corta' => 'Equipos con solicitud de baja pendiente de autorización',
-            ],
-            'solicitudes_tipo_estado' => [
-                'titulo_ui' => 'Solicitudes de material',
-                'emoji' => '📋',
-                'descripcion_corta' => 'Solicitudes de material y autorizaciones de mantenimiento del Centro',
-            ],
-            'movimientos_recientes' => [
-                'titulo_ui' => 'Movimientos Servicio Social',
-                'emoji' => '📊',
-                'descripcion_corta' => 'Registro de movimientos realizados por Servicio Social (cambios de área, asignaciones, etc.)',
-            ],
+            'inventario_categoria' => ['titulo_ui' => 'Inventario por categoría', 'emoji' => '📦', 'descripcion_corta' => 'Concentrado de equipos agrupados por categoría (CPU, Monitores, RAM, etc.)'],
+            'equipos_area' => ['titulo_ui' => 'Distribución por área', 'emoji' => '🏢', 'descripcion_corta' => 'Distribución física de activos por área y estatus de operación'],
+            'equipos_mantenimiento' => ['titulo_ui' => 'Equipos en mantenimiento', 'emoji' => '🔧', 'descripcion_corta' => 'Equipos actualmente en proceso de reparación o revisión técnica'],
+            'equipos_baja_danados' => ['titulo_ui' => 'Solicitudes de baja', 'emoji' => '⚠️', 'descripcion_corta' => 'Equipos con solicitud de baja pendiente de autorización'],
+            'solicitudes_tipo_estado' => ['titulo_ui' => 'Solicitudes de material', 'emoji' => '📋', 'descripcion_corta' => 'Solicitudes de material y autorizaciones de mantenimiento del Centro'],
+            'movimientos_recientes' => ['titulo_ui' => 'Movimientos Servicio Social', 'emoji' => '📊', 'descripcion_corta' => 'Registro de movimientos realizados por Servicio Social (cambios de área, asignaciones, etc.)'],
         ];
     }
 
@@ -173,6 +149,11 @@ class SigemLegacyReportBuilder
 
             return $reporte;
         });
+    }
+
+    public static function countSinFiltros(string $reportId): int
+    {
+        return LegacyOperacionReportsBuilder::countSinFiltros($reportId);
     }
 
     public static function renderBadgeConteo(int $conteo, string $tipo): string

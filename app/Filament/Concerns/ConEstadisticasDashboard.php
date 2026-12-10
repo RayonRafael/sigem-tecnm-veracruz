@@ -47,7 +47,7 @@ trait ConEstadisticasDashboard
             'sortDirection' => $this->sortDirection,
             'perPage' => $this->perPage,
             'categoriasTop' => InventarioResource::obtenerCategoriasTop(),
-            'resumenRentas' => Inventario::resumenRentas(),
+            'resumenRentas' => auth()->user()?->esAdmin() ? Inventario::resumenRentas() : null,
             'selectedRows' => $this->selectedRows,
             'selectAll' => $this->selectAll,
             'showSidePanel' => $this->showSidePanel,
@@ -56,29 +56,36 @@ trait ConEstadisticasDashboard
         ];
     }
 
+    protected function obtenerStatsInventarioUnificadas(Carbon $startOfMonth, Carbon $endOfMonth): object
+    {
+        return Inventario::toBase()
+            ->whereNull('deleted_at')
+            ->selectRaw("
+                COUNT(*) as total,
+                COUNT(CASE WHEN estado = 'Disponible' AND estado_registro = 'Aprobado' THEN 1 END) as disponibles,
+                COUNT(CASE WHEN estado = 'Asignado' AND estado_registro = 'Aprobado' THEN 1 END) as asignados,
+                COUNT(CASE WHEN estado = 'En Mantenimiento' AND estado_registro = 'Aprobado' THEN 1 END) as en_mantenimiento,
+                COUNT(CASE WHEN estado = 'Dañado' AND estado_registro = 'Aprobado' THEN 1 END) as danados,
+                COUNT(CASE WHEN estado = 'Solicitud de baja' AND estado_registro = 'Aprobado' THEN 1 END) as solicitudes_baja,
+                COUNT(CASE WHEN estado = 'Cambio de área' AND estado_registro = 'Aprobado' THEN 1 END) as solicitudes_cambio_area,
+                COUNT(CASE WHEN estado = 'Dado de baja' AND estado_registro = 'Aprobado' THEN 1 END) as dados_de_baja,
+                COUNT(CASE WHEN estado_registro = 'Aprobado' AND (estado IS NULL OR estado NOT IN ('Disponible', 'Asignado', 'En Mantenimiento', 'Dañado', 'Solicitud de baja', 'Cambio de área', 'Dado de baja')) THEN 1 END) as otros_estados,
+                COUNT(CASE WHEN estado_registro IS NULL OR estado_registro != 'Aprobado' THEN 1 END) as no_aprobados,
+                COUNT(CASE WHEN created_at BETWEEN ? AND ? THEN 1 END) as creados_este_mes
+            ", [$startOfMonth, $endOfMonth])
+            ->first();
+    }
+
     protected function obtenerEstadisticasAdmin(): array
     {
         $ver = SigemReportExporter::cacheVersion();
         $hoy = now()->format('Y-m-d');
 
-        return Cache::remember("sigem_dash_stats_admin_v{$ver}_{$hoy}", 300, function (): array {
+        $stats = Cache::remember("sigem_dash_stats_admin_v{$ver}_{$hoy}", 300, function (): array {
             $startOfMonth = Carbon::now()->startOfMonth();
             $endOfMonth = Carbon::now()->endOfMonth();
 
-            $inventarioStats = Inventario::toBase()
-                ->whereNull('deleted_at')
-                ->selectRaw("
-                    COUNT(*) as total,
-                    COUNT(CASE WHEN estado = 'Disponible' THEN 1 END) as disponibles,
-                    COUNT(CASE WHEN estado = 'Asignado' THEN 1 END) as asignados,
-                    COUNT(CASE WHEN estado = 'En Mantenimiento' THEN 1 END) as en_mantenimiento,
-                    COUNT(CASE WHEN estado = 'Dañado' THEN 1 END) as danados,
-                    COUNT(CASE WHEN estado = 'Solicitud de baja' THEN 1 END) as solicitudes_baja,
-                    COUNT(CASE WHEN estado = 'Cambio de área' THEN 1 END) as solicitudes_cambio_area,
-                    COUNT(CASE WHEN estado = 'Dado de baja' THEN 1 END) as dados_de_baja,
-                    COUNT(CASE WHEN created_at BETWEEN ? AND ? THEN 1 END) as creados_este_mes
-                ", [$startOfMonth, $endOfMonth])
-                ->first();
+            $inventarioStats = $this->obtenerStatsInventarioUnificadas($startOfMonth, $endOfMonth);
 
             $startOfToday = Carbon::now()->startOfDay();
             $endOfToday = Carbon::now()->endOfDay();
@@ -92,8 +99,8 @@ trait ConEstadisticasDashboard
             ", [$startOfToday, $endOfToday, $startOfToday, $endOfToday]);
 
             $bitacoraUltimoRaw = Activity::max('created_at');
-            $bitacoraUltimoEvento = $bitacoraUltimoRaw
-                ? Carbon::parse($bitacoraUltimoRaw)->locale('es')->diffForHumans()
+            $bitacoraUltimoTimestamp = $bitacoraUltimoRaw
+                ? Carbon::parse($bitacoraUltimoRaw)->getTimestamp()
                 : null;
             $bitacoraEventosMes = Activity::whereBetween('created_at', [$startOfMonth, $endOfMonth])->count();
 
@@ -108,7 +115,7 @@ trait ConEstadisticasDashboard
                 'materialesStockBajoCount' => Material::stockBajo()->count(),
                 'solicitudesPendientes' => (int) ($pendientesStats->sol_pendientes ?? 0),
                 'solicitudesAutorizadasHoy' => (int) ($pendientesStats->sol_autorizadas_hoy ?? 0),
-                'bitacoraUltimoEvento' => $bitacoraUltimoEvento,
+                'bitacoraUltimoTimestamp' => $bitacoraUltimoTimestamp,
                 'bitacoraEventosMes' => (int) $bitacoraEventosMes,
                 'creadosEsteMes' => (int) ($inventarioStats->creados_este_mes ?? 0),
                 'inventarioDisponibles' => (int) ($inventarioStats->disponibles ?? 0),
@@ -118,9 +125,18 @@ trait ConEstadisticasDashboard
                 'inventarioSolicitudesBaja' => (int) ($inventarioStats->solicitudes_baja ?? 0),
                 'inventarioSolicitudesCambioArea' => (int) ($inventarioStats->solicitudes_cambio_area ?? 0),
                 'inventarioDadosDeBaja' => (int) ($inventarioStats->dados_de_baja ?? 0),
+                'inventarioOtrosEstados' => (int) ($inventarioStats->otros_estados ?? 0),
+                'inventarioNoAprobados' => (int) ($inventarioStats->no_aprobados ?? 0),
                 'requierenAtencion' => $requierenAtencion,
             ];
         });
+
+        // PK-17: Calcular diffForHumans en render (fuera del caché) para evitar texto congelado
+        $stats['bitacoraUltimoEvento'] = ! empty($stats['bitacoraUltimoTimestamp'])
+            ? Carbon::createFromTimestamp((int) $stats['bitacoraUltimoTimestamp'])->locale('es')->diffForHumans()
+            : null;
+
+        return $stats;
     }
 
     protected function obtenerEstadisticasServicioSocial(): array
@@ -147,19 +163,10 @@ trait ConEstadisticasDashboard
                 ")
                 ->first();
 
-            $inventarioStats = Inventario::toBase()
-                ->whereNull('deleted_at')
-                ->selectRaw("
-                    COUNT(*) as total,
-                    COUNT(CASE WHEN estado = 'Disponible' AND estado_registro = 'Aprobado' THEN 1 END) as disponibles,
-                    COUNT(CASE WHEN estado = 'Asignado' AND estado_registro = 'Aprobado' THEN 1 END) as asignados,
-                    COUNT(CASE WHEN estado = 'En Mantenimiento' AND estado_registro = 'Aprobado' THEN 1 END) as en_mantenimiento,
-                    COUNT(CASE WHEN estado = 'Dañado' AND estado_registro = 'Aprobado' THEN 1 END) as danados,
-                    COUNT(CASE WHEN estado = 'Solicitud de baja' AND estado_registro = 'Aprobado' THEN 1 END) as solicitudes_baja,
-                    COUNT(CASE WHEN estado = 'Cambio de área' AND estado_registro = 'Aprobado' THEN 1 END) as solicitudes_cambio_area,
-                    COUNT(CASE WHEN estado = 'Dado de baja' AND estado_registro = 'Aprobado' THEN 1 END) as dados_de_baja
-                ")
-                ->first();
+            $inventarioStats = $this->obtenerStatsInventarioUnificadas(
+                Carbon::now()->startOfMonth(),
+                Carbon::now()->endOfMonth()
+            );
 
             return [
                 'misSolicitudes' => (int) ($solicitudStats->total ?? 0),
@@ -175,6 +182,8 @@ trait ConEstadisticasDashboard
                 'inventarioSolicitudesBaja' => (int) ($inventarioStats->solicitudes_baja ?? 0),
                 'inventarioSolicitudesCambioArea' => (int) ($inventarioStats->solicitudes_cambio_area ?? 0),
                 'inventarioDadosDeBaja' => (int) ($inventarioStats->dados_de_baja ?? 0),
+                'inventarioOtrosEstados' => (int) ($inventarioStats->otros_estados ?? 0),
+                'inventarioNoAprobados' => (int) ($inventarioStats->no_aprobados ?? 0),
             ];
         });
     }

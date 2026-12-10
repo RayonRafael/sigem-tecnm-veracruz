@@ -246,8 +246,8 @@ class ReportesUiFixesTest extends TestCase
         $this->assertStringContainsString('title="Solicitudes de material (1)"', $html1);
         $this->assertStringContainsString('· 1 solicitudes', $html1);
         $this->assertStringContainsString('Mostrando 1 de 1 registro', $html1);
-        $this->assertStringContainsString('<strong>Salida</strong>', $html1);
-        $this->assertStringNotContainsString('<strong>Entrada</strong>', $html1);
+        $this->assertStringContainsString('<strong>Asignación Permanente</strong>', $html1);
+        $this->assertStringNotContainsString('<strong>Asignación Temporal</strong>', $html1);
 
         // Agregar otros 2 tipos -> 3 registros en 3 filas: pestaña dice (3) y reporte muestra 3 filas
         Solicitud::create([
@@ -275,8 +275,8 @@ class ReportesUiFixesTest extends TestCase
         $this->assertStringContainsString('title="Solicitudes de material (3)"', $html3);
         $this->assertStringContainsString('· 3 solicitudes', $html3);
         $this->assertStringContainsString('Mostrando 3 de 3 registros', $html3);
-        $this->assertStringContainsString('<strong>Salida</strong>', $html3);
-        $this->assertStringContainsString('<strong>Entrada</strong>', $html3);
-        $this->assertStringContainsString('<strong>Traslado</strong>', $html3);
+        $this->assertStringContainsString('<strong>Asignación Permanente</strong>', $html3);
+        $this->assertStringContainsString('<strong>Asignación Temporal</strong>', $html3);
+        $this->assertStringContainsString('<strong>Renta Externa</strong>', $html3);
     }
 }

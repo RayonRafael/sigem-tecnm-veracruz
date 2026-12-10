@@ -395,12 +395,8 @@ class ContadoresDelSistemaTest extends TestCase
             $this->assertSame($conteoReal, (int) $mTab[1], "Desajuste en pestaña principal {$repId}");
         }
 
-        // Verificar que equipos_baja_danados incluye 'Solicitud de baja'
-        $bajasReal = Inventario::where(fn ($q) => $q->whereIn('estado', [
-            \App\Enums\EstadoInventario::SolicitudDeBaja->value,
-            \App\Enums\EstadoInventario::Danado->value,
-            \App\Enums\EstadoInventario::DadoDeBaja->value,
-        ])->orWhere('estado_registro', 'Rechazado'))->count();
+        // Verificar que equipos_baja_danados incluye únicamente 'Solicitud de baja' (PK-05)
+        $bajasReal = Inventario::where('estado', \App\Enums\EstadoInventario::SolicitudDeBaja->value)->count();
         $this->assertSame($bajasReal, count(SigemLegacyReportBuilder::generar('equipos_baja_danados')['rows']));
         $this->assertNotNull($eqBaja);
 
