@@ -567,24 +567,25 @@ body:has(.sigem-mod-dashboard, .sigem-mod-inventario, .fi-resource-inventarios, 
 }
 
 :is(.fi-ta-actions button, .fi-icon-btn):not(.sigem-pdf-row-btn):is([title*="Ver"], [x-tooltip*="Ver"], [x-tooltip*="Detalle"])::before,
-button:not(.sigem-pdf-row-btn):is([title*="Ver detalle"], [title*="Ver equipo"])::before,
 .fi-ta-actions button:is([wire\:click*="ver"], [wire\:click*="view"])::before {
   content: "👁" !important;
   font-size: 16px !important;
 }
 
 :is(.fi-ta-actions button, .fi-icon-btn):is([title*="Edit"], [title*="Editar"], [x-tooltip*="Edit"], [x-tooltip*="Editar"])::before,
-button[title*="Editar"]::before,
 .fi-ta-actions button[wire\:click*="edit"]::before {
   content: "✏️" !important;
   font-size: 16px !important;
 }
 
 :is(.fi-ta-actions button, .fi-icon-btn):is([title*="Eliminar"], [x-tooltip*="Eliminar"])::before,
-button[title*="Eliminar"]::before,
 .fi-ta-actions button[wire\:click*="delete"]::before {
   content: "🗑️" !important;
   font-size: 16px !important;
+}
+:is(.fi-ta-actions button, .fi-icon-btn):is([title*="Desactivar"], [x-tooltip*="Desactivar"])::before {
+  content: "🚫" !important;
+  font-size: 15px !important;
 }
 
 /* ============================================
