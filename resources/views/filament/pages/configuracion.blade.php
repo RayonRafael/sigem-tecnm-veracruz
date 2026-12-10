@@ -7,6 +7,7 @@
         </div>
 
         {{-- Barra de pestañas --}}
+        @php $papeleraResumen = $tabActiva === 'papelera' ? $this->getPapeleraResumenTipos() : null; @endphp
         <div class="sigem-tabs" role="tablist" aria-label="Secciones de configuración">
             <button type="button"
                     role="tab"
@@ -28,6 +29,13 @@
                     wire:click="setTab('preferencias')"
                     class="sigem-tab {{ $tabActiva === 'preferencias' ? 'active' : '' }}">
                 ⚙️ Preferencias
+            </button>
+            <button type="button"
+                    role="tab"
+                    aria-selected="{{ $tabActiva === 'papelera' ? 'true' : 'false' }}"
+                    wire:click="setTab('papelera')"
+                    class="sigem-tab {{ $tabActiva === 'papelera' ? 'active' : '' }}">
+                🗑️ Papelera
             </button>
         </div>
 
@@ -64,6 +72,14 @@
                 :registros-por-hoja="$registrosPorHoja"
                 :otro-valor="$otroValor"
                 :mensaje-preferencia="$mensajePreferencia"
+            />
+        @elseif ($tabActiva === 'papelera')
+            <x-configuracion.config-papelera
+                :papelera="$this->papelera"
+                :resumen-tipos="$papeleraResumen"
+                :tipos="$this->getPapeleraTipos()"
+                :papelera-tipo="$papeleraTipo"
+                :tiene-filtros-activos="$this->tieneFiltrosPapeleraActivos()"
             />
         @endif
     </div>

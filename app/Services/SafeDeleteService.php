@@ -70,6 +70,106 @@ class SafeDeleteService
     }
 
     /**
+     * Verifica si un registro en papelera puede purgarse permanentemente (forceDelete)
+     * sin violar reglas de negocio ni restricciones FK (incluyendo hijos en papelera).
+     * Retorna null si puede purgarse, o un mensaje claro en español si está bloqueado.
+     */
+    public static function verificarPurga(string $tipo, int $id): ?string
+    {
+        $meta = PapeleraService::resolverModelo($tipo);
+        if ($meta === null) {
+            return 'Tipo de registro no válido para purgar.';
+        }
+
+        /** @var class-string<Model> $modelClass */
+        $modelClass = $meta['model'];
+        $record = $modelClass::withTrashed()->find($id);
+        if (! $record instanceof Model) {
+            return 'El registro ya no existe en la papelera.';
+        }
+
+        $motivoBase = self::verificar($record);
+        if ($motivoBase !== null) {
+            return $motivoBase;
+        }
+
+        return match (true) {
+            $record instanceof Inventario => self::verificarPurgaInventario($record),
+            $record instanceof Area => self::verificarPurgaArea($record),
+            $record instanceof Departamento => self::verificarPurgaDepartamento($record),
+            $record instanceof Material => self::verificarPurgaCatalogoTrashed($record, 'el material', [
+                'equipos en papelera' => $record->inventarios()->onlyTrashed()->count(),
+            ]),
+            $record instanceof TipoMaterial => self::verificarPurgaCatalogoTrashed($record, 'el tipo de material', [
+                'materiales en papelera' => $record->materiales()->onlyTrashed()->count(),
+            ]),
+            $record instanceof MarcaMaterial => self::verificarPurgaCatalogoTrashed($record, 'la marca', [
+                'materiales en papelera' => $record->materiales()->onlyTrashed()->count(),
+            ]),
+            $record instanceof UnidadMedida => self::verificarPurgaCatalogoTrashed($record, 'la unidad de medida', [
+                'materiales en papelera' => $record->materiales()->onlyTrashed()->count(),
+            ]),
+            $record instanceof Proveedor => self::verificarPurgaCatalogoTrashed($record, 'el proveedor', [
+                'equipos rentados en papelera' => $record->inventarios()->onlyTrashed()->where('tipo_propiedad', 'Rentado')->count(),
+            ]),
+            default => null,
+        };
+    }
+
+    private static function verificarPurgaInventario(Inventario $inv): ?string
+    {
+        $mantenimientos = $inv->mantenimientos()->count();
+        if ($mantenimientos > 0) {
+            return "No se puede purgar este equipo porque tiene {$mantenimientos} mantenimiento(s) registrado(s) en su historial técnico.";
+        }
+
+        return null;
+    }
+
+    private static function verificarPurgaArea(Area $area): ?string
+    {
+        return self::verificarPurgaCatalogoTrashed($area, 'el área', [
+            'equipos en papelera' => $area->inventarios()->onlyTrashed()->count(),
+            'receptores en papelera' => $area->receptores()->onlyTrashed()->count(),
+            'salones en papelera' => $area->salones()->onlyTrashed()->count(),
+        ]);
+    }
+
+    private static function verificarPurgaDepartamento(Departamento $depto): ?string
+    {
+        return self::verificarPurgaCatalogoTrashed($depto, 'el departamento', [
+            'áreas en papelera' => $depto->areas()->onlyTrashed()->count(),
+            'equipos en papelera' => $depto->inventarios()->onlyTrashed()->count(),
+        ]);
+    }
+
+    /**
+     * @param  array<string, int>  $conteos
+     */
+    private static function verificarPurgaCatalogoTrashed(Model $record, string $tipo, array $conteos): ?string
+    {
+        $partes = [];
+        foreach ($conteos as $etiqueta => $cantidad) {
+            if ($cantidad > 0) {
+                $partes[] = "{$cantidad} {$etiqueta}";
+            }
+        }
+
+        if ($partes === []) {
+            return null;
+        }
+
+        $nombre = (string) ($record->getAttribute('nombre')
+            ?? $record->getAttribute('name')
+            ?? $record->getAttribute('nombre_empresa')
+            ?? 'este registro');
+
+        return "No se puede purgar {$tipo} \"{$nombre}\": tiene "
+            . implode(', ', $partes)
+            . ' que aún lo referencian. Purga o restaura esos registros primero.';
+    }
+
+    /**
      * Indica si el modelo usa SoftDeletes (va a papelera restaurable).
      */
     public static function usaPapelera(Model|string $model): bool

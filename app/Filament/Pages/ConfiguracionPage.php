@@ -7,8 +7,13 @@ use App\Filament\Concerns\ConAccionesCatalogoConfig;
 use App\Services\ConfigBitacoraService;
 use App\Services\ConfigCatalogosService;
 use App\Services\ConfigPreferenciasService;
+use App\Services\PapeleraService;
+use App\Services\SafeDeleteService;
+use Filament\Actions;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
 
 class ConfiguracionPage extends Page
 {
@@ -63,6 +68,14 @@ class ConfiguracionPage extends Page
     public string $otroValor = '';
     public string $mensajePreferencia = '';
 
+    // Filtros de Papelera
+    public string $papeleraTipo = '';
+    public string $papeleraBusqueda = '';
+    public string $papeleraFechaDesde = '';
+    public string $papeleraFechaHasta = '';
+    public int $papeleraPage = 1;
+    public int $papeleraPerPage = 10;
+
     public function getTitle(): string
     {
         return '⚙️ Configuración y Catálogos';
@@ -89,7 +102,7 @@ class ConfiguracionPage extends Page
     public function mount(): void
     {
         $tab = request()->query('tab');
-        if (in_array($tab, ['catalogos', 'bitacora', 'preferencias'], true)) {
+        if (in_array($tab, ['catalogos', 'bitacora', 'preferencias', 'papelera'], true)) {
             $this->tabActiva = $tab;
         }
 
@@ -98,7 +111,7 @@ class ConfiguracionPage extends Page
 
     public function setTab(string $tab): void
     {
-        if (in_array($tab, ['catalogos', 'bitacora', 'preferencias'], true)) {
+        if (in_array($tab, ['catalogos', 'bitacora', 'preferencias', 'papelera'], true)) {
             $this->tabActiva = $tab;
         }
     }
@@ -375,5 +388,202 @@ class ConfiguracionPage extends Page
     public function refreshCatalogoData(): void
     {
         $this->dispatch('catalogo-actualizado');
+    }
+
+    public function updatedPapeleraTipo(): void { $this->papeleraPage = 1; }
+    public function updatedPapeleraBusqueda(): void { $this->papeleraPage = 1; }
+    public function updatedPapeleraFechaDesde(): void { $this->papeleraPage = 1; }
+    public function updatedPapeleraFechaHasta(): void { $this->papeleraPage = 1; }
+
+    public function updatedPapeleraPerPage(): void
+    {
+        if (! in_array($this->papeleraPerPage, [10, 20, 50, 100], true)) {
+            $this->papeleraPerPage = 10;
+        }
+        $this->papeleraPage = 1;
+    }
+
+    public function previousPapeleraPage(): void
+    {
+        $this->papeleraPage = max(1, $this->papeleraPage - 1);
+    }
+
+    public function nextPapeleraPage(int $lastPage): void
+    {
+        $this->papeleraPage = min(max(1, $lastPage), $this->papeleraPage + 1);
+    }
+
+    public function seleccionarTipoPapelera(string $tipo): void
+    {
+        $this->papeleraTipo = ($this->papeleraTipo === $tipo) ? '' : $tipo;
+        $this->papeleraPage = 1;
+    }
+
+    public function tieneFiltrosPapeleraActivos(): bool
+    {
+        return filled($this->papeleraTipo)
+            || filled($this->papeleraBusqueda)
+            || filled($this->papeleraFechaDesde)
+            || filled($this->papeleraFechaHasta);
+    }
+
+    public function limpiarFiltrosPapelera(): void
+    {
+        $this->papeleraTipo = '';
+        $this->papeleraBusqueda = '';
+        $this->papeleraFechaDesde = '';
+        $this->papeleraFechaHasta = '';
+        $this->papeleraPage = 1;
+    }
+
+    /**
+     * Propiedad computada de la Papelera ($this->papelera).
+     *
+     * @return array{datos: list<array<string, mixed>>, total: int, mostrando: int, page: int, per_page: int, last_page: int, from: int, to: int}
+     */
+    public function getPapeleraProperty(): array
+    {
+        return PapeleraService::obtenerEliminados(
+            tipo: $this->papeleraTipo,
+            busqueda: $this->papeleraBusqueda,
+            fechaDesde: $this->papeleraFechaDesde,
+            fechaHasta: $this->papeleraFechaHasta,
+            page: $this->papeleraPage,
+            perPage: $this->papeleraPerPage,
+        );
+    }
+
+    /**
+     * @return array{total: int, badges: list<array{tipo: string, label: string, singular: string, icon: string, count: int}>}
+     */
+    public function getPapeleraResumenTipos(): array
+    {
+        return PapeleraService::resumenPorTipo();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getPapeleraTipos(): array
+    {
+        return PapeleraService::obtenerTipos();
+    }
+
+    public function restaurarPapelera(string $tipo, int $id): void
+    {
+        $this->autorizarAccionPapelera();
+
+        $exito = PapeleraService::restaurar($tipo, $id);
+        if ($exito) {
+            Notification::make()
+                ->title('Registro restaurado')
+                ->body('El registro se restauró correctamente.')
+                ->success()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title('Registro no encontrado')
+            ->body('El registro ya no se encuentra en la papelera.')
+            ->warning()
+            ->send();
+    }
+
+    public function purgarPapelera(string $tipo, int $id): void
+    {
+        $this->autorizarAccionPapelera();
+
+        $motivo = SafeDeleteService::verificarPurga($tipo, $id);
+        if ($motivo !== null) {
+            Notification::make()
+                ->title('No se puede purgar')
+                ->body($motivo)
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $purgado = PapeleraService::purgar($tipo, $id);
+        } catch (ValidationException $e) {
+            Notification::make()
+                ->title('No se puede purgar')
+                ->body($e->getMessage())
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return;
+        } catch (QueryException) {
+            Notification::make()
+                ->title('No se puede purgar')
+                ->body('El registro aún es referenciado por otros elementos del sistema.')
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
+        if ($purgado) {
+            Notification::make()
+                ->title('Registro purgado permanentemente')
+                ->body('El registro se eliminó de forma irreversible.')
+                ->danger()
+                ->persistent()
+                ->send();
+        }
+    }
+
+    public function purgarPapeleraAction(): Actions\Action
+    {
+        return Actions\Action::make('purgarPapelera')
+            ->label('Purgar permanentemente')
+            ->icon('heroicon-o-trash')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading(function (array $arguments = []): string {
+                $tipo = (string) ($arguments['tipo'] ?? '');
+                $id = (int) ($arguments['id'] ?? 0);
+                $meta = PapeleraService::resolverModelo($tipo);
+                if ($meta === null) {
+                    return '¿Purgar registro permanentemente?';
+                }
+
+                $record = $meta['model']::onlyTrashed()->find($id);
+                $nombre = $record ? PapeleraService::obtenerNombreRegistro($record, $tipo) : "#{$id}";
+
+                return "¿Purgar permanentemente {$meta['label']} \"{$nombre}\"?";
+            })
+            ->modalDescription(function (array $arguments = []): string {
+                $tipo = (string) ($arguments['tipo'] ?? '');
+                $id = (int) ($arguments['id'] ?? 0);
+                $motivo = SafeDeleteService::verificarPurga($tipo, $id);
+                if ($motivo !== null) {
+                    return '⚠️ ' . $motivo;
+                }
+
+                return 'Esta acción eliminará el registro PERMANENTEMENTE. Esta vez SÍ es irreversible. ¿Continuar?';
+            })
+            ->modalSubmitActionLabel('Sí, purgar permanentemente')
+            ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->esAdmin()))
+            ->action(function (array $arguments = []): void {
+                $this->purgarPapelera(
+                    (string) ($arguments['tipo'] ?? ''),
+                    (int) ($arguments['id'] ?? 0)
+                );
+            });
+    }
+
+    protected function autorizarAccionPapelera(): void
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->activo || ! $user->esAdmin()) {
+            abort(403, 'Solo un administrador puede gestionar la papelera.');
+        }
     }
 }

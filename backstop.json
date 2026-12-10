@@ -123,6 +123,13 @@
       "misMatchThreshold": 0.3
     },
     {
+      "label": "configuracion-papelera",
+      "url": "http://127.0.0.1:8010/admin/configuracion?tab=papelera",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 700,
+      "misMatchThreshold": 0.3
+    },
+    {
       "label": "usuarios-lista",
       "url": "http://127.0.0.1:8010/admin/users",
       "onBeforeScript": "puppet/loginAdmin.cjs",
