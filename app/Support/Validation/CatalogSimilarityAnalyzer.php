@@ -11,12 +11,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CatalogSimilarityAnalyzer
 {
-    /** @param class-string<Model> $modelClass */
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @param  array<string, mixed>|null  $scopeWhere  Filtros adicionales (ej. ['id_departamento' => 1] para Area, FN-18)
+     */
     public static function buscarPorValorNormalizado(
         string $modelClass,
         string $column,
         ?string $value,
         int|string|null $ignoreId = null,
+        ?array $scopeWhere = null,
     ): ?Model {
         $needle = TextNormalizer::normalizar($value);
         if ($needle === '') {
@@ -34,6 +38,12 @@ class CatalogSimilarityAnalyzer
             $query->where($pk, '!=', $ignoreId);
         }
 
+        if (! empty($scopeWhere)) {
+            foreach ($scopeWhere as $col => $val) {
+                $query->where($col, $val);
+            }
+        }
+
         return $query
             ->whereNotNull($column)
             ->get()
@@ -42,6 +52,7 @@ class CatalogSimilarityAnalyzer
 
     /**
      * @param  class-string<Model>  $modelClass
+     * @param  array<string, mixed>|null  $scopeWhere
      * @return array{accion: string, nivel: int, mensaje: ?string, titulo: ?string, coincidencias: array<int, array{id: int|string, nombre: string, tipo: string}>}
      */
     public static function analizar(
@@ -50,6 +61,7 @@ class CatalogSimilarityAnalyzer
         ?string $value,
         string $etiquetaArticulo,
         int|string|null $ignoreId = null,
+        ?array $scopeWhere = null,
     ): array {
         $clean = trim((string) $value);
         $needle = TextNormalizer::normalizar($clean);
@@ -67,6 +79,12 @@ class CatalogSimilarityAnalyzer
 
         if ($ignoreId !== null && $ignoreId !== '') {
             $query->where($pk, '!=', $ignoreId);
+        }
+
+        if (! empty($scopeWhere)) {
+            foreach ($scopeWhere as $col => $val) {
+                $query->where($col, $val);
+            }
         }
 
         $registros = $query->whereNotNull($column)->get([$pk, $column]);

@@ -2,6 +2,7 @@
 
 namespace App\Support\Pdf;
 
+use App\Enums\EstadoInventario;
 use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\Inventario;
@@ -34,7 +35,12 @@ class PdfCambioAreaGenerator
 
         $equipos = collect();
         if (filled($inventario->estacion)) {
+            // FN-17: Excluir equipos dados de baja o devueltos a proveedor de la estación
             $equipos = Inventario::where('estacion', $inventario->estacion)
+                ->whereNotIn('estado', [
+                    EstadoInventario::DadoDeBaja->value,
+                    EstadoInventario::DevueltoAProveedor->value,
+                ])
                 ->with(['material.marca', 'material.tipo'])
                 ->get();
         }

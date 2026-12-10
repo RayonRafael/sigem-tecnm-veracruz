@@ -195,7 +195,14 @@ class InventarioObserver
 
         $tipoMaterial = null;
         if ($tipoId) {
-            $tipoMaterial = TipoMaterial::withTrashed()->find($tipoId);
+            $tipoMaterial = TipoMaterial::find($tipoId);
+            if (! $tipoMaterial && ($trashedTipo = TipoMaterial::onlyTrashed()->find($tipoId))) {
+                throw ValidationException::withMessages([
+                    'material' => [
+                        "El tipo de material \"{$trashedTipo->nombre}\" está en la Papelera. Restáuralo desde Configuración → Papelera o elige otro.",
+                    ],
+                ]);
+            }
         } elseif ($tipoNombre) {
             $tipoBusqueda = match (strtolower(trim($tipoNombre))) {
                 'mouse', 'raton', 'ratón' => 'Muse',
@@ -203,22 +210,41 @@ class InventarioObserver
                 default => $tipoNombre,
             };
 
-            $tipoMaterial = TipoMaterial::withTrashed()->where('nombre', $tipoBusqueda)->first()
-                ?? TipoMaterial::withTrashed()->where('nombre', 'LIKE', "%{$tipoBusqueda}%")->first()
-                ?? TipoMaterial::withTrashed()->where('nombre', $tipoNombre)->first()
-                ?? TipoMaterial::withTrashed()->where('nombre', 'LIKE', "%{$tipoNombre}%")->first();
+            $tipoMaterial = TipoMaterial::where('nombre', $tipoBusqueda)->first()
+                ?? TipoMaterial::where('nombre', 'LIKE', "%{$tipoBusqueda}%")->first()
+                ?? TipoMaterial::where('nombre', $tipoNombre)->first()
+                ?? TipoMaterial::where('nombre', 'LIKE', "%{$tipoNombre}%")->first();
 
             if (! $tipoMaterial) {
+                // FN-11: Nunca restaurar silenciosamente de Papelera
+                $trashedTipo = TipoMaterial::onlyTrashed()
+                    ->where(fn ($q) => $q->where('nombre', $tipoBusqueda)->orWhere('nombre', $tipoNombre))
+                    ->first();
+                if ($trashedTipo) {
+                    throw ValidationException::withMessages([
+                        'material' => [
+                            "El tipo de material \"{$trashedTipo->nombre}\" está en la Papelera. Restáuralo desde Configuración → Papelera o usa otro.",
+                        ],
+                    ]);
+                }
+
                 $tipoMaterial = TipoMaterial::create(['nombre' => $tipoNombre]);
             }
         }
 
         if (! $tipoMaterial) {
-            $tipoMaterial = TipoMaterial::withTrashed()->where('nombre', 'Equipo de Cómputo')->first()
-                ?? TipoMaterial::create(['nombre' => 'Equipo de Cómputo']);
-        }
-        if ($tipoMaterial->trashed()) {
-            $tipoMaterial->restore();
+            $tipoMaterial = TipoMaterial::where('nombre', 'Equipo de Cómputo')->first();
+            if (! $tipoMaterial) {
+                $trashedDefault = TipoMaterial::onlyTrashed()->where('nombre', 'Equipo de Cómputo')->first();
+                if ($trashedDefault) {
+                    throw ValidationException::withMessages([
+                        'material' => [
+                            'El tipo de material "Equipo de Cómputo" está en la Papelera. Restáuralo desde Configuración → Papelera.',
+                        ],
+                    ]);
+                }
+                $tipoMaterial = TipoMaterial::create(['nombre' => 'Equipo de Cómputo']);
+            }
         }
 
         // Resolver Marca
@@ -232,22 +258,45 @@ class InventarioObserver
 
         $marca = null;
         if ($marcaId) {
-            $marca = MarcaMaterial::withTrashed()->find($marcaId);
+            $marca = MarcaMaterial::find($marcaId);
+            if (! $marca && ($trashedMarca = MarcaMaterial::onlyTrashed()->find($marcaId))) {
+                throw ValidationException::withMessages([
+                    'material' => [
+                        "La marca \"{$trashedMarca->nombre}\" está en la Papelera. Restáurala desde Configuración → Papelera o elige otra.",
+                    ],
+                ]);
+            }
         } elseif ($marcaNombre) {
-            $marca = MarcaMaterial::withTrashed()->where('nombre', $marcaNombre)->first()
-                ?? MarcaMaterial::withTrashed()->where('nombre', 'LIKE', "%{$marcaNombre}%")->first();
+            $marca = MarcaMaterial::where('nombre', $marcaNombre)->first()
+                ?? MarcaMaterial::where('nombre', 'LIKE', "%{$marcaNombre}%")->first();
 
             if (! $marca) {
+                $trashedMarca = MarcaMaterial::onlyTrashed()->where('nombre', $marcaNombre)->first();
+                if ($trashedMarca) {
+                    throw ValidationException::withMessages([
+                        'material' => [
+                            "La marca \"{$trashedMarca->nombre}\" está en la Papelera. Restáurala desde Configuración → Papelera o elige otra.",
+                        ],
+                    ]);
+                }
+
                 $marca = MarcaMaterial::create(['nombre' => $marcaNombre]);
             }
         }
 
         if (! $marca) {
-            $marca = MarcaMaterial::withTrashed()->where('nombre', 'Genérico')->first()
-                ?? MarcaMaterial::create(['nombre' => 'Genérico']);
-        }
-        if ($marca->trashed()) {
-            $marca->restore();
+            $marca = MarcaMaterial::where('nombre', 'Genérico')->first();
+            if (! $marca) {
+                $trashedGenerico = MarcaMaterial::onlyTrashed()->where('nombre', 'Genérico')->first();
+                if ($trashedGenerico) {
+                    throw ValidationException::withMessages([
+                        'material' => [
+                            'La marca "Genérico" está en la Papelera. Restáurala desde Configuración → Papelera.',
+                        ],
+                    ]);
+                }
+                $marca = MarcaMaterial::create(['nombre' => 'Genérico']);
+            }
         }
 
         // Resolver Modelo
@@ -255,8 +304,8 @@ class InventarioObserver
             ?? ($inventario->especificaciones['modelo'] ?? null)
             ?? null;
 
-        // Buscar material existente por tipo_material + marca + modelo
-        $materialQuery = Material::withTrashed()
+        // Buscar material activo por tipo_material + marca + modelo (FN-11: sin restaurar papelera)
+        $materialQuery = Material::query()
             ->where('id_tipodematerial', $tipoMaterial->id_tipodematerial)
             ->where('id_marca', $marca->id_marca);
 
@@ -267,20 +316,41 @@ class InventarioObserver
         }
 
         $material = $materialQuery->first();
-        if ($material && $material->trashed()) {
-            $material->restore();
-        }
 
-        // Si no existe → crear automáticamente
         if (! $material) {
-            $unidad = UnidadMedida::withTrashed()
+            $trashedMatQuery = Material::onlyTrashed()
+                ->where('id_tipodematerial', $tipoMaterial->id_tipodematerial)
+                ->where('id_marca', $marca->id_marca);
+            if (! empty($modelo)) {
+                $trashedMatQuery->where('modelo', $modelo);
+            } else {
+                $trashedMatQuery->whereNull('modelo');
+            }
+            if ($trashedMat = $trashedMatQuery->first()) {
+                throw ValidationException::withMessages([
+                    'material' => [
+                        "El material \"{$trashedMat->nombre}\" está en la Papelera. Restáuralo desde Configuración → Papelera o crea uno nuevo.",
+                    ],
+                ]);
+            }
+
+            $unidad = UnidadMedida::query()
                 ->where(fn ($q) => $q->where('nombre', 'like', 'Pieza%')->orWhere('nombre', 'like', 'Pza%'))
                 ->first()
-                ?? UnidadMedida::withTrashed()->first();
+                ?? UnidadMedida::first();
 
-            if ($unidad && $unidad->trashed()) {
-                $unidad->restore();
-            } elseif (! $unidad) {
+            if (! $unidad) {
+                $trashedUnidad = UnidadMedida::onlyTrashed()
+                    ->where(fn ($q) => $q->where('nombre', 'like', 'Pieza%')->orWhere('nombre', 'like', 'Pza%'))
+                    ->first();
+                if ($trashedUnidad) {
+                    throw ValidationException::withMessages([
+                        'material' => [
+                            "La unidad de medida \"{$trashedUnidad->nombre}\" está en la Papelera. Restáurala desde Configuración → Papelera.",
+                        ],
+                    ]);
+                }
+
                 $unidad = UnidadMedida::create(['nombre' => 'Pieza']);
             }
 

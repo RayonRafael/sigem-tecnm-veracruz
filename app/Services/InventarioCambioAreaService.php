@@ -3,11 +3,16 @@
 namespace App\Services;
 
 use App\Enums\EstadoInventario;
+use App\Models\Area;
+use App\Models\Departamento;
 use App\Models\HistorialEstado;
 use App\Models\Inventario;
 use App\Models\Salon;
+use App\Services\Cambio\ValidacionCambioService;
 use App\Support\UbicacionHelper;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InventarioCambioAreaService
 {
@@ -20,6 +25,12 @@ class InventarioCambioAreaService
         ?string $motivo = null,
         ?int $usuarioId = null
     ): void {
+        if (ValidacionCambioService::esEstadoBloqueado($inventario->estado)) {
+            throw ValidationException::withMessages([
+                'estado' => ["Un equipo en estado \"{$inventario->estado}\" no puede cambiar de área."],
+            ]);
+        }
+
         DB::transaction(function () use ($inventario, $departamentoId, $areaId, $salonId, $estacion, $motivo, $usuarioId) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
             $estadoAnterior = $inventario->estado ?? EstadoInventario::Disponible->value;
@@ -83,7 +94,13 @@ class InventarioCambioAreaService
             EstadoInventario::SolicitudDeBaja->value,
             EstadoInventario::CambioDeArea->value,
         ], true)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('El equipo ya se encuentra en baja o con un trámite pendiente.');
+            throw new AuthorizationException('El equipo ya se encuentra en baja o con un trámite pendiente.');
+        }
+
+        if (ValidacionCambioService::esEstadoBloqueado($inventario->estado)) {
+            throw ValidationException::withMessages([
+                'estado' => ["Un equipo en estado \"{$inventario->estado}\" no puede cambiar de área."],
+            ]);
         }
 
         DB::transaction(function () use ($inventario, $departamentoId, $areaId, $salonId, $estacion, $motivo, $usuarioId) {
@@ -124,9 +141,38 @@ class InventarioCambioAreaService
 
     public static function aprobarCambioArea(Inventario $inventario, ?int $usuarioId = null): void
     {
-        DB::transaction(function () use ($inventario, $usuarioId) {
+        if ($inventario->estado !== EstadoInventario::CambioDeArea->value) {
+            throw ValidationException::withMessages([
+                'estado' => ["Solo se puede aprobar un cambio de área pendiente (actual: {$inventario->estado})."],
+            ]);
+        }
+
+        $solicitud = is_array($inventario->ubicacion_solicitada) ? $inventario->ubicacion_solicitada : [];
+
+        if (! empty($solicitud['area_id'])) {
+            $areaDestino = Area::whereKey($solicitud['area_id'])
+                ->whereNull('deleted_at')
+                ->first();
+            if (! $areaDestino) {
+                throw ValidationException::withMessages([
+                    'ubicacion' => ['El área destino ya no existe o fue eliminada.'],
+                ]);
+            }
+        }
+
+        if (! empty($solicitud['departamento_id'])) {
+            $deptoDestino = Departamento::whereKey($solicitud['departamento_id'])
+                ->whereNull('deleted_at')
+                ->first();
+            if (! $deptoDestino) {
+                throw ValidationException::withMessages([
+                    'ubicacion' => ['El departamento destino ya no existe o fue eliminado.'],
+                ]);
+            }
+        }
+
+        DB::transaction(function () use ($inventario, $usuarioId, $solicitud) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
-            $solicitud = $inventario->ubicacion_solicitada ?? [];
             $estadoPrevio = $inventario->estado_previo_cambio ?? EstadoInventario::Disponible->value;
 
             $depto = $solicitud['departamento_id'] ?? $inventario->departamento_id;
@@ -177,6 +223,12 @@ class InventarioCambioAreaService
 
     public static function rechazarCambioArea(Inventario $inventario, ?string $motivoRechazo = null, ?int $usuarioId = null): void
     {
+        if ($inventario->estado !== EstadoInventario::CambioDeArea->value) {
+            throw ValidationException::withMessages([
+                'estado' => ["Solo se puede rechazar un cambio de área pendiente (actual: {$inventario->estado})."],
+            ]);
+        }
+
         DB::transaction(function () use ($inventario, $motivoRechazo, $usuarioId) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
             $estadoPrevio = $inventario->estado_previo_cambio ?? EstadoInventario::Disponible->value;
@@ -211,8 +263,27 @@ class InventarioCambioAreaService
 
         if (! empty($salonId) && ! is_numeric($salonId) && is_string($salonId)) {
             $aulaTexto = trim($salonId);
-            $salonObj = Salon::firstOrCreate(['nombre' => $aulaTexto, 'area_id' => $areaId]);
-            $salonIdFinal = $salonObj->id;
+
+            // FN-19: Verificar incluso registros en Papelera para no duplicar salones
+            $salonObj = Salon::withTrashed()
+                ->where('nombre', $aulaTexto)
+                ->where('area_id', $areaId)
+                ->first();
+
+            if ($salonObj) {
+                if ($salonObj->trashed()) {
+                    throw ValidationException::withMessages([
+                        'aula' => ["El salón \"{$aulaTexto}\" está en la Papelera. Restáuralo desde Configuración → Papelera."],
+                    ]);
+                }
+                $salonIdFinal = $salonObj->id;
+            } else {
+                $salonObj = Salon::create([
+                    'nombre' => $aulaTexto,
+                    'area_id' => $areaId,
+                ]);
+                $salonIdFinal = $salonObj->id;
+            }
         } elseif (! empty($salonId) && is_numeric($salonId)) {
             $salonIdFinal = (int) $salonId;
             $aulaTexto = Salon::find($salonIdFinal)?->nombre;

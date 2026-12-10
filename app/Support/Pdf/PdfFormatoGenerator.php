@@ -2,6 +2,7 @@
 
 namespace App\Support\Pdf;
 
+use App\Enums\EstadoMantenimiento;
 use App\Models\Mantenimiento;
 use App\Support\SigemPdfGenerator;
 use Barryvdh\DomPDF\PDF;
@@ -62,6 +63,13 @@ class PdfFormatoGenerator
 
     public static function datosListaVerificacion(Mantenimiento $mantenimiento): array
     {
+        // FN-17: Bloquear Lista de Verificación de mantenimientos cancelados
+        if ($mantenimiento->estado === EstadoMantenimiento::Cancelado->value) {
+            throw new \RuntimeException(
+                'No se puede generar la Lista de Verificación de un mantenimiento cancelado.'
+            );
+        }
+
         $mantenimiento->loadMissing(['inventario.area.departamento', 'inventario.departamento']);
 
         $config = SigemPdfGenerator::datosInstitucionales();

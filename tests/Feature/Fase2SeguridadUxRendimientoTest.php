@@ -348,12 +348,12 @@ class Fase2SeguridadUxRendimientoTest extends TestCase
         $this->assertSame(EstadoInventario::EnMantenimiento->value, $eqMant->fresh()->estado);
         $this->assertGreaterThan($verAntes, SigemReportExporter::cacheVersion());
 
-        // Rechazar mantenimiento restaura Disponible y crea EXACTAMENTE 1 registro en historial_estados (sin duplicar)
+        // Rechazar mantenimiento restaura Asignado (tiene área) y crea EXACTAMENTE 1 registro en historial_estados (sin duplicar)
         HistorialEstado::where('id_inventario', $eqMant->id_inventario)->delete();
         $this->actingAs($this->admin);
         MantenimientoAcciones::rechazarMantenimiento($mant);
 
-        $this->assertSame(EstadoInventario::Disponible->value, $eqMant->fresh()->estado);
+        $this->assertSame(EstadoInventario::Asignado->value, $eqMant->fresh()->estado);
         $this->assertSame(1, HistorialEstado::where('id_inventario', $eqMant->id_inventario)->count());
     }
 }

@@ -21,67 +21,129 @@ class MantenimientoObserver
         }
     }
 
-    // Cuando se CREA un nuevo mantenimiento
+    /**
+     * Al crear un mantenimiento activo (Pendiente Revision Admin o En proceso),
+     * bloquea inmediatamente el equipo en estado 'En Mantenimiento' (FN-06).
+     */
     public function created(Mantenimiento $mantenimiento): void
     {
-        if ($mantenimiento->estado === EstadoMantenimiento::EnProceso->value) {
-            DB::transaction(function () use ($mantenimiento) {
-                $mantenimiento->inventario?->update([
-                    'estado' => EstadoInventario::EnMantenimiento->value,
-                ]);
-            });
+        $esActivo = in_array($mantenimiento->estado, [
+            EstadoMantenimiento::PendienteRevisionAdmin->value,
+            EstadoMantenimiento::EnProceso->value,
+        ], true);
+
+        if (! $esActivo) {
+            return;
         }
+
+        $ejecutar = static function () use ($mantenimiento): void {
+            $inventario = $mantenimiento->inventario()->lockForUpdate()->first();
+            if (! $inventario || $inventario->estado === EstadoInventario::EnMantenimiento->value) {
+                return;
+            }
+
+            $estadoAnterior = $inventario->estado ?? EstadoInventario::Disponible->value;
+            $inventario->skipHistorialObserver = true;
+            $inventario->update([
+                'estado' => EstadoInventario::EnMantenimiento->value,
+            ]);
+
+            $userId = self::resolverUsuarioId($mantenimiento, $inventario);
+            if ($userId) {
+                HistorialEstado::create([
+                    'id_inventario' => $inventario->id_inventario,
+                    'id_usuario' => $userId,
+                    'estado_anterior' => $estadoAnterior,
+                    'estado_nuevo' => EstadoInventario::EnMantenimiento->value,
+                    'motivo_cambio' => "Mantenimiento #{$mantenimiento->id_mantenimiento} creado ({$mantenimiento->tipo_mantenimiento})",
+                    'ubicacion_fisica' => $inventario->ubicacion_fisica,
+                    'fecha_cambio' => now(),
+                ]);
+            }
+        };
+
+        DB::transactionLevel() > 0 ? $ejecutar() : DB::transaction($ejecutar);
     }
 
-    // Cuando se ACTUALIZA un mantenimiento
+    /**
+     * Sincroniza el estado del inventario ante transiciones de estado del mantenimiento (FN-05, FN-13).
+     */
     public function updated(Mantenimiento $mantenimiento): void
     {
-        if ($mantenimiento->isDirty('estado')) {
-            DB::transaction(function () use ($mantenimiento) {
-                $estadoNuevo = $mantenimiento->estado;
+        if (! $mantenimiento->isDirty('estado')) {
+            return;
+        }
 
-                if ($estadoNuevo === EstadoMantenimiento::EnProceso->value) {
-                    $mantenimiento->inventario?->update([
+        $ejecutar = static function () use ($mantenimiento): void {
+            $estadoNuevo = $mantenimiento->estado;
+            $inventario = $mantenimiento->inventario()->lockForUpdate()->first();
+            if (! $inventario) {
+                return;
+            }
+
+            if ($estadoNuevo === EstadoMantenimiento::EnProceso->value) {
+                if ($inventario->estado !== EstadoInventario::EnMantenimiento->value) {
+                    $inventario->update([
                         'estado' => EstadoInventario::EnMantenimiento->value,
                     ]);
-                } elseif ($estadoNuevo === EstadoMantenimiento::Completado->value) {
-                    $inventario = $mantenimiento->inventario;
-                    if ($inventario) {
-                        $inventario->update([
-                            'estado' => $inventario->area_id !== null
-                                ? EstadoInventario::Asignado->value
-                                : EstadoInventario::Disponible->value,
-                        ]);
-                    }
-                } elseif ($estadoNuevo === EstadoMantenimiento::Cancelado->value) {
-                    $inventario = $mantenimiento->inventario;
-                    if ($inventario && $inventario->estado === EstadoInventario::EnMantenimiento->value) {
-                        $estadoAnterior = $inventario->estado;
-                        $inventario->skipHistorialObserver = true;
-                        $inventario->update([
-                            'estado' => EstadoInventario::Disponible->value,
-                        ]);
+                }
 
-                        $userId = auth()->id()
-                            ?? $mantenimiento->id_usuario_solicita
-                            ?? $inventario->id_usuario
-                            ?? User::where('email', 'admin@tecnm.edu.mx')->value('id')
-                            ?? User::first()?->id;
+                return;
+            }
 
-                        if ($userId) {
-                            HistorialEstado::create([
-                                'id_inventario' => $inventario->id_inventario,
-                                'id_usuario' => $userId,
-                                'estado_anterior' => $estadoAnterior,
-                                'estado_nuevo' => EstadoInventario::Disponible->value,
-                                'motivo_cambio' => 'Mantenimiento rechazado: equipo restaurado a Disponible',
-                                'ubicacion_fisica' => $inventario->ubicacion_fisica,
-                                'fecha_cambio' => now(),
-                            ]);
-                        }
+            $tieneOtroActivo = $inventario->mantenimientos()
+                ->whereKeyNot($mantenimiento->getKey())
+                ->whereIn('estado', [
+                    EstadoMantenimiento::PendienteRevisionAdmin->value,
+                    EstadoMantenimiento::EnProceso->value,
+                ])
+                ->exists();
+
+            if ($tieneOtroActivo) {
+                return;
+            }
+
+            $estadoRestaurado = $inventario->area_id !== null
+                ? EstadoInventario::Asignado->value
+                : EstadoInventario::Disponible->value;
+
+            if ($estadoNuevo === EstadoMantenimiento::Completado->value) {
+                $inventario->update([
+                    'estado' => $estadoRestaurado,
+                ]);
+            } elseif ($estadoNuevo === EstadoMantenimiento::Cancelado->value) {
+                if ($inventario->estado === EstadoInventario::EnMantenimiento->value) {
+                    $estadoAnterior = $inventario->estado;
+                    $inventario->skipHistorialObserver = true;
+                    $inventario->update([
+                        'estado' => $estadoRestaurado,
+                    ]);
+
+                    $userId = self::resolverUsuarioId($mantenimiento, $inventario);
+                    if ($userId) {
+                        HistorialEstado::create([
+                            'id_inventario' => $inventario->id_inventario,
+                            'id_usuario' => $userId,
+                            'estado_anterior' => $estadoAnterior,
+                            'estado_nuevo' => $estadoRestaurado,
+                            'motivo_cambio' => "Mantenimiento rechazado: equipo restaurado a {$estadoRestaurado}",
+                            'ubicacion_fisica' => $inventario->ubicacion_fisica,
+                            'fecha_cambio' => now(),
+                        ]);
                     }
                 }
-            });
-        }
+            }
+        };
+
+        DB::transactionLevel() > 0 ? $ejecutar() : DB::transaction($ejecutar);
+    }
+
+    private static function resolverUsuarioId(Mantenimiento $mantenimiento, $inventario): ?int
+    {
+        return auth()->id()
+            ?? $mantenimiento->id_usuario_solicita
+            ?? $inventario?->id_usuario
+            ?? User::where('email', 'admin@tecnm.edu.mx')->value('id')
+            ?? User::first()?->id;
     }
 }

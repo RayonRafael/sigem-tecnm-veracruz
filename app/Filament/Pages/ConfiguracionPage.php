@@ -472,7 +472,20 @@ class ConfiguracionPage extends Page
     {
         $this->autorizarAccionPapelera();
 
-        $exito = PapeleraService::restaurar($tipo, $id);
+        try {
+            $exito = PapeleraService::restaurar($tipo, $id);
+        } catch (ValidationException $e) {
+            $msg = collect($e->errors())->flatten()->first() ?: $e->getMessage();
+            Notification::make()
+                ->title('No se puede restaurar')
+                ->body($msg)
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
         if ($exito) {
             Notification::make()
                 ->title('Registro restaurado')

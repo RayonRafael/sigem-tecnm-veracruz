@@ -30,6 +30,14 @@ class MantenimientoPolicy
 
     public function update(User $user, Mantenimiento $mantenimiento): bool
     {
+        // FN-07: Ningún rol (incluido Admin) puede editar mantenimientos cerrados (Completado/Cancelado)
+        if (in_array($mantenimiento->estado, [
+            EstadoMantenimiento::Completado->value,
+            EstadoMantenimiento::Cancelado->value,
+        ], true)) {
+            return false;
+        }
+
         if ($user->esAdmin()) {
             return true;
         }

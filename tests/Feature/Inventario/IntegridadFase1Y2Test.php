@@ -148,6 +148,7 @@ class IntegridadFase1Y2Test extends TestCase
 
         $equipo = Inventario::factory()->create([
             'estado' => EstadoInventario::Disponible->value,
+            'area_id' => null,
         ]);
 
         // 1. Crear mantenimiento pendiente de revisión
@@ -163,12 +164,10 @@ class IntegridadFase1Y2Test extends TestCase
             'estado' => 'Pendiente Revision Admin',
         ]);
 
-        // Al crearse pendiente, el equipo NO debe haber cambiado a En mantenimiento
-        $this->assertSame(EstadoInventario::Disponible->value, $equipo->fresh()->estado);
+        // Al crearse pendiente, el equipo se bloquea inmediatamente en En Mantenimiento (FN-06)
+        $this->assertSame(EstadoInventario::EnMantenimiento->value, $equipo->fresh()->estado);
 
-        // 2. Si el equipo estaba En mantenimiento y el mantenimiento se cancela/rechaza, se restaura a Disponible
-        $equipo->update(['estado' => EstadoInventario::EnMantenimiento->value]);
-
+        // 2. Al cancelar/rechazar el mantenimiento, el equipo se restaura a Disponible (sin área)
         $mant->update(['estado' => 'Cancelado']);
 
         $this->assertSame('Cancelado', $mant->fresh()->estado);
@@ -221,8 +220,9 @@ class IntegridadFase1Y2Test extends TestCase
             'email' => 'admin500@tecnm.edu.mx',
         ]);
 
-        // Además poner en papelera la unidad 'Pieza' para verificar que autoMatchMaterial la restaura sin crash 1062
+        // Poner 'Pieza' en papelera con otra unidad activa disponible: autoMatchMaterial usa la activa SIN restaurar 'Pieza' (FN-11)
         UnidadMedida::where('nombre', 'Pieza')->delete();
+        UnidadMedida::firstOrCreate(['nombre' => 'Unidad']);
 
         $this->actingAs($usuarioAlto);
 

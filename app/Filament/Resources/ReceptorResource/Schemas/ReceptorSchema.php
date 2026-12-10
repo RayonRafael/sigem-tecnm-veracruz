@@ -80,6 +80,12 @@ class ReceptorSchema
                     ->label('No. Control / Empleado')
                     ->placeholder('Ej. 20240001')
                     ->maxLength(30)
+                    ->unique(
+                        table: 'receptor',
+                        column: 'num_control',
+                        ignoreRecord: true,
+                        modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'),
+                    )
                     ->nullable()
                     ->prefixIcon('heroicon-m-hashtag'),
                 Forms\Components\TextInput::make('cargo')
@@ -91,6 +97,12 @@ class ReceptorSchema
                     ->label('Correo electrónico')
                     ->placeholder('Ej. receptor@veracruz.tecnm.mx')
                     ->email()
+                    ->unique(
+                        table: 'receptor',
+                        column: 'email',
+                        ignoreRecord: true,
+                        modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'),
+                    )
                     ->prefixIcon('heroicon-m-envelope')
                     ->maxLength(100)
                     ->default(null),

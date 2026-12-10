@@ -2,11 +2,16 @@
 
 namespace App\Filament\Resources\SolicitudResource\Actions;
 
+use App\Enums\TipoSolicitud;
+use App\Models\DetalleSolicitud;
+use App\Models\Material;
 use App\Models\Solicitud;
 use App\Support\SigemPdfGenerator;
 use Filament\Notifications\Notification;
 use Filament\Tables;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 
 class SolicitudAcciones
 {
@@ -21,6 +26,8 @@ class SolicitudAcciones
         if ($esAdmin) {
             $actions[] = static::autorizarAction();
             $actions[] = static::rechazarAction();
+            $actions[] = static::completarAction();
+            $actions[] = static::cancelarAction();
         }
 
         return $actions;
@@ -42,6 +49,258 @@ class SolicitudAcciones
         ];
     }
 
+    /**
+     * Crea Solicitud + DetalleSolicitud atómicamente con lockForUpdate sobre Material (FN-20).
+     */
+    public static function crearConDetalle(array $data): Solicitud
+    {
+        $productoId = isset($data['id_producto']) && filled($data['id_producto'])
+            ? (int) $data['id_producto']
+            : null;
+        $cantidad = max(1, (int) ($data['cantidad'] ?? 1));
+        $inventarioId = isset($data['id_inventario']) && filled($data['id_inventario'])
+            ? (int) $data['id_inventario']
+            : null;
+
+        unset($data['id_producto'], $data['cantidad'], $data['id_inventario']);
+
+        $tipoRaw = $data['tipo_movimiento'] ?? $data['tipo_solicitud'] ?? TipoSolicitud::AsignacionPermanente->value;
+        $data['tipo_movimiento'] = TipoSolicitud::normalize((string) $tipoRaw);
+        unset($data['tipo_solicitud']);
+
+        $data['id_usuario'] = auth()->id() ?? ($data['id_usuario'] ?? null);
+        $data['estado'] = 'Pendiente';
+
+        return DB::transaction(function () use ($data, $productoId, $cantidad, $inventarioId): Solicitud {
+            if ($productoId !== null) {
+                $material = Material::whereKey($productoId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($data['tipo_movimiento'] === TipoSolicitud::AsignacionPermanente->value) {
+                    $stockDisponible = $material->calcularStockActual();
+                    if ($stockDisponible < $cantidad) {
+                        throw ValidationException::withMessages([
+                            'id_producto' => [
+                                "Stock insuficiente para \"{$material->nombre}\": hay {$stockDisponible} disponibles, se solicitaron {$cantidad}.",
+                            ],
+                        ]);
+                    }
+                }
+            }
+
+            $solicitud = Solicitud::create($data);
+
+            if ($productoId !== null) {
+                DetalleSolicitud::create([
+                    'id_solicitud' => $solicitud->id_solicitud,
+                    'id_producto' => $productoId,
+                    'id_inventario' => $inventarioId,
+                    'cantidad' => $cantidad,
+                ]);
+            }
+
+            return $solicitud;
+        });
+    }
+
+    /**
+     * Actualiza Solicitud + DetalleSolicitud en una única transacción atómica (FN-03, FN-04).
+     */
+    public static function actualizarConDetalle(Solicitud $record, array $data): Solicitud
+    {
+        unset($data['estado'], $data['id_usuario']);
+
+        if (isset($data['tipo_movimiento']) || isset($data['tipo_solicitud'])) {
+            $data['tipo_movimiento'] = TipoSolicitud::normalize((string) ($data['tipo_movimiento'] ?? $data['tipo_solicitud']));
+            unset($data['tipo_solicitud']);
+        }
+
+        $tieneProducto = array_key_exists('id_producto', $data) && filled($data['id_producto']);
+        $productoId = $tieneProducto ? (int) $data['id_producto'] : null;
+        $cantidad = max(1, (int) ($data['cantidad'] ?? 1));
+
+        unset($data['id_producto'], $data['cantidad'], $data['id_inventario']);
+
+        return DB::transaction(function () use ($record, $data, $productoId, $cantidad): Solicitud {
+            $solicitud = Solicitud::whereKey($record->id_solicitud)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($solicitud->estado !== 'Pendiente') {
+                throw ValidationException::withMessages([
+                    'estado' => ["Solo se pueden editar solicitudes en estado Pendiente (actual: {$solicitud->estado})."],
+                ]);
+            }
+
+            $tipoFinal = $data['tipo_movimiento'] ?? $solicitud->tipo_movimiento;
+
+            if ($productoId !== null && $tipoFinal === TipoSolicitud::AsignacionPermanente->value) {
+                $material = Material::whereKey($productoId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $stockDisponible = $material->calcularStockActual();
+                if ($stockDisponible < $cantidad) {
+                    throw ValidationException::withMessages([
+                        'id_producto' => [
+                            "Stock insuficiente para \"{$material->nombre}\": hay {$stockDisponible} disponibles, se solicitaron {$cantidad}.",
+                        ],
+                    ]);
+                }
+            }
+
+            $solicitud->update($data);
+
+            if ($productoId !== null) {
+                $detalle = $solicitud->detalles()->first();
+                if ($detalle) {
+                    $detalle->update([
+                        'id_producto' => $productoId,
+                        'cantidad' => $cantidad,
+                    ]);
+                } else {
+                    DetalleSolicitud::create([
+                        'id_solicitud' => $solicitud->id_solicitud,
+                        'id_producto' => $productoId,
+                        'cantidad' => $cantidad,
+                    ]);
+                }
+            }
+
+            return $solicitud->fresh();
+        });
+    }
+
+    /**
+     * Autoriza una solicitud en transacción atómica revalidando stock con lockForUpdate (FN-01).
+     */
+    public static function autorizar(Solicitud $record, ?int $userId = null): Solicitud
+    {
+        return DB::transaction(function () use ($record, $userId): Solicitud {
+            $solicitud = Solicitud::whereKey($record->id_solicitud)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($solicitud->estado !== 'Pendiente') {
+                throw ValidationException::withMessages([
+                    'estado' => ["La solicitud ya fue procesada (estado: {$solicitud->estado})."],
+                ]);
+            }
+
+            $requiereStock = in_array($solicitud->tipo_movimiento, [
+                TipoSolicitud::AsignacionPermanente->value,
+                TipoSolicitud::AsignacionTemporal->value,
+            ], true);
+
+            $detalles = $solicitud->detalles()->orderBy('id_producto')->get();
+            foreach ($detalles as $detalle) {
+                if (! $detalle->id_producto) {
+                    continue;
+                }
+
+                $material = Material::whereKey($detalle->id_producto)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($requiereStock) {
+                    $stockDisponible = $material->calcularStockActual();
+                    $cantidadSolicitada = max(1, (int) $detalle->cantidad);
+
+                    if ($stockDisponible < $cantidadSolicitada) {
+                        throw ValidationException::withMessages([
+                            'stock' => [
+                                "Stock insuficiente para \"{$material->nombre}\": hay {$stockDisponible} disponibles, se solicitaron {$cantidadSolicitada}.",
+                            ],
+                        ]);
+                    }
+                }
+            }
+
+            $solicitud->update([
+                'estado' => 'Autorizado',
+                'autorizado_por' => $userId ?? auth()->id(),
+                'fecha_autorizacion' => now(),
+            ]);
+
+            return $solicitud->fresh();
+        });
+    }
+
+    /**
+     * Rechaza una solicitud en estado Pendiente dentro de transacción atómica.
+     */
+    public static function rechazar(Solicitud $record, ?int $userId = null): Solicitud
+    {
+        return DB::transaction(function () use ($record, $userId): Solicitud {
+            $solicitud = Solicitud::whereKey($record->id_solicitud)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($solicitud->estado !== 'Pendiente') {
+                throw ValidationException::withMessages([
+                    'estado' => ["Solo se puede rechazar una solicitud en estado Pendiente (actual: {$solicitud->estado})."],
+                ]);
+            }
+
+            $solicitud->update([
+                'estado' => 'Rechazado',
+                'autorizado_por' => $userId ?? auth()->id(),
+            ]);
+
+            return $solicitud->fresh();
+        });
+    }
+
+    /**
+     * Completa una solicitud Autorizada (Autorizado -> Completado) y registra fecha_devolucion_real (FN-02).
+     */
+    public static function completar(Solicitud $record): Solicitud
+    {
+        return DB::transaction(function () use ($record): Solicitud {
+            $solicitud = Solicitud::whereKey($record->id_solicitud)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($solicitud->estado !== 'Autorizado') {
+                throw ValidationException::withMessages([
+                    'estado' => ["Solo se puede completar una solicitud Autorizada (actual: {$solicitud->estado})."],
+                ]);
+            }
+
+            $solicitud->update([
+                'estado' => 'Completado',
+                'fecha_devolucion_real' => now(),
+            ]);
+
+            return $solicitud->fresh();
+        });
+    }
+
+    /**
+     * Cancela una solicitud en estado Pendiente o Autorizado (FN-02).
+     */
+    public static function cancelar(Solicitud $record): Solicitud
+    {
+        return DB::transaction(function () use ($record): Solicitud {
+            $solicitud = Solicitud::whereKey($record->id_solicitud)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! in_array($solicitud->estado, ['Pendiente', 'Autorizado'], true)) {
+                throw ValidationException::withMessages([
+                    'estado' => ["No se puede cancelar una solicitud en estado {$solicitud->estado}."],
+                ]);
+            }
+
+            $solicitud->update([
+                'estado' => 'Cancelado',
+            ]);
+
+            return $solicitud->fresh();
+        });
+    }
+
     public static function viewAction(bool $esAdmin = true): Tables\Actions\ViewAction
     {
         $footerActions = $esAdmin
@@ -60,6 +319,20 @@ class SolicitudAcciones
                     ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('aprobaciones.rechazar')))
                     ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Pendiente')
                     ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('rechazar', '{$record?->getKey()}')"),
+                Tables\Actions\Action::make('completar_slideover')
+                    ->label('✓ Completar / Entregar')
+                    ->color('primary')
+                    ->icon('heroicon-o-check-badge')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('solicitudes.completar')))
+                    ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Autorizado')
+                    ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('completar', '{$record?->getKey()}')"),
+                Tables\Actions\Action::make('cancelar_slideover')
+                    ->label('Cancelar')
+                    ->color('danger')
+                    ->icon('heroicon-o-x-circle')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && (auth()->user()?->esAdmin() || auth()->user()?->can('aprobaciones.rechazar'))))
+                    ->visible(fn (?Solicitud $record): bool => in_array($record?->estado, ['Pendiente', 'Autorizado'], true))
+                    ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('cancelar', '{$record?->getKey()}')"),
                 ...static::getAccionesPdfSolicitud(true),
             ]
             : static::getAccionesPdfSolicitud(true);
@@ -88,7 +361,9 @@ class SolicitudAcciones
             ->iconButton()
             ->tooltip('Editar')
             ->extraAttributes(['title' => 'Editar'])
+            ->visible(fn (Solicitud $record): bool => $record->estado === 'Pendiente' && (bool) auth()->user()?->can('update', $record))
             ->modalHeading(fn (?Solicitud $record) => 'Editar Solicitud ' . ($record?->id_solicitud ? 'FOLIO-' . str_pad($record->id_solicitud, 5, '0', STR_PAD_LEFT) : ''))
+            ->using(fn (Solicitud $record, array $data): Solicitud => static::actualizarConDetalle($record, $data))
             ->successNotificationTitle('Solicitud actualizada exitosamente');
     }
 
@@ -108,12 +383,13 @@ class SolicitudAcciones
             ->modalDescription('¿Deseas autorizar esta solicitud de material?')
             ->modalSubmitActionLabel('Sí, autorizar')
             ->action(function (Solicitud $record) {
-                $record->update([
-                    'estado' => 'Autorizado',
-                    'autorizado_por' => auth()->id(),
-                    'fecha_autorizacion' => now(),
-                ]);
-                Notification::make()->title('Solicitud autorizada correctamente')->success()->send();
+                try {
+                    static::autorizar($record);
+                    Notification::make()->title('Solicitud autorizada correctamente')->success()->send();
+                } catch (ValidationException $e) {
+                    $msg = collect($e->errors())->flatten()->first() ?: 'No se pudo autorizar la solicitud.';
+                    Notification::make()->title('No se pudo autorizar')->body($msg)->danger()->send();
+                }
             });
     }
 
@@ -133,17 +409,71 @@ class SolicitudAcciones
             ->modalDescription('¿Estás seguro de rechazar esta solicitud?')
             ->modalSubmitActionLabel('Sí, rechazar')
             ->action(function (Solicitud $record) {
-                $record->update([
-                    'estado' => 'Rechazado',
-                    'autorizado_por' => auth()->id(),
-                ]);
-                Notification::make()->title('Solicitud rechazada')->danger()->send();
+                try {
+                    static::rechazar($record);
+                    Notification::make()->title('Solicitud rechazada')->danger()->send();
+                } catch (ValidationException $e) {
+                    $msg = collect($e->errors())->flatten()->first() ?: 'No se pudo rechazar la solicitud.';
+                    Notification::make()->title('No se pudo rechazar')->body($msg)->danger()->send();
+                }
+            });
+    }
+
+    public static function completarAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('completar')
+            ->label('Completar / Entregar')
+            ->iconButton()
+            ->icon('heroicon-o-check-badge')
+            ->color('primary')
+            ->tooltip('Completar / Entregar')
+            ->extraAttributes(['title' => 'Completar / Entregar'])
+            ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('solicitudes.completar')))
+            ->visible(fn (Solicitud $record): bool => $record->estado === 'Autorizado')
+            ->requiresConfirmation()
+            ->modalHeading(fn (Solicitud $record) => 'Completar FOLIO-' . str_pad($record->id_solicitud, 5, '0', STR_PAD_LEFT))
+            ->modalDescription('Confirma que el material fue entregado o devuelto según el tipo de solicitud.')
+            ->modalSubmitActionLabel('Sí, completar')
+            ->action(function (Solicitud $record) {
+                try {
+                    static::completar($record);
+                    Notification::make()->title('Solicitud completada')->success()->send();
+                } catch (ValidationException $e) {
+                    $msg = collect($e->errors())->flatten()->first() ?: 'No se pudo completar la solicitud.';
+                    Notification::make()->title('No se pudo completar')->body($msg)->danger()->send();
+                }
+            });
+    }
+
+    public static function cancelarAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('cancelar')
+            ->label('Cancelar')
+            ->iconButton()
+            ->icon('heroicon-o-x-circle')
+            ->color('danger')
+            ->tooltip('Cancelar solicitud')
+            ->extraAttributes(['title' => 'Cancelar solicitud'])
+            ->authorize(fn (): bool => (bool) (auth()->user()?->activo && (auth()->user()?->esAdmin() || auth()->user()?->can('aprobaciones.rechazar'))))
+            ->visible(fn (Solicitud $record): bool => in_array($record->estado, ['Pendiente', 'Autorizado'], true))
+            ->requiresConfirmation()
+            ->modalHeading(fn (Solicitud $record) => 'Cancelar FOLIO-' . str_pad($record->id_solicitud, 5, '0', STR_PAD_LEFT))
+            ->modalDescription('¿Confirmas que deseas cancelar esta solicitud?')
+            ->modalSubmitActionLabel('Sí, cancelar')
+            ->action(function (Solicitud $record) {
+                try {
+                    static::cancelar($record);
+                    Notification::make()->title('Solicitud cancelada')->warning()->send();
+                } catch (ValidationException $e) {
+                    $msg = collect($e->errors())->flatten()->first() ?: 'No se pudo cancelar la solicitud.';
+                    Notification::make()->title('No se pudo cancelar')->body($msg)->danger()->send();
+                }
             });
     }
 
     public static function puedeDescargarActaEntrega(?Solicitud $record): bool
     {
-        if (! $record || $record->estado === 'Rechazado') {
+        if (! $record || ! in_array($record->estado, ['Autorizado', 'Completado'], true)) {
             return false;
         }
 

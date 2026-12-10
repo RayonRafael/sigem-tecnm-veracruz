@@ -38,37 +38,7 @@ class ListSolicituds extends ListRecords
                 ->modalHeading('📋 Crear solicitud')
                 ->modalDescription('Registra una nueva solicitud de material/equipo')
                 ->successNotificationTitle('Solicitud enviada exitosamente')
-                ->using(function (array $data): Model {
-                    $productoId = isset($data['id_producto']) ? (int) $data['id_producto'] : null;
-                    $cantidad = max(1, (int) ($data['cantidad'] ?? 1));
-                    $inventarioId = isset($data['id_inventario']) && filled($data['id_inventario'])
-                        ? (int) $data['id_inventario']
-                        : null;
-
-                    unset($data['id_producto'], $data['cantidad'], $data['id_inventario']);
-
-                    $tipoRaw = $data['tipo_movimiento'] ?? $data['tipo_solicitud'] ?? TipoSolicitud::AsignacionPermanente->value;
-                    $data['tipo_movimiento'] = TipoSolicitud::normalize((string) $tipoRaw);
-                    unset($data['tipo_solicitud']);
-
-                    $data['id_usuario'] = auth()->id();
-                    $data['estado'] = 'Pendiente';
-
-                    return DB::transaction(function () use ($data, $productoId, $cantidad, $inventarioId): Solicitud {
-                        $solicitud = Solicitud::create($data);
-
-                        if ($productoId) {
-                            DetalleSolicitud::create([
-                                'id_solicitud' => $solicitud->id_solicitud,
-                                'id_producto' => $productoId,
-                                'id_inventario' => $inventarioId,
-                                'cantidad' => $cantidad,
-                            ]);
-                        }
-
-                        return $solicitud;
-                    });
-                }),
+                ->using(fn (array $data): Model => DB::transaction(fn (): Solicitud => \App\Filament\Resources\SolicitudResource\Actions\SolicitudAcciones::crearConDetalle($data))),
         ];
     }
 
@@ -83,41 +53,6 @@ class ListSolicituds extends ListRecords
         } else {
             $data['cantidad'] = 1;
         }
-
-        return $data;
-    }
-
-    protected function mutateSlideOverSaveData(array $data, $record): array
-    {
-        unset($data['estado'], $data['id_usuario']);
-
-        if (isset($data['tipo_movimiento']) || isset($data['tipo_solicitud'])) {
-            $data['tipo_movimiento'] = TipoSolicitud::normalize((string) ($data['tipo_movimiento'] ?? $data['tipo_solicitud']));
-            unset($data['tipo_solicitud']);
-        }
-
-        $productoId = isset($data['id_producto']) ? (int) $data['id_producto'] : null;
-        $cantidad = max(1, (int) ($data['cantidad'] ?? 1));
-
-        if ($productoId !== null) {
-            DB::transaction(function () use ($record, $productoId, $cantidad): void {
-                $detalle = $record->detalles()->first();
-                if ($detalle) {
-                    $detalle->update([
-                        'id_producto' => $productoId,
-                        'cantidad' => $cantidad,
-                    ]);
-                } else {
-                    DetalleSolicitud::create([
-                        'id_solicitud' => $record->id_solicitud,
-                        'id_producto' => $productoId,
-                        'cantidad' => $cantidad,
-                    ]);
-                }
-            });
-        }
-
-        unset($data['id_producto'], $data['cantidad'], $data['id_inventario']);
 
         return $data;
     }

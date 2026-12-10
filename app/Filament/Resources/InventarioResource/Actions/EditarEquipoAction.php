@@ -173,6 +173,14 @@ class EditarEquipoAction
                 ]);
             }
 
+            // FN-14: Bloquear "Devuelto a Proveedor" si el equipo no es Rentado (validación en servidor)
+            $tipoPropiedadFinal = $data['tipo_propiedad'] ?? $record->tipo_propiedad ?? 'Propio';
+            if ($nuevoEstado === EstadoInventario::DevueltoAProveedor->value && $tipoPropiedadFinal !== 'Rentado') {
+                throw ValidationException::withMessages([
+                    'estado' => ['Solo los equipos rentados pueden marcarse como "Devuelto a Proveedor".'],
+                ]);
+            }
+
             $data['estado'] = $nuevoEstado;
         }
 

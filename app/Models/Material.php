@@ -89,7 +89,10 @@ class Material extends Model
      *
      *   stock = piezas de inventario del material que estan 'Disponible', con estado_registro
      *           'Aprobado' y no eliminadas (soft delete)
-     *         - unidades comprometidas en solicitudes 'Autorizado' de 'Asignacion Permanente'
+     *         - unidades comprometidas en solicitudes vigentes (FN-02 / FN-15):
+     *             * 'Asignacion Permanente' en estado 'Autorizado' o 'Completado' (salió definitivamente)
+     *             * 'Asignacion Temporal' SOLO en estado 'Autorizado' ('Completado' = devuelto, no descuenta)
+     *             * 'Renta Externa' no descuenta stock del almacén
      *           que aun no salen fisicamente del conteo anterior:
      *             * detalles SIN id_inventario (se comprometen por cantidad), y
      *             * detalles CON id_inventario cuya pieza sigue 'Disponible' y aprobada
@@ -111,13 +114,35 @@ class Material extends Model
                 INNER JOIN solicitud s ON s.id_solicitud = d.id_solicitud
                 LEFT JOIN inventario di ON di.id_inventario = d.id_inventario
                 WHERE d.id_producto = material.id_producto
-                  AND s.estado = 'Autorizado'
-                  AND s.tipo_movimiento = 'Asignacion Permanente'
+                  AND (
+                        (s.tipo_movimiento = 'Asignacion Permanente' AND s.estado IN ('Autorizado', 'Completado'))
+                        OR
+                        (s.tipo_movimiento = 'Asignacion Temporal' AND s.estado = 'Autorizado')
+                  )
                   AND (d.id_inventario IS NULL
                        OR (di.estado = 'Disponible'
                            AND di.estado_registro = 'Aprobado'
                            AND di.deleted_at IS NULL)))
         )";
+    }
+
+    /**
+     * Calcula el stock derivado directamente en BD (sin usar valor precargado en memoria).
+     * Ideal dentro de transacciones con lockForUpdate().
+     */
+    public function calcularStockActual(): int
+    {
+        $id = $this->getKey();
+        if (! $id) {
+            return 0;
+        }
+
+        $row = DB::selectOne(
+            'SELECT '.self::stockDerivadoSql().' AS stock FROM material WHERE material.id_producto = ?',
+            [$id]
+        );
+
+        return max(0, (int) ($row->stock ?? 0));
     }
 
     /**
@@ -176,8 +201,15 @@ class Material extends Model
             ->join('solicitud as s', 's.id_solicitud', '=', 'd.id_solicitud')
             ->leftJoin('inventario as di', 'di.id_inventario', '=', 'd.id_inventario')
             ->selectRaw('d.id_producto AS sol_producto_id, COALESCE(SUM(d.cantidad), 0) AS sol_comprometido')
-            ->where('s.estado', 'Autorizado')
-            ->where('s.tipo_movimiento', 'Asignacion Permanente')
+            ->where(function ($q) {
+                $q->where(function ($qPerm) {
+                    $qPerm->where('s.tipo_movimiento', 'Asignacion Permanente')
+                        ->whereIn('s.estado', ['Autorizado', 'Completado']);
+                })->orWhere(function ($qTemp) {
+                    $qTemp->where('s.tipo_movimiento', 'Asignacion Temporal')
+                        ->where('s.estado', 'Autorizado');
+                });
+            })
             ->where(function ($q) {
                 $q->whereNull('d.id_inventario')
                     ->orWhere(function ($q2) {

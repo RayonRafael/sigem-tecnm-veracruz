@@ -165,6 +165,14 @@ class EditFormTabs
                                 })
                                 ->disabled(fn (): bool => (bool) (auth()->user()?->esServicioSocial() && ! auth()->user()?->esAdmin()))
                                 ->dehydrated(fn (): bool => ! (auth()->user()?->esServicioSocial() && ! auth()->user()?->esAdmin()))
+                                ->rules([
+                                    fn (Forms\Get $get, ?Inventario $record = null): \Closure => function (string $attribute, $value, \Closure $fail) use ($get, $record): void {
+                                        $tipoProp = $get('tipo_propiedad') ?? $record?->tipo_propiedad ?? 'Propio';
+                                        if ($value === EstadoInventario::DevueltoAProveedor->value && $tipoProp !== 'Rentado') {
+                                            $fail('Solo los equipos rentados pueden marcarse como "Devuelto a Proveedor".');
+                                        }
+                                    },
+                                ])
                                 ->required(),
 
                             Forms\Components\Select::make('tipo_propiedad')
@@ -323,7 +331,6 @@ class EditFormTabs
                                     table: 'inventario',
                                     column: 'ip_address',
                                     ignoreRecord: true,
-                                    modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'),
                                 )
                                 ->prefixIcon('heroicon-m-globe-alt')
                                 ->afterStateHydrated(fn (Forms\Components\Component $component, ?Inventario $record) => $component->state($record?->ip_address ?? ($record?->especificaciones['ip_address'] ?? ''))),
@@ -338,7 +345,6 @@ class EditFormTabs
                                     table: 'inventario',
                                     column: 'mac_address',
                                     ignoreRecord: true,
-                                    modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'),
                                 )
                                 ->prefixIcon('heroicon-m-signal')
                                 ->afterStateHydrated(fn (Forms\Components\Component $component, ?Inventario $record) => $component->state($record?->mac_address ?? ($record?->especificaciones['mac_address'] ?? ''))),

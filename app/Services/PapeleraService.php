@@ -9,6 +9,7 @@ use App\Models\MarcaMaterial;
 use App\Models\Material;
 use App\Models\Proveedor;
 use App\Models\Receptor;
+use App\Models\Salon;
 use App\Models\TipoMaterial;
 use App\Models\UnidadMedida;
 use App\Support\SigemReportExporter;
@@ -324,7 +325,8 @@ class PapeleraService
     }
 
     /**
-     * Restaura un registro desde la papelera (deleted_at = null).
+     * Restaura un registro desde la papelera (deleted_at = null)
+     * validando que sus padres sigan activos y sin colisiones unique (FN-10).
      */
     public static function restaurar(string $tipo, int $id): bool
     {
@@ -335,31 +337,216 @@ class PapeleraService
 
         /** @var class-string<Model> $modelClass */
         $modelClass = $meta['model'];
-        $record = $modelClass::onlyTrashed()->find($id);
-        if (! $record instanceof Model) {
-            return false;
+
+        return DB::transaction(function () use ($modelClass, $tipo, $id, $meta): bool {
+            $record = $modelClass::onlyTrashed()->lockForUpdate()->find($id);
+            if (! $record instanceof Model) {
+                return false;
+            }
+
+            // FN-10 (1): Validar que todos los padres directos existan y estén activos
+            self::validarPadresActivos($record);
+
+            // FN-10 (2): Validar que no haya colisiones unique contra registros activos
+            self::validarColisionUnique($record);
+
+            $nombre = self::obtenerNombreRegistro($record, $tipo);
+            $restaurado = (bool) $record->restore();
+
+            if ($restaurado) {
+                activity()
+                    ->causedBy(auth()->user())
+                    ->performedOn($record)
+                    ->withProperties([
+                        'tipo' => $tipo,
+                        'modelo' => $modelClass,
+                        'registro_id' => $id,
+                        'nombre' => $nombre,
+                    ])
+                    ->event('restored')
+                    ->log("Registro restaurado desde papelera ({$meta['label']}): {$nombre}");
+
+                SigemReportExporter::clearCache();
+            }
+
+            return $restaurado;
+        });
+    }
+
+    /**
+     * Verifica que los modelos padre referenciados por el registro estén activos (no en Papelera).
+     */
+    private static function validarPadresActivos(Model $registro): void
+    {
+        $padresPorModelo = [
+            Area::class => [
+                ['campo' => 'id_departamento', 'modelo' => Departamento::class, 'etiqueta' => 'Departamento'],
+            ],
+            Material::class => [
+                ['campo' => 'id_marca', 'modelo' => MarcaMaterial::class, 'etiqueta' => 'Marca'],
+                ['campo' => 'id_tipodematerial', 'modelo' => TipoMaterial::class, 'etiqueta' => 'Tipo de material'],
+                ['campo' => 'id_unidad', 'modelo' => UnidadMedida::class, 'etiqueta' => 'Unidad de medida'],
+            ],
+            Inventario::class => [
+                ['campo' => 'id_producto', 'modelo' => Material::class, 'etiqueta' => 'Material'],
+                ['campo' => 'departamento_id', 'modelo' => Departamento::class, 'etiqueta' => 'Departamento'],
+                ['campo' => 'area_id', 'modelo' => Area::class, 'etiqueta' => 'Área'],
+                ['campo' => 'salon_id', 'modelo' => Salon::class, 'etiqueta' => 'Salón'],
+            ],
+            Receptor::class => [
+                ['campo' => 'id_area', 'modelo' => Area::class, 'etiqueta' => 'Área'],
+            ],
+            Salon::class => [
+                ['campo' => 'area_id', 'modelo' => Area::class, 'etiqueta' => 'Área'],
+            ],
+        ];
+
+        $padres = $padresPorModelo[get_class($registro)] ?? [];
+        foreach ($padres as $def) {
+            $valor = $registro->getAttribute($def['campo']);
+            if ($valor === null || $valor === '') {
+                continue;
+            }
+
+            /** @var class-string<Model> $padreClass */
+            $padreClass = $def['modelo'];
+            $padreActivo = $padreClass::whereKey($valor)->whereNull('deleted_at')->exists();
+
+            if (! $padreActivo) {
+                throw ValidationException::withMessages([
+                    'restaurar' => [
+                        "No se puede restaurar: su {$def['etiqueta']} (#{$valor}) está en la Papelera o fue eliminado. Restáuralo primero.",
+                    ],
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Verifica que restaurar el registro no genere colisiones unique con registros activos (FN-10).
+     */
+    private static function validarColisionUnique(Model $registro): void
+    {
+        if ($registro instanceof Inventario) {
+            if (filled($registro->ip_address)) {
+                $conflicto = Inventario::where('ip_address', $registro->ip_address)
+                    ->whereNull('deleted_at')
+                    ->where('id_inventario', '!=', $registro->id_inventario)
+                    ->exists();
+                if ($conflicto) {
+                    throw ValidationException::withMessages([
+                        'ip_address' => ["Ya existe un equipo activo con la IP {$registro->ip_address}."],
+                    ]);
+                }
+            }
+
+            if (filled($registro->mac_address)) {
+                $conflicto = Inventario::where('mac_address', $registro->mac_address)
+                    ->whereNull('deleted_at')
+                    ->where('id_inventario', '!=', $registro->id_inventario)
+                    ->exists();
+                if ($conflicto) {
+                    throw ValidationException::withMessages([
+                        'mac_address' => ["Ya existe un equipo activo con la MAC {$registro->mac_address}."],
+                    ]);
+                }
+            }
+
+            if (filled($registro->num_serie)) {
+                $conflicto = Inventario::where('num_serie', $registro->num_serie)
+                    ->whereNull('deleted_at')
+                    ->where('id_inventario', '!=', $registro->id_inventario)
+                    ->exists();
+                if ($conflicto) {
+                    throw ValidationException::withMessages([
+                        'num_serie' => ["Ya existe un equipo activo con el número de serie {$registro->num_serie}."],
+                    ]);
+                }
+            }
+
+            if (filled($registro->codigo)) {
+                $conflicto = Inventario::where('codigo', $registro->codigo)
+                    ->whereNull('deleted_at')
+                    ->where('id_inventario', '!=', $registro->id_inventario)
+                    ->exists();
+                if ($conflicto) {
+                    throw ValidationException::withMessages([
+                        'codigo' => ["Ya existe un equipo activo con el código {$registro->codigo}."],
+                    ]);
+                }
+            }
+
+            return;
         }
 
-        $nombre = self::obtenerNombreRegistro($record, $tipo);
-        $restaurado = (bool) $record->restore();
+        if ($registro instanceof Receptor) {
+            if (filled($registro->email)) {
+                $conflicto = Receptor::where('email', $registro->email)
+                    ->whereNull('deleted_at')
+                    ->where('id_receptor', '!=', $registro->id_receptor)
+                    ->exists();
+                if ($conflicto) {
+                    throw ValidationException::withMessages([
+                        'email' => ["Ya existe un receptor activo con el correo {$registro->email}."],
+                    ]);
+                }
+            }
 
-        if ($restaurado) {
-            activity()
-                ->causedBy(auth()->user())
-                ->performedOn($record)
-                ->withProperties([
-                    'tipo' => $tipo,
-                    'modelo' => $modelClass,
-                    'registro_id' => $id,
-                    'nombre' => $nombre,
-                ])
-                ->event('restored')
-                ->log("Registro restaurado desde papelera ({$meta['label']}): {$nombre}");
+            if (filled($registro->num_control)) {
+                $conflicto = Receptor::where('num_control', $registro->num_control)
+                    ->whereNull('deleted_at')
+                    ->where('id_receptor', '!=', $registro->id_receptor)
+                    ->exists();
+                if ($conflicto) {
+                    throw ValidationException::withMessages([
+                        'num_control' => ["Ya existe un receptor activo con el número de control {$registro->num_control}."],
+                    ]);
+                }
+            }
 
-            SigemReportExporter::clearCache();
+            return;
         }
 
-        return $restaurado;
+        if ($registro instanceof Proveedor && filled($registro->rfc)) {
+            $conflicto = Proveedor::where('rfc', $registro->rfc)
+                ->whereNull('deleted_at')
+                ->where('id_proveedor', '!=', $registro->id_proveedor)
+                ->exists();
+            if ($conflicto) {
+                throw ValidationException::withMessages([
+                    'rfc' => ["Ya existe un proveedor activo con el RFC {$registro->rfc}."],
+                ]);
+            }
+
+            return;
+        }
+
+        if ($registro instanceof UnidadMedida && filled($registro->nombre)) {
+            $conflicto = UnidadMedida::where('nombre', $registro->nombre)
+                ->whereNull('deleted_at')
+                ->where('id_unidad', '!=', $registro->id_unidad)
+                ->exists();
+            if ($conflicto) {
+                throw ValidationException::withMessages([
+                    'nombre' => ["Ya existe una unidad de medida activa llamada \"{$registro->nombre}\"."],
+                ]);
+            }
+
+            return;
+        }
+
+        if ($registro instanceof Area && filled($registro->nombre)) {
+            $conflicto = Area::where('nombre', $registro->nombre)
+                ->where('id_departamento', $registro->id_departamento)
+                ->whereNull('deleted_at')
+                ->where('id_area', '!=', $registro->id_area)
+                ->exists();
+            if ($conflicto) {
+                throw ValidationException::withMessages([
+                    'nombre' => ["Ya existe un área activa llamada \"{$registro->nombre}\" en ese departamento."],
+                ]);
+            }
+        }
     }
 
     /**

@@ -2,16 +2,15 @@
 
 namespace App\Filament\Resources\MantenimientoResource\Actions;
 
-use App\Enums\EstadoInventario;
 use App\Enums\EstadoMantenimiento;
 use App\Filament\Resources\MantenimientoResource\Schemas\MantenimientoFormSchema;
-use App\Models\HistorialEstado;
 use App\Models\Mantenimiento;
-use App\Models\User;
 use App\Support\SigemPdfGenerator;
 use Filament\Notifications\Notification;
 use Filament\Tables;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 
 class MantenimientoAcciones
 {
@@ -26,6 +25,7 @@ class MantenimientoAcciones
         if ($esAdmin) {
             $actions[] = static::autorizarAction();
             $actions[] = static::completarAction();
+            $actions[] = static::cancelarAction();
         }
 
         return $actions;
@@ -59,7 +59,7 @@ class MantenimientoAcciones
                     ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
                     ->requiresConfirmation()
                     ->modalHeading('Autorizar mantenimiento')
-                    ->modalDescription('El reporte pasará a En proceso y el equipo pasará a estado En mantenimiento.')
+                    ->modalDescription('El reporte pasará a En proceso y el equipo permanecerá en estado En mantenimiento.')
                     ->modalSubmitActionLabel('Sí, autorizar')
                     ->action(fn (Mantenimiento $record) => static::autorizarMantenimiento($record)),
                 Tables\Actions\Action::make('rechazar_slideover')
@@ -70,7 +70,7 @@ class MantenimientoAcciones
                     ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
                     ->requiresConfirmation()
                     ->modalHeading('Rechazar mantenimiento')
-                    ->modalDescription('El reporte quedará marcado como rechazado y el estado del equipo no cambiará.')
+                    ->modalDescription('El reporte quedará marcado como cancelado y el equipo volverá a su estado correspondiente.')
                     ->modalSubmitActionLabel('Sí, rechazar')
                     ->action(fn (Mantenimiento $record) => static::rechazarMantenimiento($record)),
                 Tables\Actions\Action::make('completar_slideover')
@@ -80,10 +80,21 @@ class MantenimientoAcciones
                     ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('mantenimiento.completar')))
                     ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::EnProceso->value)
                     ->modalHeading('Completar mantenimiento')
-                    ->modalDescription('Se marcará el servicio como finalizado y el equipo volverá a Disponible.')
+                    ->modalDescription('Se marcará el servicio como finalizado y el equipo volverá a su estado correspondiente.')
                     ->form(MantenimientoFormSchema::getCompletarFormSchema())
                     ->modalSubmitActionLabel('Completar')
                     ->action(fn (Mantenimiento $record, array $data) => static::completarMantenimiento($record, $data)),
+                Tables\Actions\Action::make('cancelar_slideover')
+                    ->label('Cancelar mantenimiento')
+                    ->color('danger')
+                    ->icon('heroicon-o-x-circle')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && (auth()->user()?->esAdmin() || auth()->user()?->can('mantenimiento.completar'))))
+                    ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::EnProceso->value)
+                    ->requiresConfirmation()
+                    ->modalHeading('Cancelar mantenimiento en curso')
+                    ->modalDescription('El servicio se cancelará y el equipo volverá a Asignado o Disponible según su área.')
+                    ->modalSubmitActionLabel('Sí, cancelar')
+                    ->action(fn (Mantenimiento $record) => static::cancelarMantenimiento($record)),
                 ...static::getAccionesPdfMantenimiento(true),
             ]
             : static::getAccionesPdfMantenimiento(true);
@@ -107,6 +118,7 @@ class MantenimientoAcciones
             ->iconButton()
             ->tooltip('Editar')
             ->extraAttributes(['title' => 'Editar'])
+            ->visible(fn (Mantenimiento $record): bool => (bool) auth()->user()?->can('update', $record))
             ->modalHeading(fn (?Mantenimiento $record) => 'Editar Mantenimiento #' . ($record?->id_mantenimiento ? str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT) : '—'))
             ->successNotificationTitle('Mantenimiento actualizado exitosamente');
     }
@@ -123,7 +135,7 @@ class MantenimientoAcciones
             ->visible(fn (Mantenimiento $record): bool => $record->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
             ->requiresConfirmation()
             ->modalHeading(fn (Mantenimiento $record) => 'Autorizar mantenimiento #' . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
-            ->modalDescription('El reporte pasará a En proceso y el equipo pasará a estado En mantenimiento.')
+            ->modalDescription('El reporte pasará a En proceso y el equipo permanecerá en estado En mantenimiento.')
             ->modalSubmitActionLabel('Sí, autorizar')
             ->action(fn (Mantenimiento $record) => static::autorizarMantenimiento($record));
     }
@@ -139,40 +151,127 @@ class MantenimientoAcciones
             ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('mantenimiento.completar')))
             ->visible(fn (Mantenimiento $record): bool => $record->estado === EstadoMantenimiento::EnProceso->value)
             ->modalHeading(fn (Mantenimiento $record) => 'Completar mantenimiento #' . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
-            ->modalDescription('Se marcará el servicio como finalizado y el equipo volverá a Disponible.')
+            ->modalDescription('Se marcará el servicio como finalizado y el equipo volverá a su estado correspondiente.')
             ->form(MantenimientoFormSchema::getCompletarFormSchema())
             ->modalSubmitActionLabel('Completar')
             ->action(fn (Mantenimiento $record, array $data) => static::completarMantenimiento($record, $data));
     }
 
+    public static function cancelarAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('cancelar')
+            ->label('Cancelar mantenimiento')
+            ->iconButton()
+            ->color('danger')
+            ->icon('heroicon-o-x-circle')
+            ->tooltip('Cancelar mantenimiento')
+            ->extraAttributes(['title' => 'Cancelar mantenimiento'])
+            ->authorize(fn (): bool => (bool) (auth()->user()?->activo && (auth()->user()?->esAdmin() || auth()->user()?->can('mantenimiento.completar'))))
+            ->visible(fn (Mantenimiento $record): bool => in_array($record->estado, [
+                EstadoMantenimiento::PendienteRevisionAdmin->value,
+                EstadoMantenimiento::EnProceso->value,
+            ], true))
+            ->requiresConfirmation()
+            ->modalHeading(fn (Mantenimiento $record) => 'Cancelar mantenimiento #' . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
+            ->modalDescription('El equipo volverá a Asignado o Disponible según su área.')
+            ->modalSubmitActionLabel('Sí, cancelar')
+            ->action(fn (Mantenimiento $record) => static::cancelarMantenimiento($record));
+    }
+
     public static function autorizarMantenimiento(Mantenimiento $record): void
     {
-        // MantenimientoObserver::updated() sincroniza el estado del inventario.
-        $record->update(['estado' => EstadoMantenimiento::EnProceso->value, 'fecha_inicio' => now()]);
+        DB::transaction(function () use ($record): void {
+            $mant = Mantenimiento::whereKey($record->id_mantenimiento)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($mant->estado !== EstadoMantenimiento::PendienteRevisionAdmin->value) {
+                throw ValidationException::withMessages([
+                    'estado' => ["Solo se puede autorizar un mantenimiento en Pendiente Revision Admin (actual: {$mant->estado})."],
+                ]);
+            }
+
+            // MantenimientoObserver::updated() corre dentro de esta misma transacción (FN-13).
+            $mant->update([
+                'estado' => EstadoMantenimiento::EnProceso->value,
+                'fecha_inicio' => now(),
+            ]);
+        });
+
         Notification::make()->title('Mantenimiento autorizado correctamente')->success()->send();
     }
 
     public static function rechazarMantenimiento(Mantenimiento $record): void
     {
-        // MantenimientoObserver::updated() restaura el inventario a Disponible y registra un único HistorialEstado.
-        $record->update(['estado' => EstadoMantenimiento::Cancelado->value]);
+        DB::transaction(function () use ($record): void {
+            $mant = Mantenimiento::whereKey($record->id_mantenimiento)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! in_array($mant->estado, [
+                EstadoMantenimiento::PendienteRevisionAdmin->value,
+                EstadoMantenimiento::EnProceso->value,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'estado' => ["No se puede rechazar un mantenimiento en estado {$mant->estado}."],
+                ]);
+            }
+
+            // MantenimientoObserver::updated() restaura Asignado/Disponible dentro de esta transacción (FN-05, FN-13).
+            $mant->update(['estado' => EstadoMantenimiento::Cancelado->value]);
+        });
 
         Notification::make()->title('Mantenimiento rechazado')->danger()->send();
     }
 
+    public static function cancelarMantenimiento(Mantenimiento $record): void
+    {
+        DB::transaction(function () use ($record): void {
+            $mant = Mantenimiento::whereKey($record->id_mantenimiento)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! in_array($mant->estado, [
+                EstadoMantenimiento::PendienteRevisionAdmin->value,
+                EstadoMantenimiento::EnProceso->value,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'estado' => ["No se puede cancelar un mantenimiento en estado {$mant->estado}."],
+                ]);
+            }
+
+            // MantenimientoObserver::updated() restaura Asignado/Disponible dentro de esta transacción (FN-05, FN-07, FN-13).
+            $mant->update(['estado' => EstadoMantenimiento::Cancelado->value]);
+        });
+
+        Notification::make()->title('Mantenimiento cancelado')->warning()->send();
+    }
+
     public static function completarMantenimiento(Mantenimiento $record, array $data = []): void
     {
-        $update = [
-            'estado' => EstadoMantenimiento::Completado->value,
-            'fecha_fin' => now(),
-        ];
+        DB::transaction(function () use ($record, $data): void {
+            $mant = Mantenimiento::whereKey($record->id_mantenimiento)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if (filled($data['descripcion_trabajo'] ?? null)) {
-            $update['descripcion_trabajo'] = trim((string) $data['descripcion_trabajo']);
-        }
+            if ($mant->estado !== EstadoMantenimiento::EnProceso->value) {
+                throw ValidationException::withMessages([
+                    'estado' => ["Solo se puede completar un mantenimiento En proceso (actual: {$mant->estado})."],
+                ]);
+            }
 
-        // MantenimientoObserver::updated() restaura el inventario a Disponible.
-        $record->update($update);
+            $update = [
+                'estado' => EstadoMantenimiento::Completado->value,
+                'fecha_fin' => now(),
+            ];
+
+            if (filled($data['descripcion_trabajo'] ?? null)) {
+                $update['descripcion_trabajo'] = trim((string) $data['descripcion_trabajo']);
+            }
+
+            // MantenimientoObserver::updated() restaura Asignado/Disponible dentro de esta transacción (FN-13).
+            $mant->update($update);
+        });
 
         Notification::make()->title('Mantenimiento completado')->success()->send();
     }

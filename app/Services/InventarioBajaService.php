@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Enums\EstadoInventario;
+use App\Enums\EstadoMantenimiento;
 use App\Models\HistorialEstado;
 use App\Models\Inventario;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InventarioBajaService
 {
@@ -16,6 +19,8 @@ class InventarioBajaService
         ?int $usuarioId = null,
         array $datosAdicionales = []
     ): void {
+        self::validarElegibleParaBaja($inventario);
+
         DB::transaction(function () use ($inventario, $motivo, $observaciones, $usuarioId, $datosAdicionales) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
             $estadoAnterior = $inventario->estado ?? EstadoInventario::Disponible->value;
@@ -58,8 +63,10 @@ class InventarioBajaService
             EstadoInventario::SolicitudDeBaja->value,
             EstadoInventario::CambioDeArea->value,
         ], true)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('El equipo ya se encuentra en baja o con un trámite pendiente.');
+            throw new AuthorizationException('El equipo ya se encuentra en baja o con un trámite pendiente.');
         }
+
+        self::validarElegibleParaBaja($inventario);
 
         DB::transaction(function () use ($inventario, $motivo, $observaciones, $usuarioId, $datosAdicionales) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
@@ -93,6 +100,12 @@ class InventarioBajaService
 
     public static function aprobarBaja(Inventario $inventario, ?int $usuarioId = null): void
     {
+        if ($inventario->estado !== EstadoInventario::SolicitudDeBaja->value) {
+            throw ValidationException::withMessages([
+                'estado' => ["Solo se puede aprobar una solicitud de baja (actual: {$inventario->estado})."],
+            ]);
+        }
+
         DB::transaction(function () use ($inventario, $usuarioId) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
             $motivo = $inventario->motivo_baja ?? 'Sin motivo especificado';
@@ -117,6 +130,12 @@ class InventarioBajaService
 
     public static function rechazarBaja(Inventario $inventario, ?string $observaciones = null, ?int $usuarioId = null): void
     {
+        if ($inventario->estado !== EstadoInventario::SolicitudDeBaja->value) {
+            throw ValidationException::withMessages([
+                'estado' => ["Solo se puede rechazar una solicitud de baja (actual: {$inventario->estado})."],
+            ]);
+        }
+
         DB::transaction(function () use ($inventario, $observaciones, $usuarioId) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
             $estadoRestaurar = $inventario->estado_previo_baja ?? EstadoInventario::Disponible->value;
@@ -146,6 +165,12 @@ class InventarioBajaService
 
     public static function reactivar(Inventario $inventario, ?int $usuarioId = null): void
     {
+        if ($inventario->estado !== EstadoInventario::DadoDeBaja->value) {
+            throw ValidationException::withMessages([
+                'estado' => ["Solo se puede reactivar un equipo dado de baja (actual: {$inventario->estado})."],
+            ]);
+        }
+
         DB::transaction(function () use ($inventario, $usuarioId) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
 
@@ -169,6 +194,38 @@ class InventarioBajaService
                 'fecha_cambio' => now(),
             ]);
         });
+    }
+
+    /**
+     * Valida en servidor que el equipo pueda iniciar o ejecutar una baja (FN-08).
+     */
+    private static function validarElegibleParaBaja(Inventario $inventario): void
+    {
+        if ($inventario->estado === EstadoInventario::DadoDeBaja->value) {
+            throw ValidationException::withMessages([
+                'estado' => ['El equipo ya está dado de baja.'],
+            ]);
+        }
+
+        $mantActivos = $inventario->mantenimientos()
+            ->whereIn('estado', [
+                EstadoMantenimiento::PendienteRevisionAdmin->value,
+                EstadoMantenimiento::EnProceso->value,
+            ])
+            ->count();
+
+        if ($mantActivos > 0) {
+            throw ValidationException::withMessages([
+                'estado' => ["El equipo tiene {$mantActivos} mantenimiento(s) activo(s). Complételos o cancélelos antes de dar de baja."],
+            ]);
+        }
+
+        if ($inventario->tipo_propiedad === 'Rentado'
+            && $inventario->estado !== EstadoInventario::DevueltoAProveedor->value) {
+            throw ValidationException::withMessages([
+                'estado' => ['El equipo es rentado y no ha sido devuelto al proveedor. Registra la devolución primero.'],
+            ]);
+        }
     }
 
     private static function aplicarDatosBajaEnEspecificaciones(Inventario $inventario, array $datosAdicionales): array

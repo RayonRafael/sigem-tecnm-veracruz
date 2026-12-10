@@ -22,7 +22,12 @@ class SolicitudPolicy
 
     public function update(User $user, Model $modelInstance): bool
     {
+        // FN-03: Solo permitir editar solicitudes en estado Pendiente (todos los roles, incluido Admin)
+        if ($modelInstance->estado !== 'Pendiente') {
+            return false;
+        }
+
         return $this->isAdmin($user)
-            || ($this->isShared($user) && (int) $modelInstance->id_usuario === (int) $user->id && $modelInstance->estado === 'Pendiente');
+            || ($this->isShared($user) && (int) $modelInstance->id_usuario === (int) $user->id);
     }
 }

@@ -252,7 +252,7 @@ class CreateFormSchema
                             Forms\Components\Select::make('id_proveedor')
                                 ->label('Proveedor')
                                 ->placeholder('Selecciona proveedor...')
-                                ->options(fn (): array => Proveedor::orderBy('nombre_empresa')->pluck('nombre_empresa', 'id_proveedor')->toArray())
+                                ->options(fn (): array => Proveedor::where('activo', true)->orderBy('nombre_empresa')->pluck('nombre_empresa', 'id_proveedor')->toArray())
                                 ->searchable()
                                 ->preload()
                                 ->nullable()

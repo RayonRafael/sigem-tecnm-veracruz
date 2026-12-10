@@ -49,30 +49,13 @@ class EditSolicitud extends EditRecord
             unset($data['tipo_solicitud']);
         }
 
-        $productoId = isset($data['id_producto']) ? (int) $data['id_producto'] : null;
-        $cantidad = max(1, (int) ($data['cantidad'] ?? 1));
-
-        if ($productoId !== null) {
-            DB::transaction(function () use ($productoId, $cantidad): void {
-                $detalle = $this->record->detalles()->first();
-                if ($detalle) {
-                    $detalle->update([
-                        'id_producto' => $productoId,
-                        'cantidad' => $cantidad,
-                    ]);
-                } else {
-                    DetalleSolicitud::create([
-                        'id_solicitud' => $this->record->id_solicitud,
-                        'id_producto' => $productoId,
-                        'cantidad' => $cantidad,
-                    ]);
-                }
-            });
-        }
-
-        unset($data['id_producto'], $data['cantidad'], $data['id_inventario']);
-
         return $data;
+    }
+
+    protected function handleRecordUpdate(\Illuminate\Database\Eloquent\Model $record, array $data): \Illuminate\Database\Eloquent\Model
+    {
+        /** @var \App\Models\Solicitud $record */
+        return DB::transaction(fn () => \App\Filament\Resources\SolicitudResource\Actions\SolicitudAcciones::actualizarConDetalle($record, $data));
     }
 
     protected function getRedirectUrl(): string

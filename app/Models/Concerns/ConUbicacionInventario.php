@@ -22,6 +22,10 @@ trait ConUbicacionInventario
         $this->especificaciones = $specs;
     }
 
+    /**
+     * Campo legacy almacenado en especificaciones JSON sin FK física (módulo edificios inactivo, FN-21).
+     * Si el módulo de edificios se reactiva, promover a columna física con FK nullOnDelete.
+     */
     public function getEdificioIdAttribute(): ?int
     {
         return isset($this->especificaciones['edificio_id']) && $this->especificaciones['edificio_id'] !== ''
@@ -29,6 +33,9 @@ trait ConUbicacionInventario
             : null;
     }
 
+    /**
+     * Campo legacy en especificaciones JSON sin FK física (FN-21).
+     */
     public function setEdificioIdAttribute($value): void
     {
         $specs = $this->especificaciones ?? [];
@@ -81,10 +88,13 @@ trait ConUbicacionInventario
         return $this->receptorResuelto;
     }
 
+    /**
+     * FN-12: Prioriza el nombre vivo del Receptor en BD sobre el caché JSON (evita nombres desactualizados).
+     */
     public function getReceptorNombreAttribute(): ?string
     {
-        return $this->especificaciones['receptor_nombre']
-            ?? $this->receptor?->nombre_completo;
+        return $this->receptor?->nombre_completo
+            ?? ($this->especificaciones['receptor_nombre'] ?? null);
     }
 
     public function getDepartamentoIdAttribute(): ?int

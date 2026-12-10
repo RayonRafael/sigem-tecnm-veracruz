@@ -62,14 +62,6 @@ class CreateSolicitud extends CreateRecord
         $data['tipo_movimiento'] = TipoSolicitud::normalize((string) $tipoRaw);
         unset($data['tipo_solicitud']);
 
-        if (isset($data['id_producto'])) {
-            $this->productoIdParaDetalle = (int) $data['id_producto'];
-            unset($data['id_producto']);
-        }
-
-        $this->cantidadParaDetalle = max(1, (int) ($data['cantidad'] ?? 1));
-        unset($data['cantidad'], $data['id_inventario']);
-
         $data['id_usuario'] = auth()->id();
         $data['estado'] = 'Pendiente';
 
@@ -78,21 +70,7 @@ class CreateSolicitud extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
-        return DB::transaction(function () use ($data): Solicitud {
-            $solicitud = Solicitud::create($data);
-
-            if ($this->productoIdParaDetalle) {
-                DetalleSolicitud::create([
-                    'id_solicitud' => $solicitud->id_solicitud,
-                    'id_producto' => $this->productoIdParaDetalle,
-                    'cantidad' => $this->cantidadParaDetalle,
-                ]);
-                $this->productoIdParaDetalle = null;
-                $this->cantidadParaDetalle = 1;
-            }
-
-            return $solicitud;
-        });
+        return DB::transaction(fn (): Solicitud => \App\Filament\Resources\SolicitudResource\Actions\SolicitudAcciones::crearConDetalle($data));
     }
 
     protected function getRedirectUrl(): string

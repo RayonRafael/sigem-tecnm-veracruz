@@ -239,6 +239,15 @@ class CamposCompletosReportesTest extends TestCase
     {
         $inv = $this->crearEquipo([
             'codigo' => 'LEG-001',
+            'estado' => 'Disponible',
+            'tipo_propiedad' => 'Rentado',
+            'fecha_registro' => '2026-08-15',
+            'created_at' => Carbon::create(2026, 8, 15, 8, 5, 0),
+        ]);
+
+        // Equipo independiente en estado Dañado para validar el reporte equipos_baja_danados (FN-06)
+        $this->crearEquipo([
+            'codigo' => 'LEG-002',
             'estado' => 'Dañado',
             'tipo_propiedad' => 'Rentado',
             'fecha_registro' => '2026-08-15',

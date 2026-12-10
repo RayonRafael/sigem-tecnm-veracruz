@@ -3,12 +3,14 @@
 namespace App\Services\Cambio;
 
 use App\Enums\EstadoInventario;
+use App\Enums\EstadoMantenimiento;
 use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\HistorialEstado;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
 use App\Support\UbicacionHelper;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Ejecuta transiciones de estado y modificaciones masivas sobre registros de inventario (COD-02).
@@ -61,7 +63,10 @@ class CambioEstadoService
             $deptoId = $data['nuevo_departamento_id'];
             $record->skipHistorialObserver = true;
             $record->departamento_id = $deptoId;
-            if ($ubicacionNueva = UbicacionHelper::construir($deptoId, $record->area_id, $record->aula ?: $record->salon_id, null)) {
+            // FN-09: Limpiar área y salón al cambiar departamento para evitar jerarquía inconsistente
+            $record->area_id = null;
+            $record->salon_id = null;
+            if ($ubicacionNueva = UbicacionHelper::construir($deptoId, null, $record->aula, null)) {
                 $record->ubicacion_fisica = substr($ubicacionNueva, 0, 150);
             }
             $record->save();
@@ -158,27 +163,53 @@ class CambioEstadoService
         return true;
     }
 
-    protected static function enviarAMantenimiento(Inventario $record, array $ctx, ?int $userId, string $estadoAnterior): void
+    public static function enviarAMantenimiento(Inventario $record, array $ctx, ?int $userId, string $estadoAnterior): void
     {
-        $record->skipHistorialObserver = true;
-        $record->update(['estado' => EstadoInventario::EnMantenimiento->value]);
+        // FN-06: Validar que el equipo no tenga mantenimiento activo y sea elegible
+        $mantenimientoActivo = $record->mantenimientos()
+            ->whereIn('estado', [
+                EstadoMantenimiento::PendienteRevisionAdmin->value,
+                EstadoMantenimiento::EnProceso->value,
+            ])
+            ->exists();
 
-        $tipoMant = in_array($ctx['tipo_servicio'], ['Preventivo', 'Correctivo', 'Mejora'], true) ? $ctx['tipo_servicio'] : 'Preventivo';
+        if ($mantenimientoActivo) {
+            throw ValidationException::withMessages([
+                'estado' => ['El equipo ya tiene un mantenimiento activo.'],
+            ]);
+        }
+
+        if (in_array(EstadoInventario::normalize($record->estado), [
+            EstadoInventario::DadoDeBaja->value,
+            EstadoInventario::SolicitudDeBaja->value,
+            EstadoInventario::DevueltoAProveedor->value,
+        ], true)) {
+            throw ValidationException::withMessages([
+                'estado' => ["El equipo en estado \"{$record->estado}\" no puede recibir mantenimiento."],
+            ]);
+        }
+
+        $tipoMant = in_array($ctx['tipo_servicio'] ?? null, ['Preventivo', 'Correctivo', 'Mejora'], true)
+            ? $ctx['tipo_servicio']
+            : 'Preventivo';
+
+        $tipoServicio = auth()->user()?->esServicioSocial()
+            ? 'Servicio Social'
+            : 'Personal Técnico';
 
         Mantenimiento::create([
             'id_inventario' => $record->id_inventario,
-            'id_usuario_solicita' => $userId,
+            'id_usuario_solicita' => $userId ?? auth()->id(),
             'tipo_mantenimiento' => $tipoMant,
-            'tipo_servicio' => 'Personal Técnico',
-            'nombre_tecnico' => $ctx['user_model']?->name ?? 'Personal Técnico',
-            'descripcion_falla' => $ctx['descripcion_falla'],
+            'tipo_servicio' => $tipoServicio,
+            'nombre_tecnico' => $ctx['user_model']?->name ?? auth()->user()?->name ?? 'Personal Técnico',
+            'descripcion_falla' => $ctx['descripcion_falla'] ?? 'Enviado desde cambio masivo',
             'fecha_solicitud' => now(),
-            'fecha_inicio' => now(),
-            'estado' => 'Solicitado',
-            'observaciones' => $ctx['motivo'],
+            'estado' => EstadoMantenimiento::PendienteRevisionAdmin->value,
+            'observaciones' => $ctx['motivo'] ?? null,
         ]);
 
-        self::registrarHistorial($record, $userId, $estadoAnterior, EstadoInventario::EnMantenimiento->value, "Enviado a mantenimiento masivo ({$tipoMant}): {$ctx['descripcion_falla']}");
+        // MantenimientoObserver::created() ya bloquea el equipo en 'En Mantenimiento' y registra HistorialEstado.
     }
 
     protected static function marcarComoDanado(Inventario $record, array $ctx, ?int $userId, string $estadoAnterior): void
@@ -200,10 +231,20 @@ class CambioEstadoService
         self::registrarHistorial($record, $userId, $estadoAnterior, EstadoInventario::Danado->value, "Marcado como dañado ({$ctx['nivel_dano']}): " . ($ctx['descripcion_dano'] ?: $ctx['motivo']));
     }
 
-    protected static function devolverAProveedor(Inventario $record, array $ctx, ?int $userId, string $estadoAnterior): void
+    public static function devolverAProveedor(Inventario $record, array $ctx = [], ?int $userId = null, ?string $estadoAnterior = null): void
     {
+        // FN-14: Validar que el equipo sea realmente Rentado antes de devolver a proveedor
+        if ($record->tipo_propiedad !== 'Rentado') {
+            throw ValidationException::withMessages([
+                'estado' => ['Solo los equipos rentados pueden devolverse al proveedor.'],
+            ]);
+        }
+
+        $estadoAnterior ??= $record->estado ?? EstadoInventario::Disponible->value;
+        $userId ??= auth()->id();
+
         $specs = is_array($record->especificaciones) ? $record->especificaciones : [];
-        if ($ctx['motivo_devolucion']) {
+        if (! empty($ctx['motivo_devolucion'])) {
             $specs['motivo_devolucion'] = $ctx['motivo_devolucion'];
         }
 
@@ -211,15 +252,16 @@ class CambioEstadoService
             'estado' => EstadoInventario::DevueltoAProveedor->value,
             'especificaciones' => $specs,
         ];
-        if ($ctx['proveedor_id']) {
+        if (! empty($ctx['proveedor_id'])) {
             $updatePayload['id_proveedor'] = $ctx['proveedor_id'];
         }
 
         $record->skipHistorialObserver = true;
         $record->update($updatePayload);
 
-        $provNombre = $ctx['proveedor_id'] ? ($ctx['proveedor_model']?->nombre_empresa ?? "Proveedor #{$ctx['proveedor_id']}") : 'Proveedor';
-        self::registrarHistorial($record, $userId, $estadoAnterior, EstadoInventario::DevueltoAProveedor->value, "Devuelto a {$provNombre}: {$ctx['motivo_devolucion']}");
+        $provNombre = ! empty($ctx['proveedor_id']) ? (($ctx['proveedor_model'] ?? null)?->nombre_empresa ?? "Proveedor #{$ctx['proveedor_id']}") : 'Proveedor';
+        $motivoDev = $ctx['motivo_devolucion'] ?? 'Devolución a proveedor';
+        self::registrarHistorial($record, $userId, $estadoAnterior, EstadoInventario::DevueltoAProveedor->value, "Devuelto a {$provNombre}: {$motivoDev}");
     }
 
     protected static function registrarHistorial(Inventario $record, ?int $userId, ?string $anterior, ?string $nuevo, string $motivo): void

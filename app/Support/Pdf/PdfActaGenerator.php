@@ -15,6 +15,13 @@ class PdfActaGenerator
 {
     public static function datosActaEntrega(Solicitud $solicitud, ?DetalleSolicitud $detalle = null): array
     {
+        // FN-17: Solo permitir Acta de Entrega para solicitudes Autorizadas o Completadas
+        if (! in_array($solicitud->estado, ['Autorizado', 'Completado'], true)) {
+            throw new \RuntimeException(
+                'Solo se puede generar el Acta de Entrega para solicitudes Autorizadas o Completadas.'
+            );
+        }
+
         $solicitud->loadMissing([
             'receptor.area.departamento',
             'usuario',
@@ -71,7 +78,8 @@ class PdfActaGenerator
             $inventario?->observaciones_generales,
         ])->first(fn ($valor) => filled($valor)) ?? '—';
 
-        $usuarioEntrega = auth()->user() ?? $solicitud->autorizadoPor ?? $solicitud->usuario;
+        // FN-17: Priorizar al usuario que autorizó la entrega sobre el usuario logueado actual
+        $usuarioEntrega = $solicitud->autorizadoPor ?? $solicitud->usuario ?? auth()->user();
         $nombreEntrega = $usuarioEntrega
             ? (SigemPdfGenerator::unirNombre($usuarioEntrega->name, $usuarioEntrega->apellido_paterno, $usuarioEntrega->apellido_materno) ?: '—')
             : '—';

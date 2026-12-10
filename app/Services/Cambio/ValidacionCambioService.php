@@ -19,6 +19,8 @@ class ValidacionCambioService
     public const ESTADOS_BLOQUEADOS = [
         EstadoInventario::DadoDeBaja->value,
         EstadoInventario::SolicitudDeBaja->value,
+        EstadoInventario::EnMantenimiento->value,
+        EstadoInventario::DevueltoAProveedor->value,
         EstadoInventario::CambioDeArea->value,
     ];
 

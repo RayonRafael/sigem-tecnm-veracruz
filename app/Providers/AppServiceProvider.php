@@ -103,6 +103,11 @@ class AppServiceProvider extends ServiceProvider
                     return null;
                 }
 
+                // Solicitud: delegar update a SolicitudPolicy (FN-03: bloquea editar solicitudes cerradas)
+                if ($target instanceof Solicitud && $ability === 'update') {
+                    return null;
+                }
+
                 // User: proteger superadmin y auto-eliminación
                 if ($target instanceof User && $ability === 'delete') {
                     if ($target->esSuperAdmin() || (int) $target->getKey() === (int) $user->getKey()) {

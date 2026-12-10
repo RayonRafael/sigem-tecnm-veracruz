@@ -39,16 +39,22 @@ class SigemUniqueValidator
         return TextNormalizer::detectarAbreviacion($input, $existente);
     }
 
-    /** @param class-string<Model> $modelClass */
-    public static function buscarPorValorNormalizado(string $modelClass, string $column, ?string $value, int|string|null $ignoreId = null): ?Model
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @param  array<string, mixed>|null  $scopeWhere
+     */
+    public static function buscarPorValorNormalizado(string $modelClass, string $column, ?string $value, int|string|null $ignoreId = null, ?array $scopeWhere = null): ?Model
     {
-        return CatalogSimilarityAnalyzer::buscarPorValorNormalizado($modelClass, $column, $value, $ignoreId);
+        return CatalogSimilarityAnalyzer::buscarPorValorNormalizado($modelClass, $column, $value, $ignoreId, $scopeWhere);
     }
 
-    /** @param class-string<Model> $modelClass */
-    public static function analizarCatalogo(string $modelClass, string $column, ?string $value, string $etiquetaArticulo, int|string|null $ignoreId = null): array
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @param  array<string, mixed>|null  $scopeWhere
+     */
+    public static function analizarCatalogo(string $modelClass, string $column, ?string $value, string $etiquetaArticulo, int|string|null $ignoreId = null, ?array $scopeWhere = null): array
     {
-        return CatalogSimilarityAnalyzer::analizar($modelClass, $column, $value, $etiquetaArticulo, $ignoreId);
+        return CatalogSimilarityAnalyzer::analizar($modelClass, $column, $value, $etiquetaArticulo, $ignoreId, $scopeWhere);
     }
 
     public static function analizarSerieInventario(?string $value, int|string|null $ignoreId = null): array
@@ -126,12 +132,32 @@ class SigemUniqueValidator
         };
     }
 
-    /** @param class-string<Model> $modelClass */
-    public static function validarCatalogoUnico(string $modelClass, string $column, ?string $value, string $etiquetaArticulo, int|string|null $ignoreId = null): ?string
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @param  array<string, mixed>|null  $scopeWhere
+     */
+    public static function validarCatalogoUnico(string $modelClass, string $column, ?string $value, string $etiquetaArticulo, int|string|null $ignoreId = null, ?array $scopeWhere = null): ?string
     {
-        $analisis = self::analizarCatalogo($modelClass, $column, $value, $etiquetaArticulo, $ignoreId);
+        $analisis = self::analizarCatalogo($modelClass, $column, $value, $etiquetaArticulo, $ignoreId, $scopeWhere);
 
         return $analisis['accion'] === self::ACCION_BLOQUEAR ? $analisis['mensaje'] : null;
+    }
+
+    /**
+     * Regla de unicidad para Área acotada a su Departamento (FN-18).
+     */
+    public static function reglaAreaUnicaEnDepartamento(bool $ignorarRecord = true): \Closure
+    {
+        return function (Forms\Get $get, ?Model $record = null) use ($ignorarRecord): \Closure {
+            return function (string $attribute, $value, \Closure $fail) use ($get, $record, $ignorarRecord): void {
+                $ignoreId = ($ignorarRecord && $record instanceof \App\Models\Area) ? $record->getKey() : null;
+                $deptoId = $get('id_departamento');
+                $scopeWhere = filled($deptoId) ? ['id_departamento' => (int) $deptoId] : null;
+                if ($error = self::validarCatalogoUnico(\App\Models\Area::class, 'nombre', is_scalar($value) ? (string) $value : null, 'un área', $ignoreId, $scopeWhere)) {
+                    $fail($error);
+                }
+            };
+        };
     }
 
     /** @param class-string<Model> $modelClass */

@@ -640,8 +640,8 @@ class AccionesMasivasInventarioTest extends TestCase
             'activo' => true,
         ]);
 
-        $inv1 = $this->crearEquipo();
-        $inv2 = $this->crearEquipo();
+        $inv1 = $this->crearEquipo(['tipo_propiedad' => 'Rentado']);
+        $inv2 = $this->crearEquipo(['tipo_propiedad' => 'Rentado']);
 
         Livewire::test(AdminDashboard::class)
             ->set('selectedRows', [(string) $inv1->id_inventario, (string) $inv2->id_inventario])

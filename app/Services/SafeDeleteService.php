@@ -427,8 +427,15 @@ class SafeDeleteService
         $equipos = $area->inventarios()->count();
         $receptores = $area->receptores()->count();
         $salones = $area->salones()->count();
+        // FN-12: Proteger solicitudes de cambio de área pendientes que apuntan a esta área en ubicacion_solicitada
+        $solicitudesCambio = Inventario::query()
+            ->where('estado', EstadoInventario::CambioDeArea->value)
+            ->whereNotNull('ubicacion_solicitada')
+            ->get(['ubicacion_solicitada'])
+            ->filter(fn (Inventario $inv): bool => (int) ($inv->ubicacion_solicitada['area_id'] ?? 0) === (int) $area->id_area)
+            ->count();
 
-        if (($equipos + $receptores + $salones) === 0) {
+        if (($equipos + $receptores + $salones + $solicitudesCambio) === 0) {
             return null;
         }
 
@@ -442,6 +449,9 @@ class SafeDeleteService
         if ($salones > 0) {
             $partes[] = "{$salones} salón(es)";
         }
+        if ($solicitudesCambio > 0) {
+            $partes[] = "{$solicitudesCambio} solicitud(es) de cambio de área pendiente(s)";
+        }
 
         return "No se puede eliminar el área \"{$area->nombre}\": tiene "
             . implode(', ', $partes)
@@ -452,8 +462,15 @@ class SafeDeleteService
     {
         $areas = $depto->areas()->count();
         $equipos = $depto->inventarios()->count();
+        // FN-12: Proteger solicitudes de cambio de área pendientes que apuntan a este departamento
+        $solicitudesCambio = Inventario::query()
+            ->where('estado', EstadoInventario::CambioDeArea->value)
+            ->whereNotNull('ubicacion_solicitada')
+            ->get(['ubicacion_solicitada'])
+            ->filter(fn (Inventario $inv): bool => (int) ($inv->ubicacion_solicitada['departamento_id'] ?? 0) === (int) $depto->id_departamento)
+            ->count();
 
-        if (($areas + $equipos) === 0) {
+        if (($areas + $equipos + $solicitudesCambio) === 0) {
             return null;
         }
 
@@ -463,6 +480,9 @@ class SafeDeleteService
         }
         if ($equipos > 0) {
             $partes[] = "{$equipos} equipo(s) directo(s)";
+        }
+        if ($solicitudesCambio > 0) {
+            $partes[] = "{$solicitudesCambio} solicitud(es) de cambio de área pendiente(s)";
         }
 
         return "No se puede eliminar el departamento \"{$depto->nombre}\": tiene "

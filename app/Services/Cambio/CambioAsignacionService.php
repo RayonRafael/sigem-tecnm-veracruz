@@ -15,6 +15,10 @@ class CambioAsignacionService
 {
     public static function aplicarCambioArea(Inventario $record, array $ctx, bool $esAdmin, ?int $userId): void
     {
+        // FN-16: Capturar origen ANTES de cambiar la ubicación
+        $origenDepto = $record->departamento?->nombre;
+        $origenArea = $record->area?->nombre;
+
         $deptoFinal = $ctx['depto_destino_id'] ?: $record->departamento_id;
         $areaFinal = $ctx['nueva_area_id'] ?: $record->area_id;
 
@@ -25,8 +29,8 @@ class CambioAsignacionService
         }
 
         $specs = is_array($record->especificaciones) ? $record->especificaciones : [];
-        $specs['cambio_origen_depto'] = $record->departamento?->nombre;
-        $specs['cambio_origen_area'] = $record->area?->nombre;
+        $specs['cambio_origen_depto'] = $origenDepto;
+        $specs['cambio_origen_area'] = $origenArea;
         $specs['cambio_destino_depto'] = $ctx['depto_model']?->nombre ?? ($deptoFinal ? Departamento::find($deptoFinal)?->nombre : null);
         $specs['cambio_destino_area'] = $ctx['area_model']?->nombre ?? ($areaFinal ? Area::find($areaFinal)?->nombre : null);
         if ($ctx['nueva_aula']) {
@@ -45,12 +49,11 @@ class CambioAsignacionService
 
     public static function aplicarAsignacion(Inventario $record, array $ctx, bool $esAdmin, ?int $userId, string $estadoAnterior): void
     {
-        $specs = is_array($record->especificaciones) ? $record->especificaciones : [];
         $receptorNombre = '';
         if ($receptor = $ctx['receptor_model']) {
             $receptorNombre = trim("{$receptor->nombre} {$receptor->apellido_paterno} {$receptor->apellido_materno}");
-            $specs['id_receptor'] = $receptor->id_receptor;
-            $specs['receptor_nombre'] = $receptorNombre;
+            // FN-16: Usar mutator en vez de manipular el array JSON manualmente
+            $record->id_receptor = $receptor->id_receptor;
         }
 
         if ($ctx['nueva_area_id']) {
@@ -61,6 +64,11 @@ class CambioAsignacionService
                 $record->solicitarCambioArea($deptoFinal, $ctx['nueva_area_id'], null, null, $ctx['motivo'], $userId);
             }
             $record->salon_id = null;
+        }
+
+        $specs = is_array($record->especificaciones) ? $record->especificaciones : [];
+        if ($receptorNombre !== '') {
+            $specs['receptor_nombre'] = $receptorNombre;
         }
 
         $updateAsignacion = [
