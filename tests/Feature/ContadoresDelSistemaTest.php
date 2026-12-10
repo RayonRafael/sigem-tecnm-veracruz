@@ -97,7 +97,7 @@ class ContadoresDelSistemaTest extends TestCase
     {
         $this->crearEquipo(['estado' => 'Disponible']);
         $this->crearEquipo(['estado' => 'Asignado']);
-        $borrado = $this->crearEquipo(['estado' => 'Disponible']);
+        $borrado = $this->crearEquipo(['estado' => 'Disponible', 'area_id' => null]);
         $borrado->delete(); // Soft-deleted no debe contarse
 
         $this->actingAs($this->admin);
@@ -181,7 +181,7 @@ class ContadoresDelSistemaTest extends TestCase
         $this->crearEquipo(['estado' => 'Dañado']);
         $this->crearEquipo(['estado' => 'Disponible']);
         $borrado = $this->crearEquipo(['estado' => 'Solicitud de baja']);
-        $borrado->delete();
+        \Illuminate\Support\Facades\DB::table('inventario')->where('id_inventario', $borrado->id_inventario)->update(['deleted_at' => now()]);
 
         $this->actingAs($this->admin);
         Filament::setCurrentPanel(Filament::getPanel('admin'));

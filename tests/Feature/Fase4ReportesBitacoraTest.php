@@ -81,6 +81,7 @@ class Fase4ReportesBitacoraTest extends TestCase
             'fecha_registro' => now(),
         ]);
         $inv->update(['estado' => 'Asignado']);
+        $inv->update(['area_id' => null, 'estado' => 'Disponible']);
         $inv->delete();
 
         // 2. Evento de equipo SIN código (solo num_serie): simular registro legado sin código

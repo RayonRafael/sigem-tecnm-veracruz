@@ -254,10 +254,10 @@ class Fase3IteracionMediaTest extends TestCase
         $this->assertInstanceOf(HasMany::class, $inv->detallesSolicitud());
         $this->assertInstanceOf(HasMany::class, $user->mantenimientosSolicitados());
 
-        // BD-04: belongsTo()->withTrashed() resuelve padres eliminados con SoftDeletes
-        $base['area']->delete();
-        $base['receptor']->delete();
-        $inv->delete();
+        // BD-04: belongsTo()->withTrashed() resuelve padres eliminados con SoftDeletes (registros legados en BD)
+        \Illuminate\Support\Facades\DB::table('area')->where('id_area', $base['area']->id_area)->update(['deleted_at' => now()]);
+        \Illuminate\Support\Facades\DB::table('receptor')->where('id_receptor', $base['receptor']->id_receptor)->update(['deleted_at' => now()]);
+        \Illuminate\Support\Facades\DB::table('inventario')->where('id_inventario', $inv->id_inventario)->update(['deleted_at' => now()]);
 
         $this->assertNotNull(Inventario::withTrashed()->find($inv->id_inventario)->area);
         $this->assertNotNull($mant->fresh()->inventario);
