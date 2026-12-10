@@ -2,18 +2,23 @@
 
 namespace App\Filament\Resources\SolicitudResource\Schemas;
 
+use App\Enums\TipoSolicitud;
 use App\Filament\Schemas\CatalogoBaseFormSchema;
-use App\Models\Material;
+use App\Models\Area;
 use App\Models\MarcaMaterial;
+use App\Models\Material;
 use App\Models\Receptor;
 use App\Models\TipoMaterial;
 use App\Models\UnidadMedida;
 use App\Support\SigemUniqueValidator;
 use App\Support\SubformSlideOverHelper;
+use Closure;
 use Filament\Forms;
 use Filament\Forms\Components\Actions\Action;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\Rule;
 
 class SolicitudFormSchema
 {
@@ -24,11 +29,13 @@ class SolicitudFormSchema
                 Forms\Components\Section::make('📝 Datos de la solicitud')
                     ->extraAttributes(['class' => 'form-card'])
                     ->schema([
-                        Forms\Components\ViewField::make('tipo_solicitud')
+                        Forms\Components\ViewField::make('tipo_movimiento')
                             ->label('¿Qué tipo de solicitud?')
                             ->view('filament.forms.components.tipo-solicitud-cards')
-                            ->default('Salida')
+                            ->default(TipoSolicitud::AsignacionPermanente->value)
+                            ->live()
                             ->required()
+                            ->rules([Rule::in(TipoSolicitud::values())])
                             ->columnSpanFull(),
 
                         Forms\Components\Grid::make(2)
@@ -40,13 +47,100 @@ class SolicitudFormSchema
                                     ->helperText('Puedes programar la solicitud para otro día.')
                                     ->prefixIcon('heroicon-m-calendar'),
 
-                                Forms\Components\Select::make('id_producto')
-                                    ->label('Material')
-                                    ->placeholder('Selecciona...')
-                                    ->options(fn (): array => Material::pluck('nombre', 'id_producto')->toArray())
+                                Forms\Components\Select::make('id_receptor')
+                                    ->label('Receptor')
+                                    ->placeholder('Selecciona quién recibe...')
+                                    ->options(fn (): array => Receptor::query()
+                                        ->whereNull('deleted_at')
+                                        ->orderBy('nombre')
+                                        ->get()
+                                        ->mapWithKeys(fn (Receptor $r): array => [
+                                            $r->id_receptor => $r->nombre_completo ?: $r->nombre,
+                                        ])
+                                        ->toArray())
                                     ->searchable()
                                     ->preload()
                                     ->required()
+                                    ->rules([Rule::exists('receptor', 'id_receptor')->whereNull('deleted_at')])
+                                    ->helperText('Persona que recibe el material')
+                                    ->createOptionForm([
+                                        SubformSlideOverHelper::headerNav(),
+                                        Forms\Components\TextInput::make('nombre')
+                                            ->label('Nombre(s)')
+                                            ->required()
+                                            ->maxLength(100),
+                                        Forms\Components\TextInput::make('apellido_paterno')
+                                            ->label('Apellido paterno')
+                                            ->required()
+                                            ->maxLength(100),
+                                        Forms\Components\Select::make('id_area')
+                                            ->label('Área')
+                                            ->options(fn (): array => Area::query()->whereNull('deleted_at')->orderBy('nombre')->pluck('nombre', 'id_area')->toArray())
+                                            ->searchable()
+                                            ->preload()
+                                            ->required(),
+                                    ])
+                                    ->createOptionUsing(function (array $data): int {
+                                        abort_unless(auth()->user()?->can('create', Receptor::class), 403);
+
+                                        $rec = Receptor::create([
+                                            'nombre' => trim((string) $data['nombre']),
+                                            'apellido_paterno' => trim((string) $data['apellido_paterno']),
+                                            'id_area' => (int) $data['id_area'],
+                                        ]);
+
+                                        return $rec->id_receptor;
+                                    })
+                                    ->createOptionAction(function (Action $action) {
+                                        return SubformSlideOverHelper::configureAction(
+                                            $action,
+                                            '👤 Agregar receptor',
+                                            '+ Agregar',
+                                            'Receptor creado correctamente'
+                                        )->visible(fn (): bool => (bool) auth()->user()?->can('create', Receptor::class));
+                                    }),
+
+                                Forms\Components\Select::make('id_producto')
+                                    ->label('Material')
+                                    ->placeholder('Busca por nombre, marca o tipo...')
+                                    ->searchable()
+                                    ->live()
+                                    ->options(fn (Get $get): array => self::buscarMateriales('', $get))
+                                    ->getSearchResultsUsing(fn (string $search, Get $get): array => self::buscarMateriales($search, $get))
+                                    ->getOptionLabelUsing(function ($value): ?string {
+                                        if (blank($value)) {
+                                            return null;
+                                        }
+
+                                        $mat = Material::withStockDerivado()->with('marca')->find($value);
+
+                                        return $mat?->nombreFormateado();
+                                    })
+                                    ->required()
+                                    ->rules([
+                                        Rule::exists('material', 'id_producto')->whereNull('deleted_at'),
+                                        fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                                            if (blank($value)) {
+                                                return;
+                                            }
+
+                                            $tipo = TipoSolicitud::normalize((string) ($get('tipo_movimiento') ?? TipoSolicitud::AsignacionPermanente->value));
+                                            if ($tipo !== TipoSolicitud::AsignacionPermanente->value) {
+                                                return;
+                                            }
+
+                                            $material = Material::withStockDerivado()->find($value);
+                                            $stock = $material?->stock_actual ?? 0;
+                                            $cantidad = max(1, (int) ($get('cantidad') ?? 1));
+
+                                            if ($stock < $cantidad) {
+                                                $fail("Stock insuficiente: hay {$stock} unidades disponibles, necesitas {$cantidad}.");
+                                            }
+                                        },
+                                    ])
+                                    ->helperText(fn (Get $get): string => TipoSolicitud::normalize((string) ($get('tipo_movimiento') ?? TipoSolicitud::AsignacionPermanente->value)) === TipoSolicitud::AsignacionPermanente->value
+                                        ? 'Solo se muestran materiales con stock disponible para salida.'
+                                        : 'Busca por nombre, marca o tipo de material.')
                                     ->createOptionForm([
                                         SubformSlideOverHelper::headerNav(),
                                         Forms\Components\TextInput::make('nombre')
@@ -62,31 +156,25 @@ class SolicitudFormSchema
                                     ->createOptionUsing(function (array $data): int {
                                         abort_unless(auth()->user()?->can('create', Material::class), 403);
 
-                                        $tipoModel = TipoMaterial::withTrashed()->first()
-                                            ?? TipoMaterial::create(['nombre' => 'Equipo de Cómputo']);
-                                        if ($tipoModel->trashed()) {
-                                            $tipoModel->restore();
-                                        }
-
-                                        $unidadModel = UnidadMedida::withTrashed()->first()
-                                            ?? UnidadMedida::create(['nombre' => 'Pieza']);
-                                        if ($unidadModel->trashed()) {
-                                            $unidadModel->restore();
-                                        }
-
-                                        $marcaModel = MarcaMaterial::withTrashed()->first()
-                                            ?? MarcaMaterial::create(['nombre' => 'Genérico']);
-                                        if ($marcaModel->trashed()) {
-                                            $marcaModel->restore();
-                                        }
+                                        // Nunca restaurar catálogos eliminados de la papelera (LOG-9)
+                                        $tipoModel = TipoMaterial::firstOrCreate(
+                                            ['nombre' => 'Sin clasificar'],
+                                            ['familia' => 'General']
+                                        );
+                                        $unidadModel = UnidadMedida::firstOrCreate(
+                                            ['nombre' => 'Pieza'],
+                                            ['abreviatura' => 'pza']
+                                        );
+                                        $marcaModel = MarcaMaterial::firstOrCreate(
+                                            ['nombre' => 'Sin marca']
+                                        );
 
                                         $mat = Material::create([
-                                            'nombre' => trim($data['nombre']),
+                                            'nombre' => trim((string) $data['nombre']),
                                             'id_marca' => $marcaModel->id_marca,
                                             'id_tipodematerial' => $tipoModel->id_tipodematerial,
                                             'id_unidad' => $unidadModel->id_unidad,
                                             'stock_minimo' => 0,
-                                            'stock_maximo' => 100,
                                         ]);
 
                                         return $mat->id_producto;
@@ -99,7 +187,40 @@ class SolicitudFormSchema
                                             'Material creado correctamente'
                                         )->visible(fn (): bool => (bool) auth()->user()?->can('create', Material::class));
                                     }),
+
+                                Forms\Components\TextInput::make('cantidad')
+                                    ->label('Cantidad')
+                                    ->numeric()
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->default(1)
+                                    ->live(onBlur: true)
+                                    ->required()
+                                    ->helperText('Número de unidades solicitadas'),
                             ]),
+
+                        Forms\Components\Placeholder::make('material_preview')
+                            ->label('')
+                            ->visible(fn (Get $get): bool => filled($get('id_producto')))
+                            ->content(function (Get $get) {
+                                $idProducto = $get('id_producto');
+                                if (blank($idProducto)) {
+                                    return '';
+                                }
+
+                                $material = Material::withStockDerivado()
+                                    ->with(['marca', 'tipo', 'unidad'])
+                                    ->find($idProducto);
+
+                                if (! $material) {
+                                    return '';
+                                }
+
+                                return view('filament.forms.components.material-preview', [
+                                    'material' => $material,
+                                ]);
+                            })
+                            ->columnSpanFull(),
 
                         Forms\Components\Textarea::make('observaciones')
                             ->label('Observaciones')
@@ -124,11 +245,46 @@ class SolicitudFormSchema
                         Forms\Components\Hidden::make('estado')
                             ->dehydrated(false)
                             ->default('Pendiente'),
-
-                        Forms\Components\Hidden::make('id_receptor')
-                            ->default(fn () => Receptor::first()?->id_receptor),
                     ])
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * Consulta de materiales filtrada por contexto (en Asignación Permanente exige stock > 0)
+     * con búsqueda por nombre, marca o tipo y tope de 30 opciones.
+     *
+     * @return array<int, string>
+     */
+    public static function buscarMateriales(string $search, ?Get $get = null): array
+    {
+        $tipoRaw = $get ? (string) ($get('tipo_movimiento') ?? TipoSolicitud::AsignacionPermanente->value) : TipoSolicitud::AsignacionPermanente->value;
+        $tipo = TipoSolicitud::normalize($tipoRaw);
+        $soloConStock = $tipo === TipoSolicitud::AsignacionPermanente->value;
+
+        $query = Material::withStockDerivado()
+            ->with(['marca', 'tipo'])
+            ->whereNull('material.deleted_at');
+
+        if ($soloConStock) {
+            $query->whereRaw(Material::stockDerivadoSql() . ' > 0');
+        }
+
+        $termino = trim($search);
+        if ($termino !== '') {
+            $like = '%' . $termino . '%';
+            $query->where(function ($q) use ($like): void {
+                $q->where('material.nombre', 'like', $like)
+                    ->orWhereHas('marca', fn ($q2) => $q2->where('nombre', 'like', $like))
+                    ->orWhereHas('tipo', fn ($q2) => $q2->where('nombre', 'like', $like));
+            });
+        }
+
+        return $query
+            ->orderBy('material.nombre')
+            ->limit(30)
+            ->get()
+            ->mapWithKeys(fn (Material $m): array => [$m->id_producto => $m->nombreFormateado()])
+            ->toArray();
     }
 }

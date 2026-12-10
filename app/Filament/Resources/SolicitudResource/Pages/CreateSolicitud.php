@@ -2,12 +2,15 @@
 
 namespace App\Filament\Resources\SolicitudResource\Pages;
 
+use App\Enums\TipoSolicitud;
 use App\Filament\Concerns\ConDashboardBreadcrumb;
 use App\Filament\Resources\SolicitudResource;
 use App\Models\DetalleSolicitud;
-use App\Models\Receptor;
+use App\Models\Solicitud;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class CreateSolicitud extends CreateRecord
 {
@@ -18,6 +21,8 @@ class CreateSolicitud extends CreateRecord
     protected static bool $canCreateAnother = false;
 
     protected ?int $productoIdParaDetalle = null;
+
+    protected int $cantidadParaDetalle = 1;
 
     public function getTitle(): string
     {
@@ -53,13 +58,8 @@ class CreateSolicitud extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        $tipo = $data['tipo_solicitud'] ?? 'Salida';
-        $data['tipo_movimiento'] = match ($tipo) {
-            'Salida' => 'Asignacion Permanente',
-            'Entrada' => 'Asignacion Temporal',
-            'Traslado' => 'Renta Externa',
-            default => 'Asignacion Permanente',
-        };
+        $tipoRaw = $data['tipo_movimiento'] ?? $data['tipo_solicitud'] ?? TipoSolicitud::AsignacionPermanente->value;
+        $data['tipo_movimiento'] = TipoSolicitud::normalize((string) $tipoRaw);
         unset($data['tipo_solicitud']);
 
         if (isset($data['id_producto'])) {
@@ -67,22 +67,32 @@ class CreateSolicitud extends CreateRecord
             unset($data['id_producto']);
         }
 
+        $this->cantidadParaDetalle = max(1, (int) ($data['cantidad'] ?? 1));
+        unset($data['cantidad'], $data['id_inventario']);
+
         $data['id_usuario'] = auth()->id();
         $data['estado'] = 'Pendiente';
-        $data['id_receptor'] = $data['id_receptor'] ?? Receptor::first()?->id_receptor;
 
         return $data;
     }
 
-    protected function afterCreate(): void
+    protected function handleRecordCreation(array $data): Model
     {
-        if ($this->productoIdParaDetalle) {
-            DetalleSolicitud::create([
-                'id_solicitud' => $this->record->id_solicitud,
-                'id_producto' => $this->productoIdParaDetalle,
-                'cantidad' => 1,
-            ]);
-        }
+        return DB::transaction(function () use ($data): Solicitud {
+            $solicitud = Solicitud::create($data);
+
+            if ($this->productoIdParaDetalle) {
+                DetalleSolicitud::create([
+                    'id_solicitud' => $solicitud->id_solicitud,
+                    'id_producto' => $this->productoIdParaDetalle,
+                    'cantidad' => $this->cantidadParaDetalle,
+                ]);
+                $this->productoIdParaDetalle = null;
+                $this->cantidadParaDetalle = 1;
+            }
+
+            return $solicitud;
+        });
     }
 
     protected function getRedirectUrl(): string

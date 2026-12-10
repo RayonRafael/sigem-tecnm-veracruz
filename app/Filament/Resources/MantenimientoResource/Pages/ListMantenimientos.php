@@ -40,7 +40,9 @@ class ListMantenimientos extends ListRecords
     protected function mutateSlideOverCreateData(array $data): array
     {
         $data['id_usuario_solicita'] = auth()->id();
-        $data['tipo_servicio'] = 'Servicio Social';
+        $data['tipo_servicio'] = auth()->user()?->hasRole('Servicio Social')
+            ? 'Servicio Social'
+            : 'Personal Técnico';
         $data['estado'] = EstadoMantenimiento::PendienteRevisionAdmin->value;
         $data['fecha_solicitud'] = now();
 
@@ -50,6 +52,10 @@ class ListMantenimientos extends ListRecords
     protected function mutateSlideOverSaveData(array $data, $record): array
     {
         unset($data['estado'], $data['id_usuario_solicita'], $data['tipo_servicio'], $data['fecha_solicitud']);
+
+        if ($record && $record->estado !== EstadoMantenimiento::PendienteRevisionAdmin->value) {
+            unset($data['id_inventario']);
+        }
 
         return $data;
     }

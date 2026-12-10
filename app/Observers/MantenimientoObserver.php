@@ -48,7 +48,9 @@ class MantenimientoObserver
                     $inventario = $mantenimiento->inventario;
                     if ($inventario) {
                         $inventario->update([
-                            'estado' => EstadoInventario::Disponible->value,
+                            'estado' => $inventario->area_id !== null
+                                ? EstadoInventario::Asignado->value
+                                : EstadoInventario::Disponible->value,
                         ]);
                     }
                 } elseif ($estadoNuevo === EstadoMantenimiento::Cancelado->value) {

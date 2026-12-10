@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MantenimientoResource\Pages;
 
+use App\Enums\EstadoMantenimiento;
 use App\Filament\Concerns\ConDashboardBreadcrumb;
 use App\Filament\Resources\MantenimientoResource;
 use Filament\Actions;
@@ -25,6 +26,10 @@ class EditMantenimiento extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         unset($data['estado'], $data['id_usuario_solicita'], $data['tipo_servicio'], $data['fecha_solicitud']);
+
+        if ($this->record && $this->record->estado !== EstadoMantenimiento::PendienteRevisionAdmin->value) {
+            unset($data['id_inventario']);
+        }
 
         return $data;
     }

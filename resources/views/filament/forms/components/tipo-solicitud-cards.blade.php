@@ -1,25 +1,7 @@
 @php
     $statePath = $getStatePath();
-    $opciones = [
-        [
-            'id' => 'Salida',
-            'nombre' => 'Salida',
-            'icono' => '📤',
-            'desc' => 'El material sale del almacén',
-        ],
-        [
-            'id' => 'Entrada',
-            'nombre' => 'Entrada',
-            'icono' => '📥',
-            'desc' => 'El material entra al almacén',
-        ],
-        [
-            'id' => 'Traslado',
-            'nombre' => 'Traslado',
-            'icono' => '🔄',
-            'desc' => 'El material cambia de ubicación',
-        ],
-    ];
+    $defaultValue = \App\Enums\TipoSolicitud::AsignacionPermanente->value;
+    $opciones = \App\Enums\TipoSolicitud::cases();
 @endphp
 
 <div
@@ -72,7 +54,7 @@
             flex-shrink: 0;
         }
         .choice-title-sol {
-            font-size: 15px;
+            font-size: 14.5px;
             font-weight: 700;
             display: block;
             color: #1e293b;
@@ -82,7 +64,7 @@
             color: #1b396a;
         }
         .choice-desc-sol {
-            font-size: 13px;
+            font-size: 12.5px;
             color: #64748b;
             display: block;
             margin-top: 3px;
@@ -94,21 +76,20 @@
         @foreach($opciones as $opc)
             <div
                 class="choice-card-sol"
-                :class="{ 'sel': (state || 'Salida') === '{{ $opc['id'] }}' }"
-                @click="select('{{ $opc['id'] }}')"
-                @keydown.enter.prevent="select('{{ $opc['id'] }}')"
-                @keydown.space.prevent="select('{{ $opc['id'] }}')"
+                :class="{ 'sel': (state || '{{ $defaultValue }}') === '{{ $opc->value }}' }"
+                @click="select('{{ $opc->value }}')"
+                @keydown.enter.prevent="select('{{ $opc->value }}')"
+                @keydown.space.prevent="select('{{ $opc->value }}')"
                 role="radio"
-                :aria-checked="((state || 'Salida') === '{{ $opc['id'] }}') ? 'true' : 'false'"
+                :aria-checked="((state || '{{ $defaultValue }}') === '{{ $opc->value }}') ? 'true' : 'false'"
                 tabindex="0"
             >
-                <div class="choice-ico-sol">{{ $opc['icono'] }}</div>
+                <div class="choice-ico-sol">{{ $opc->icono() }}</div>
                 <div>
-                    <span class="choice-title-sol">{{ $opc['nombre'] }}</span>
-                    <span class="choice-desc-sol">{{ $opc['desc'] }}</span>
+                    <span class="choice-title-sol">{{ $opc->label() }}</span>
+                    <span class="choice-desc-sol">{{ $opc->descripcion() }}</span>
                 </div>
             </div>
         @endforeach
     </div>
 </div>
-

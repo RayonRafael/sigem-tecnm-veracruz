@@ -51,7 +51,9 @@ class CreateMantenimiento extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['id_usuario_solicita'] = auth()->id();
-        $data['tipo_servicio'] = 'Servicio Social';
+        $data['tipo_servicio'] = auth()->user()?->hasRole('Servicio Social')
+            ? 'Servicio Social'
+            : 'Personal Técnico';
         $data['estado'] = EstadoMantenimiento::PendienteRevisionAdmin->value;
         $data['fecha_solicitud'] = now();
 

@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Solicitudes;
 
+use App\Enums\TipoSolicitud;
 use App\Filament\Resources\SolicitudResource as AdminSolicitudResource;
 use App\Filament\ServicioSocial\Resources\SolicitudResource as SSSolicitudResource;
 use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\DetalleSolicitud;
+use App\Models\Inventario;
 use App\Models\MarcaMaterial;
 use App\Models\Material;
 use App\Models\Receptor;
@@ -234,9 +236,11 @@ class SolicitudFlujoTest extends TestCase
 
         \Livewire\Livewire::test(\App\Filament\Resources\SolicitudResource\Pages\ListSolicituds::class)
             ->callAction('create', [
-                'tipo_solicitud' => 'Entrada',
+                'tipo_movimiento' => TipoSolicitud::AsignacionTemporal->value,
                 'fecha_solicitud' => now()->toDateString(),
+                'id_receptor' => $receptor->id_receptor,
                 'id_producto' => $material->id_producto,
+                'cantidad' => 2,
                 'observaciones' => 'Solicitud slide-over de prueba',
             ])
             ->assertHasNoActionErrors();
@@ -244,13 +248,14 @@ class SolicitudFlujoTest extends TestCase
         $solicitud = Solicitud::latest('id_solicitud')->first();
         $this->assertNotNull($solicitud);
         $this->assertEquals('Asignacion Temporal', $solicitud->tipo_movimiento);
+        $this->assertEquals($receptor->id_receptor, $solicitud->id_receptor);
         $this->assertEquals('Pendiente', $solicitud->estado);
         $this->assertEquals($adminUser->id, $solicitud->id_usuario);
 
         $detalle = DetalleSolicitud::where('id_solicitud', $solicitud->id_solicitud)->first();
         $this->assertNotNull($detalle);
         $this->assertEquals($material->id_producto, $detalle->id_producto);
-        $this->assertEquals(1, $detalle->cantidad);
+        $this->assertEquals(2, $detalle->cantidad);
     }
 
     public function test_slide_over_editar_solicitud_actualiza_detalle(): void
@@ -303,8 +308,10 @@ class SolicitudFlujoTest extends TestCase
 
         \Livewire\Livewire::test(\App\Filament\Resources\SolicitudResource\Pages\ListSolicituds::class)
             ->callTableAction('edit', $solicitud, [
-                'tipo_solicitud' => 'Traslado',
+                'tipo_movimiento' => TipoSolicitud::RentaExterna->value,
+                'id_receptor' => $receptor->id_receptor,
                 'id_producto' => $materialB->id_producto,
+                'cantidad' => 3,
                 'observaciones' => 'Observación actualizada',
             ])
             ->assertHasNoTableActionErrors();
@@ -316,6 +323,7 @@ class SolicitudFlujoTest extends TestCase
         $detalle = $solicitud->detalles()->first();
         $this->assertNotNull($detalle);
         $this->assertEquals($materialB->id_producto, $detalle->id_producto);
+        $this->assertEquals(3, $detalle->cantidad);
     }
 
     public function test_ss_slide_over_crear_solicitud(): void
@@ -339,15 +347,27 @@ class SolicitudFlujoTest extends TestCase
             'id_unidad' => $unidad->id_unidad,
             'id_marca' => $marca->id_marca,
             'id_tipodematerial' => $tipoMat->id_tipodematerial,
-            'stock_actual' => 10,
             'requiere_control_individual' => 0,
+        ]);
+
+        Inventario::create([
+            'codigo' => 'STK-SS-001',
+            'num_serie' => 'SN-STK-SS-001',
+            'id_producto' => $material->id_producto,
+            'id_usuario' => $ssUser->id,
+            'estado' => 'Disponible',
+            'estado_registro' => 'Aprobado',
+            'tipo_propiedad' => 'Propio',
+            'fecha_registro' => now(),
         ]);
 
         \Livewire\Livewire::test(\App\Filament\ServicioSocial\Resources\SolicitudResource\Pages\ListSolicituds::class)
             ->callAction('create', [
-                'tipo_solicitud' => 'Salida',
+                'tipo_movimiento' => TipoSolicitud::AsignacionPermanente->value,
                 'fecha_solicitud' => now()->toDateString(),
+                'id_receptor' => $receptor->id_receptor,
                 'id_producto' => $material->id_producto,
+                'cantidad' => 1,
                 'observaciones' => 'Solicitud SS slide-over',
             ])
             ->assertHasNoActionErrors();
@@ -355,11 +375,13 @@ class SolicitudFlujoTest extends TestCase
         $solicitud = Solicitud::latest('id_solicitud')->first();
         $this->assertNotNull($solicitud);
         $this->assertEquals('Asignacion Permanente', $solicitud->tipo_movimiento);
+        $this->assertEquals($receptor->id_receptor, $solicitud->id_receptor);
         $this->assertEquals('Pendiente', $solicitud->estado);
         $this->assertEquals($ssUser->id, $solicitud->id_usuario);
 
         $detalle = DetalleSolicitud::where('id_solicitud', $solicitud->id_solicitud)->first();
         $this->assertNotNull($detalle);
         $this->assertEquals($material->id_producto, $detalle->id_producto);
+        $this->assertEquals(1, $detalle->cantidad);
     }
 }

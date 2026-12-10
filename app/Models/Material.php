@@ -148,6 +148,15 @@ class Material extends Model
     }
 
     // Scopes
+    public function nombreFormateado(): string
+    {
+        $marca = trim((string) ($this->marca?->nombre ?? ''));
+        $stock = $this->stock_actual;
+        $marcaStr = $marca !== '' ? " · {$marca}" : '';
+
+        return "{$this->nombre}{$marcaStr} · Disponible: {$stock}";
+    }
+
     public function scopeWithStockDerivado($query)
     {
         return $query->selectRaw('material.*, '.self::stockDerivadoSql().' AS stock_derivado');

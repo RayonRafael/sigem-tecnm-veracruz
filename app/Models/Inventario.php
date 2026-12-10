@@ -232,4 +232,17 @@ class Inventario extends Model
     {
         InventarioCambioAreaService::rechazarCambioArea($this, $motivoRechazo, $usuarioId);
     }
+
+    /**
+     * Etiqueta legible y compacta para selectores de equipo (código corto · material (área)).
+     */
+    public function selectorFormateado(): string
+    {
+        $nombre = trim((string) ($this->material?->nombre ?: ($this->subtipo ?: 'Sin material')));
+        $area = trim((string) ($this->area?->nombre ?? 'Sin área'));
+        $rawCodigo = trim((string) ($this->codigo ?: $this->num_serie ?: 'S/N'));
+        $codigoCorto = collect(explode('-', $rawCodigo))->take(3)->implode('-');
+
+        return "{$codigoCorto} · {$nombre} ({$area})";
+    }
 }

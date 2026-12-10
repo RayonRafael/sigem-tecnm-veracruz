@@ -74,10 +74,24 @@
       "misMatchThreshold": 0.3
     },
     {
+      "label": "solicitudes-crear",
+      "url": "http://127.0.0.1:8010/admin/solicituds/create",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 900,
+      "misMatchThreshold": 0.3
+    },
+    {
       "label": "mantenimientos-lista",
       "url": "http://127.0.0.1:8010/admin/mantenimientos",
       "onBeforeScript": "puppet/loginAdmin.cjs",
       "delay": 800,
+      "misMatchThreshold": 0.3
+    },
+    {
+      "label": "mantenimientos-crear",
+      "url": "http://127.0.0.1:8010/admin/mantenimientos/create",
+      "onBeforeScript": "puppet/loginAdmin.cjs",
+      "delay": 900,
       "misMatchThreshold": 0.3
     },
     {
