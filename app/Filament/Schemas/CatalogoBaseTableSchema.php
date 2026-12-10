@@ -105,11 +105,13 @@ class CatalogoBaseTableSchema
         return [
             Tables\Actions\ViewAction::make()->iconButton()->tooltip('Ver detalle')->slideOver(),
             $edit,
-            Tables\Actions\DeleteAction::make()
-                ->iconButton()
-                ->tooltip('Eliminar')
-                ->extraAttributes(['title' => 'Eliminar'])
-                ->successNotificationTitle('Registro eliminado correctamente'),
+            \App\Services\SafeDeleteService::configurarDeleteAction(
+                Tables\Actions\DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Eliminar')
+                    ->extraAttributes(['title' => 'Eliminar'])
+                    ->successNotificationTitle('Registro enviado a la papelera')
+            ),
         ];
     }
 
@@ -162,11 +164,13 @@ class CatalogoBaseTableSchema
         return [
             $view,
             $edit,
-            Tables\Actions\DeleteAction::make()
-                ->iconButton()
-                ->tooltip('Eliminar')
-                ->extraAttributes(['title' => 'Eliminar'])
-                ->successNotificationTitle('Registro eliminado correctamente'),
+            \App\Services\SafeDeleteService::configurarDeleteAction(
+                Tables\Actions\DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Eliminar')
+                    ->extraAttributes(['title' => 'Eliminar'])
+                    ->successNotificationTitle('Registro enviado a la papelera')
+            ),
         ];
     }
 
@@ -208,7 +212,10 @@ class CatalogoBaseTableSchema
             ? []
             : [
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make()->successNotificationTitle($deleteBulkSuccessMessage),
+                    \App\Services\SafeDeleteService::configurarDeleteBulkAction(
+                        Tables\Actions\DeleteBulkAction::make(),
+                        true
+                    ),
                 ]),
             ];
 

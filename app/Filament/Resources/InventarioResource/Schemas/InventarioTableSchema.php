@@ -335,7 +335,10 @@ class InventarioTableSchema
                     Tables\Actions\RestoreBulkAction::make()
                         ->label('Restaurar seleccionados')
                         ->visible(fn (): bool => InventarioResource::esAdmin()),
-                    Tables\Actions\DeleteBulkAction::make()->successNotificationTitle('Registro de inventario eliminado'),
+                    \App\Services\SafeDeleteService::configurarDeleteBulkAction(
+                        Tables\Actions\DeleteBulkAction::make(),
+                        true
+                    ),
                 ]),
             ]);
     }

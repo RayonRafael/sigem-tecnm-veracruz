@@ -173,11 +173,13 @@ class MaterialSchema
         return [
             Tables\Actions\ViewAction::make()->iconButton()->tooltip('Ver detalle')->slideOver(),
             $edit,
-            Tables\Actions\DeleteAction::make()
-                ->iconButton()
-                ->tooltip('Eliminar')
-                ->extraAttributes(['title' => 'Eliminar'])
-                ->successNotificationTitle('Registro eliminado correctamente'),
+            \App\Services\SafeDeleteService::configurarDeleteAction(
+                Tables\Actions\DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Eliminar')
+                    ->extraAttributes(['title' => 'Eliminar'])
+                    ->successNotificationTitle('Registro enviado a la papelera')
+            ),
         ];
     }
 

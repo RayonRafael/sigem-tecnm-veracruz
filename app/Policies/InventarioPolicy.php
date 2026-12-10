@@ -39,6 +39,6 @@ class InventarioPolicy
 
     public function forceDelete(User $user, Inventario $inventario): bool
     {
-        return $user->hasPermissionTo('inventario.eliminar');
+        return false; // Bloqueado: forceDelete destruiría historial_estados por CASCADE
     }
 }

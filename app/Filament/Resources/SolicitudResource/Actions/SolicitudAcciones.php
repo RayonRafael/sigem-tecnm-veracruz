@@ -34,7 +34,10 @@ class SolicitudAcciones
 
         return [
             Tables\Actions\BulkActionGroup::make([
-                Tables\Actions\DeleteBulkAction::make()->successNotificationTitle('Solicitud eliminada'),
+                \App\Services\SafeDeleteService::configurarDeleteBulkAction(
+                    Tables\Actions\DeleteBulkAction::make(),
+                    false
+                ),
             ]),
         ];
     }

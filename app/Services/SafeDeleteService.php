@@ -17,6 +17,10 @@ use App\Models\Solicitud;
 use App\Models\TipoMaterial;
 use App\Models\UnidadMedida;
 use App\Models\User;
+use Filament\Actions\DeleteAction as PageDeleteAction;
+use Filament\Notifications\Notification;
+use Filament\Tables\Actions\DeleteAction as TableDeleteAction;
+use Filament\Tables\Actions\DeleteBulkAction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -133,6 +137,118 @@ class SafeDeleteService
             'protegidos' => $protegidos,
             'motivos' => $motivos,
         ];
+    }
+
+    /**
+     * Configura cualquier DeleteAction (de página o de tabla) con validación previa,
+     * texto honesto de papelera y manejo sin HTTP 500.
+     */
+    public static function configurarDeleteAction(PageDeleteAction|TableDeleteAction $action): PageDeleteAction|TableDeleteAction
+    {
+        return $action
+            ->modalDescription(function (?Model $record): string {
+                if (! $record) {
+                    return 'Se verificará que el registro no tenga dependencias antes de eliminar.';
+                }
+
+                $motivo = self::verificar($record);
+                if ($motivo !== null) {
+                    return '⚠️ ' . $motivo;
+                }
+
+                return self::textoConfirmacion($record);
+            })
+            ->using(function (?Model $record, PageDeleteAction|TableDeleteAction $act): bool {
+                if (! $record) {
+                    return false;
+                }
+
+                $motivo = self::verificar($record);
+                if ($motivo !== null) {
+                    Notification::make()
+                        ->title('No se puede eliminar')
+                        ->body($motivo)
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
+                    $act->halt();
+
+                    return false;
+                }
+
+                try {
+                    return (bool) $record->delete();
+                } catch (ValidationException $e) {
+                    Notification::make()
+                        ->title('No se puede eliminar')
+                        ->body($e->getMessage())
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
+                    $act->halt();
+
+                    return false;
+                } catch (QueryException) {
+                    Notification::make()
+                        ->title('No se puede eliminar')
+                        ->body('El registro está en uso por otros elementos del sistema.')
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
+                    $act->halt();
+
+                    return false;
+                }
+            });
+    }
+
+    /**
+     * Configura cualquier DeleteBulkAction para proteger registros con dependencias
+     * y notificar resumen exacto (eliminados vs protegidos), sin generar HTTP 500.
+     */
+    public static function configurarDeleteBulkAction(DeleteBulkAction $action, bool $usaPapelera = true): DeleteBulkAction
+    {
+        return $action
+            ->modalDescription($usaPapelera
+                ? 'Los registros sin dependencias se enviarán a la papelera (restaurable). Los registros en uso serán protegidos.'
+                : 'Solo se eliminarán los registros sin dependencias. Los registros en uso serán protegidos.')
+            ->action(function (Collection $records) use ($usaPapelera): void {
+                $res = self::eliminarLote($records);
+                $eliminados = $res['eliminados'];
+                $protegidos = $res['protegidos'];
+                $primerMotivo = $res['motivos'][0] ?? null;
+
+                if ($eliminados > 0 && $protegidos === 0) {
+                    Notification::make()
+                        ->title($usaPapelera ? 'Registros enviados a la papelera' : 'Registros eliminados')
+                        ->body("Se eliminaron {$eliminados} registro(s)." . ($usaPapelera ? ' Puedes restaurarlos desde la papelera.' : ''))
+                        ->success()
+                        ->send();
+
+                    return;
+                }
+
+                if ($eliminados > 0 && $protegidos > 0) {
+                    Notification::make()
+                        ->title('Eliminación parcial completada')
+                        ->body("Se eliminaron {$eliminados}. {$protegidos} fueron protegidos por tener dependencias." . ($primerMotivo ? " Ejemplo: {$primerMotivo}" : ''))
+                        ->warning()
+                        ->persistent()
+                        ->send();
+
+                    return;
+                }
+
+                Notification::make()
+                    ->title('No se eliminó ningún registro')
+                    ->body("{$protegidos} fueron protegidos por tener dependencias." . ($primerMotivo ? " {$primerMotivo}" : ''))
+                    ->danger()
+                    ->persistent()
+                    ->send();
+            });
     }
 
     private static function verificarInventario(Inventario $inv): ?string

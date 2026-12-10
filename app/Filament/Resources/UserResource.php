@@ -255,22 +255,45 @@ class UserResource extends Resource
                         return $data;
                     })
                     ->successNotificationTitle('Usuario actualizado correctamente'),
-                Tables\Actions\DeleteAction::make()->requiresConfirmation()->successNotificationTitle('Usuario eliminado')
-                    ->modalHeading('Eliminar usuario')
-                    ->modalDescription('¿Estás seguro de que deseas eliminar este usuario? Esta acción no se puede deshacer.')
-                    ->modalSubmitActionLabel('Sí, eliminar')
-                    ->icon('heroicon-m-trash')
-                    ->color('danger')
-                    ->tooltip('Eliminar')
+                Tables\Actions\Action::make('desactivar')
+                    ->label('Desactivar')
+                    ->icon('heroicon-o-no-symbol')
+                    ->color('warning')
+                    ->tooltip('Desactivar usuario')
                     ->iconButton()
-                    ->hidden(fn (User $record): bool => $record->email === 'admin@tecnm.edu.mx' || auth()->id() === $record->id),
+                    ->requiresConfirmation()
+                    ->modalHeading('Desactivar usuario')
+                    ->modalDescription('El usuario no podrá iniciar sesión pero se conserva su historial.')
+                    ->modalSubmitActionLabel('Sí, desactivar')
+                    ->action(function (User $record): void {
+                        if ($record->esSuperAdmin() || (int) $record->id === (int) auth()->id()) {
+                            abort(403, 'No se puede desactivar este usuario.');
+                        }
+                        $record->update(['activo' => false]);
+                        \Filament\Notifications\Notification::make()
+                            ->title('Usuario desactivado')
+                            ->body("El acceso de {$record->name} fue desactivado conservando su historial.")
+                            ->success()
+                            ->send();
+                    })
+                    ->visible(fn (User $record): bool => (bool) $record->activo && ! $record->esSuperAdmin() && (int) auth()->id() !== (int) $record->id),
+                \App\Services\SafeDeleteService::configurarDeleteAction(
+                    Tables\Actions\DeleteAction::make()->requiresConfirmation()->successNotificationTitle('Usuario eliminado')
+                        ->modalHeading('Eliminar usuario')
+                        ->modalSubmitActionLabel('Sí, eliminar')
+                        ->icon('heroicon-m-trash')
+                        ->color('danger')
+                        ->tooltip('Eliminar')
+                        ->iconButton()
+                        ->hidden(fn (User $record): bool => $record->esSuperAdmin() || auth()->id() === $record->id)
+                ),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make()
-                        ->action(function (Collection $records) {
-                            $records->filter(fn ($record) => $record->email !== 'admin@tecnm.edu.mx' && $record->id !== auth()->id())->each->delete();
-                        }),
+                    \App\Services\SafeDeleteService::configurarDeleteBulkAction(
+                        Tables\Actions\DeleteBulkAction::make(),
+                        false
+                    ),
                 ]),
             ]);
     }

@@ -14,6 +14,7 @@ use App\Filament\Resources\UserResource;
 use App\Models\Proveedor;
 use App\Models\Receptor;
 use App\Models\User;
+use App\Services\SafeDeleteService;
 use Filament\Actions;
 use Filament\Forms\Form;
 use Filament\Infolists\Infolist;
@@ -67,6 +68,51 @@ trait ConAccionesCatalogoConfig
     public function editarUsuarioAction(): Actions\EditAction { return $this->accionEditar('editarUsuario', UserResource::class, 'Usuario actualizado exitosamente', 'usuario'); }
     public function verUsuarioAction(): Actions\ViewAction { return $this->accionVer('verUsuario', UserResource::class, 'usuario'); }
     public function eliminarUsuarioAction(): Actions\DeleteAction { return $this->accionEliminar('eliminarUsuario', UserResource::class, 'Usuario eliminado exitosamente', 'usuario'); }
+
+    public function desactivarUsuarioAction(): Actions\Action
+    {
+        return Actions\Action::make('desactivarUsuario')
+            ->label('Desactivar usuario')
+            ->icon('heroicon-o-no-symbol')
+            ->color('warning')
+            ->requiresConfirmation()
+            ->modalHeading(function (array $arguments = []): string {
+                $user = User::find($arguments['record'] ?? null);
+
+                return 'Desactivar usuario ' . ($user?->name ?? '');
+            })
+            ->modalDescription('El usuario no podrá iniciar sesión pero se conserva su historial.')
+            ->modalSubmitActionLabel('Sí, desactivar')
+            ->authorize(function (array $arguments = []): bool {
+                $actor = auth()->user();
+                if (! $actor || ! $actor->activo || ! $actor->esAdmin()) {
+                    return false;
+                }
+                $target = User::find($arguments['record'] ?? null);
+                if (! $target) {
+                    return true;
+                }
+
+                return ! $target->esSuperAdmin() && (int) $target->id !== (int) $actor->id;
+            })
+            ->action(function (array $arguments = []): void {
+                $target = User::find($arguments['record'] ?? null);
+                if (! $target) {
+                    return;
+                }
+                if ($target->esSuperAdmin() || (int) $target->id === (int) auth()->id()) {
+                    abort(403, 'No se puede desactivar este usuario.');
+                }
+
+                $target->update(['activo' => false]);
+
+                Notification::make()
+                    ->title('Usuario desactivado')
+                    ->body("El acceso de {$target->name} fue desactivado conservando su historial.")
+                    ->success()
+                    ->send();
+            });
+    }
 
     /**
      * Metadatos de presentación (icono + título + descripción) para headers ricos de slide-overs.
@@ -283,11 +329,15 @@ trait ConAccionesCatalogoConfig
             })
             ->modalDescription(function (?Model $record, array $arguments = []) use ($model) {
                 $rec = $record ?? $model::find($arguments['record'] ?? null);
+                $textoBase = SafeDeleteService::textoConfirmacion($rec ?? $model);
+                $motivo = $rec ? SafeDeleteService::verificar($rec) : null;
+                $sufijo = $motivo !== null ? ('⚠️ ' . e($motivo)) : e($textoBase);
+
                 if ($rec instanceof User) {
-                    return new HtmlString(e($rec->email ?? '—') . ' · ID: #' . e($rec->getKey()) . ' · Esta acción no se puede deshacer');
+                    return new HtmlString(e($rec->email ?? '—') . ' · ID: #' . e($rec->getKey()) . ' · ' . $sufijo);
                 }
 
-                return new HtmlString('ID: #' . e($rec?->getKey()) . ' · Esta acción no se puede deshacer');
+                return new HtmlString('ID: #' . e($rec?->getKey()) . ' · ' . $sufijo);
             })
             ->record(fn (array $arguments) => $model::find($arguments['record'] ?? null))
             ->authorize(static function (?Model $record = null): bool {
@@ -328,8 +378,33 @@ trait ConAccionesCatalogoConfig
 
                 \Illuminate\Support\Facades\Gate::authorize('delete', $record);
 
+                $motivo = SafeDeleteService::verificar($record);
+                if ($motivo !== null) {
+                    Notification::make()
+                        ->title('No se puede eliminar')
+                        ->body($motivo)
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
+                    $action->halt();
+
+                    return false;
+                }
+
                 try {
                     return $record->delete();
+                } catch (\Illuminate\Validation\ValidationException $e) {
+                    Notification::make()
+                        ->title('No se puede eliminar')
+                        ->body($e->getMessage())
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
+                    $action->halt();
+
+                    return false;
                 } catch (\Illuminate\Database\QueryException $e) {
                     $esIntegridad = (string) $e->getCode() === '23000';
                     if (! $esIntegridad) {

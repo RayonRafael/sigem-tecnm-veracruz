@@ -18,8 +18,10 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make()
-                ->hidden(fn ($record) => $record->email === 'admin@tecnm.edu.mx'),
+            \App\Services\SafeDeleteService::configurarDeleteAction(
+                Actions\DeleteAction::make()
+                    ->hidden(fn ($record) => $record->esSuperAdmin() || (int) $record->id === (int) auth()->id())
+            ),
         ];
     }
 

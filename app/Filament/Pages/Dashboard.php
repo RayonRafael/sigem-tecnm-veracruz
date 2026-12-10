@@ -4,10 +4,14 @@ namespace App\Filament\Pages;
 
 use App\Filament\Concerns\ConDashboardComun;
 use App\Models\Inventario;
+use App\Services\SafeDeleteService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
 use Filament\Pages\Dashboard as BaseDashboard;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 
 class Dashboard extends BaseDashboard
 {
@@ -51,16 +55,72 @@ class Dashboard extends BaseDashboard
             ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($record ? auth()->user()?->can('delete', $record) : auth()->user()?->can('viewAny', Inventario::class))))
             ->label('Eliminar equipo')
             ->modalHeading(fn (?Inventario $record) => '¿Eliminar ' . ($record?->material?->nombre ?? $record?->subtipo ?? 'equipo') . '?')
-            ->modalDescription(fn (?Inventario $record) => new HtmlString(
-                'ID: ' . e($record?->codigo ?? $record?->num_serie ?? '—') . ' · Esta acción no se puede deshacer'
-            ))
+            ->modalDescription(function (?Inventario $record) {
+                $idTxt = e($record?->codigo ?? $record?->num_serie ?? '—');
+                if ($record) {
+                    $motivo = SafeDeleteService::verificar($record);
+                    if ($motivo !== null) {
+                        return new HtmlString('ID: ' . $idTxt . ' · ⚠️ ' . e($motivo));
+                    }
+                }
+
+                return new HtmlString('ID: ' . $idTxt . ' · ' . e(SafeDeleteService::textoConfirmacion(Inventario::class)));
+            })
             ->model(Inventario::class)
             ->record(function (array $arguments) {
                 $id = $arguments['id'] ?? $arguments['record'] ?? null;
 
                 return $id ? Inventario::find($id) : null;
             })
-            ->successNotificationTitle('Registro eliminado correctamente');
+            ->using(function (?Inventario $record, DeleteAction $action): bool {
+                if (! $record) {
+                    return false;
+                }
+
+                $motivo = SafeDeleteService::verificar($record);
+                if ($motivo !== null) {
+                    Notification::make()
+                        ->title('No se puede eliminar')
+                        ->body($motivo)
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
+                    $action->halt();
+
+                    return false;
+                }
+
+                try {
+                    return (bool) $record->delete();
+                } catch (ValidationException $e) {
+                    Notification::make()
+                        ->title('No se puede eliminar')
+                        ->body($e->getMessage())
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
+                    $action->halt();
+
+                    return false;
+                } catch (QueryException) {
+                    Notification::make()
+                        ->title('No se puede eliminar')
+                        ->body('El equipo está en uso por otros elementos del sistema.')
+                        ->danger()
+                        ->persistent()
+                        ->send();
+
+                    $action->halt();
+
+                    return false;
+                }
+            })
+            ->successNotification(fn (?Inventario $record) => Notification::make()
+                ->title('Equipo enviado a la papelera')
+                ->body(($record?->codigo ?: 'El equipo') . ' se envió a la papelera. Puedes restaurarlo.')
+                ->success());
     }
 
     public function eliminarEquipo($id): void

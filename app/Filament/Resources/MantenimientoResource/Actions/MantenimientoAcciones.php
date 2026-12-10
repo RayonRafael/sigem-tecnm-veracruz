@@ -39,7 +39,10 @@ class MantenimientoAcciones
 
         return [
             Tables\Actions\BulkActionGroup::make([
-                Tables\Actions\DeleteBulkAction::make()->successNotificationTitle('Mantenimiento eliminado'),
+                \App\Services\SafeDeleteService::configurarDeleteBulkAction(
+                    Tables\Actions\DeleteBulkAction::make(),
+                    false
+                ),
             ]),
         ];
     }

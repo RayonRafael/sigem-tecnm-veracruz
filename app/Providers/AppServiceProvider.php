@@ -79,6 +79,10 @@ class AppServiceProvider extends ServiceProvider
                 return false;
             }
 
+            if ($ability === 'forceDelete' && isset($arguments[0]) && $arguments[0] instanceof Inventario) {
+                return false;
+            }
+
             if (isset($arguments[0]) && $arguments[0] instanceof User) {
                 $targetUser = $arguments[0];
                 $esEliminacion = in_array($ability, ['delete', 'forceDelete'], true);

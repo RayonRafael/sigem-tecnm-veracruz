@@ -18,7 +18,7 @@ class EditReceptor extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            \App\Services\SafeDeleteService::configurarDeleteAction(Actions\DeleteAction::make()),
         ];
     }
 
