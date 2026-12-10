@@ -204,6 +204,13 @@ class SafeDeleteService
                 continue;
             }
 
+            $user = auth()->user();
+            if (! $user || ! $user->activo || ! $user->can('delete', $record)) {
+                $protegidos++;
+                $motivos[] = 'Sin permisos para eliminar este registro.';
+                continue;
+            }
+
             if ($record instanceof User && ($record->esSuperAdmin() || (int) $record->getKey() === (int) auth()->id())) {
                 $protegidos++;
                 $motivos[] = "No se puede eliminar al usuario \"{$record->name}\": está protegido por seguridad.";
@@ -312,6 +319,18 @@ class SafeDeleteService
     public static function configurarDeleteBulkAction(DeleteBulkAction $action, bool $usaPapelera = true): DeleteBulkAction
     {
         return $action
+            ->authorize(static function (DeleteBulkAction $bulkAction): bool {
+                $user = auth()->user();
+                if (! $user || ! $user->activo) {
+                    return false;
+                }
+
+                if ($user->esAdmin()) {
+                    return true;
+                }
+
+                return $bulkAction->getModel() === Inventario::class && $user->can('inventario.eliminar');
+            })
             ->modalDescription($usaPapelera
                 ? 'Los registros sin dependencias se enviarán a la papelera (restaurable). Los registros en uso serán protegidos.'
                 : 'Solo se eliminarán los registros sin dependencias. Los registros en uso serán protegidos.')

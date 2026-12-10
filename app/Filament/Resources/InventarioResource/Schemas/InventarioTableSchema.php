@@ -286,6 +286,7 @@ class InventarioTableSchema
                 Tables\Actions\Action::make('export')
                     ->label('↓ Exportar')
                     ->color('gray')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('reportes.inventario')))
                     ->action(fn ($livewire) => InventarioResource::exportarInventarioExcel($livewire)),
             ])
             ->actions([
@@ -303,7 +304,8 @@ class InventarioTableSchema
                         ->label('Aprobar seleccionados')
                         ->icon('heroicon-o-check-circle')
                         ->color('success')
-                        ->visible(fn (): bool => auth()->user()->can('aprobaciones.aprobar'))
+                        ->visible(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('aprobaciones.aprobar')))
+                        ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('aprobaciones.aprobar')))
                         ->action(function (Collection $records) {
                             DB::transaction(function () use ($records) {
                                 foreach ($records as $record) {
@@ -319,6 +321,7 @@ class InventarioTableSchema
                         ->label('📄 Formatos de Baja (lote)')
                         ->icon('heroicon-o-document-text')
                         ->color('primary')
+                        ->authorize(fn (): bool => (bool) auth()->user()?->esAdmin())
                         ->action(function (Collection $records) {
                             $bajas = SigemBajaFormatHelper::filtrarInventariosEnBaja($records);
                             if ($error = SigemBajaFormatHelper::mensajeErrorLote($bajas)) {
@@ -334,7 +337,8 @@ class InventarioTableSchema
                         }),
                     Tables\Actions\RestoreBulkAction::make()
                         ->label('Restaurar seleccionados')
-                        ->visible(fn (): bool => InventarioResource::esAdmin()),
+                        ->visible(fn (): bool => InventarioResource::esAdmin())
+                        ->authorize(fn (): bool => InventarioResource::esAdmin()),
                     \App\Services\SafeDeleteService::configurarDeleteBulkAction(
                         Tables\Actions\DeleteBulkAction::make(),
                         true

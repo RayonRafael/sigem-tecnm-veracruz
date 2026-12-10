@@ -17,7 +17,7 @@ class SigemPdfController
     public function formatoBaja(Request $request, Inventario $inventario): StreamedResponse
     {
         $user = $request->user();
-        abort_unless($user && $user->activo && $user->can('view', $inventario), 403);
+        abort_unless($user && \App\Services\ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inventario), 403, 'No tienes permisos para descargar este documento.');
         abort_unless(SigemBajaFormatHelper::esEstadoBaja($inventario->estado), 404);
 
         return SigemPdfGenerator::descargarFormatoBaja($inventario);

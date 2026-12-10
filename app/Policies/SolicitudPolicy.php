@@ -14,7 +14,8 @@ class SolicitudPolicy
 
     public function view(User $user, Model $modelInstance): bool
     {
-        return $this->isAdmin($user) || ($this->isShared($user) && $modelInstance->id_usuario === $user->id);
+        return $this->isAdmin($user)
+            || ($this->isShared($user) && (int) $modelInstance->id_usuario === (int) $user->id);
     }
 
     public function create(User $user): bool { return $this->isShared($user); }
@@ -22,6 +23,6 @@ class SolicitudPolicy
     public function update(User $user, Model $modelInstance): bool
     {
         return $this->isAdmin($user)
-            || ($this->isShared($user) && $modelInstance->id_usuario === $user->id && $modelInstance->estado === 'Pendiente');
+            || ($this->isShared($user) && (int) $modelInstance->id_usuario === (int) $user->id && $modelInstance->estado === 'Pendiente');
     }
 }

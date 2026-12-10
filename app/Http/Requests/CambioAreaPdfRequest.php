@@ -16,7 +16,8 @@ class CambioAreaPdfRequest extends FormRequest
 
         $inventario = $this->route('inventario');
 
-        return $inventario instanceof Inventario && $user->can('view', $inventario);
+        return $inventario instanceof Inventario
+            && \App\Services\ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inventario);
     }
 
     /**

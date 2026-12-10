@@ -354,6 +354,7 @@ class InfolistSchema
                             ->schema([
                                 Infolists\Components\Section::make('Factura y proveedor')
                                     ->collapsible()
+                                    ->visible(fn (): bool => (bool) auth()->user()?->esAdmin())
                                     ->schema([
                                         Infolists\Components\TextEntry::make('proveedor.nombre_empresa')
                                             ->label('Proveedor')

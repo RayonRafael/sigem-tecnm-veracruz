@@ -170,6 +170,10 @@ trait ConReportesFiltros
     #[Computed]
     public function proveedoresParaFiltros(): array
     {
+        if (! auth()->user()?->esAdmin()) {
+            return [];
+        }
+
         $ver = SigemReportExporter::cacheVersion();
 
         return Cache::remember("sigem_rep_provs_v{$ver}", SigemReportExporter::CACHE_TTL_SECONDS, function () {
@@ -186,6 +190,11 @@ trait ConReportesFiltros
     #[Computed]
     public function usuariosParaFiltros(): array
     {
+        $user = auth()->user();
+        if (! $user || ! $user->esAdmin()) {
+            return $user ? [$user->id => $user->name] : [];
+        }
+
         return User::orderBy('name')->pluck('name', 'id')->toArray();
     }
 

@@ -50,12 +50,14 @@ class SolicitudAcciones
                     ->label('✓ Autorizar')
                     ->color('success')
                     ->icon('heroicon-m-check')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('solicitudes.autorizar')))
                     ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Pendiente')
                     ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('autorizar', '{$record?->getKey()}')"),
                 Tables\Actions\Action::make('rechazar_slideover')
                     ->label('✕ Rechazar')
                     ->color('danger')
                     ->icon('heroicon-m-x-mark')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('aprobaciones.rechazar')))
                     ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Pendiente')
                     ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('rechazar', '{$record?->getKey()}')"),
                 ...static::getAccionesPdfSolicitud(true),
@@ -99,6 +101,7 @@ class SolicitudAcciones
             ->icon('heroicon-m-check')
             ->tooltip('Autorizar')
             ->extraAttributes(['title' => 'Autorizar'])
+            ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('solicitudes.autorizar')))
             ->visible(fn (Solicitud $record): bool => $record->estado === 'Pendiente')
             ->requiresConfirmation()
             ->modalHeading(fn (Solicitud $record) => 'Autorizar FOLIO-' . str_pad($record->id_solicitud, 5, '0', STR_PAD_LEFT))
@@ -123,6 +126,7 @@ class SolicitudAcciones
             ->icon('heroicon-m-x-mark')
             ->tooltip('Rechazar')
             ->extraAttributes(['title' => 'Rechazar'])
+            ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('aprobaciones.rechazar')))
             ->visible(fn (Solicitud $record): bool => $record->estado === 'Pendiente')
             ->requiresConfirmation()
             ->modalHeading(fn (Solicitud $record) => 'Rechazar FOLIO-' . str_pad($record->id_solicitud, 5, '0', STR_PAD_LEFT))

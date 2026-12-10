@@ -33,10 +33,10 @@ class ReportesPage extends BaseReportesPage
 
     public static function canAccess(): bool
     {
-        return auth()->user() && (
+        return (bool) (auth()->user() && auth()->user()->activo && (
             auth()->user()->hasRole(RoleEnum::SERVICIO_SOCIAL->value) ||
             auth()->user()->hasPermissionTo(RoleEnum::PERM_ACCESS_SERVICIO) ||
-            auth()->user()->hasRole(RoleEnum::ADMIN->value)
-        );
+            auth()->user()->esAdmin()
+        ));
     }
 }

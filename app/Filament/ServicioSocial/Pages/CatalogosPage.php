@@ -158,6 +158,9 @@ class CatalogosPage extends Page
 
     public function getOpcionesFiltrosCatalogoActivo(): array
     {
+        $permitidos = array_keys($this->getCatalogosConfig());
+        abort_unless(in_array($this->catalogoActivo, $permitidos, true), 403);
+
         return \App\Services\ConfigCatalogosService::getOpcionesFiltros($this->catalogoActivo, $this->filtroDepartamento);
     }
 

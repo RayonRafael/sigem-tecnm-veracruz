@@ -145,7 +145,7 @@ class CommandPalette extends Component
                     'subtitulo' => 'Consulta de catálogos base en modo lectura',
                     'icono' => '📁',
                     'url' => \App\Filament\ServicioSocial\Pages\CatalogosPage::getUrl(),
-                    'keywords' => 'catalogos departamentos areas materiales proveedores marcas tipos unidades receptores solo lectura',
+                    'keywords' => 'catalogos departamentos areas materiales marcas tipos unidades receptores solo lectura',
                 ],
             ];
         }
@@ -222,44 +222,46 @@ class CommandPalette extends Component
         $terms = $this->getSearchTerms($query);
 
         // 2. Grupo EQUIPOS (Inventario)
-        $equipos = Inventario::with(['material'])
-            ->where(function ($sub) use ($terms) {
-                foreach ($terms as $t) {
-                    $sub->orWhere('num_serie', 'like', "%{$t}%")
-                        ->orWhere('codigo', 'like', "%{$t}%")
-                        ->orWhere('ubicacion_fisica', 'like', "%{$t}%")
-                        ->orWhereHas('material', function ($mq) use ($t) {
-                            $mq->where('nombre', 'like', "%{$t}%")
-                                ->orWhere('modelo', 'like', "%{$t}%")
-                                ->orWhere('descripcion', 'like', "%{$t}%");
-                        });
-                }
-            })
-            ->limit(6)
-            ->get();
+        if ($user->can('viewAny', Inventario::class)) {
+            $equipos = Inventario::with(['material'])
+                ->where(function ($sub) use ($terms) {
+                    foreach ($terms as $t) {
+                        $sub->orWhere('num_serie', 'like', "%{$t}%")
+                            ->orWhere('codigo', 'like', "%{$t}%")
+                            ->orWhere('ubicacion_fisica', 'like', "%{$t}%")
+                            ->orWhereHas('material', function ($mq) use ($t) {
+                                $mq->where('nombre', 'like', "%{$t}%")
+                                    ->orWhere('modelo', 'like', "%{$t}%")
+                                    ->orWhere('descripcion', 'like', "%{$t}%");
+                            });
+                    }
+                })
+                ->limit(6)
+                ->get();
 
-        if ($equipos->isNotEmpty()) {
-            $isSS = $this->isServicioSocial();
-            $grupos['EQUIPOS'] = $equipos->map(function ($i) use ($isSS) {
-                $codigo = $i->codigo ?: ($i->num_serie ?: 'S/N');
-                $identificador = ($i->codigo && $i->num_serie && $i->codigo !== $i->num_serie)
-                    ? "{$i->codigo} · {$i->num_serie}"
-                    : $codigo;
-                $nombre = $i->material?->nombre ?? 'Equipo';
-                $estado = $i->estado ?? 'Sin estado';
-                $area = $i->ubicacion_fisica ?: 'Sin área asignada';
+            if ($equipos->isNotEmpty()) {
+                $isSS = $this->isServicioSocial();
+                $grupos['EQUIPOS'] = $equipos->map(function ($i) use ($isSS) {
+                    $codigo = $i->codigo ?: ($i->num_serie ?: 'S/N');
+                    $identificador = ($i->codigo && $i->num_serie && $i->codigo !== $i->num_serie)
+                        ? "{$i->codigo} · {$i->num_serie}"
+                        : $codigo;
+                    $nombre = $i->material?->nombre ?? 'Equipo';
+                    $estado = $i->estado ?? 'Sin estado';
+                    $area = $i->ubicacion_fisica ?: 'Sin área asignada';
 
-                $url = $isSS
-                    ? \App\Filament\ServicioSocial\Resources\InventarioResource::getUrl('index') . '?tableSearch=' . urlencode($codigo)
-                    : InventarioResource::getUrl('edit', ['record' => $i]);
+                    $url = $isSS
+                        ? \App\Filament\ServicioSocial\Resources\InventarioResource::getUrl('index') . '?tableSearch=' . urlencode($codigo)
+                        : InventarioResource::getUrl('edit', ['record' => $i]);
 
-                return [
-                    'titulo' => "{$identificador} · {$nombre}",
-                    'subtitulo' => "{$estado} · {$area}",
-                    'icono' => '💻',
-                    'url' => $url,
-                ];
-            })->all();
+                    return [
+                        'titulo' => "{$identificador} · {$nombre}",
+                        'subtitulo' => "{$estado} · {$area}",
+                        'icono' => '💻',
+                        'url' => $url,
+                    ];
+                })->all();
+            }
         }
 
         // 3. Grupo SOLICITUDES

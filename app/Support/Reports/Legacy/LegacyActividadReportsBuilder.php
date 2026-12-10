@@ -17,6 +17,11 @@ class LegacyActividadReportsBuilder
     public static function solicitudes(string $fecha, string $formato, array $filtros = []): array
     {
         $aplicarFiltrosSol = static function ($q) use ($filtros): void {
+            $user = auth()->user();
+            if ($user && ! $user->esAdmin()) {
+                $q->where('solicitud.id_usuario', (int) $user->id);
+            }
+
             if (! empty($filtros['estado'])) {
                 $estadoNorm = EstadoSolicitud::normalize((string) $filtros['estado']);
                 if ($estadoNorm !== null && EstadoSolicitud::tryFrom($estadoNorm) !== null) {
@@ -163,6 +168,10 @@ class LegacyActividadReportsBuilder
     public static function movimientos(string $fecha, string $formato, array $filtros = []): array
     {
         $actQ = Activity::with('causer')->latest();
+        $user = auth()->user();
+        if ($user && ! $user->esAdmin()) {
+            $actQ->where('causer_id', (int) $user->id);
+        }
         if (! empty($filtros['fecha_desde'])) {
             $actQ->where('created_at', '>=', Carbon::parse($filtros['fecha_desde'])->startOfDay());
         }

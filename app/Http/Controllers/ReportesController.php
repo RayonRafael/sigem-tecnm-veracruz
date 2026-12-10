@@ -72,7 +72,7 @@ class ReportesController
 
             case 'baja':
                 $inventario = Inventario::findOrFail($id);
-                abort_unless($esAdmin || $user->can('view', $inventario), 403);
+                abort_unless(\App\Services\ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inventario), 403, 'No tienes permisos para descargar este documento.');
                 abort_unless(SigemBajaFormatHelper::esEstadoBaja($inventario->estado), 404);
                 $pdf = SigemPdfGenerator::generarFormatoBaja($inventario);
                 $codigo = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($inventario->codigo ?: $inventario->id_inventario));
@@ -81,7 +81,7 @@ class ReportesController
 
             case 'cambio_area':
                 $inventario = Inventario::findOrFail($id);
-                abort_unless($esAdmin || $user->can('view', $inventario), 403);
+                abort_unless(\App\Services\ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inventario), 403, 'No tienes permisos para descargar este documento.');
                 $pdf = SigemPdfGenerator::generarCambioArea($inventario);
                 $codigo = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($inventario->codigo ?: $inventario->id_inventario));
                 $filename = 'formato-cambio-area-' . $codigo . '.pdf';

@@ -119,6 +119,7 @@ class BloqueBFuncionalTidbTest extends TestCase
 
     public function test_b1_exportar_inventario_con_joins_de_ordenamiento_no_lanza_500(): void
     {
+        $this->actingAs($this->adminUser);
         $this->crearEquipo();
 
         foreach (['departamento', 'equipo', 'categoria', 'area', 'aula'] as $sortCol) {

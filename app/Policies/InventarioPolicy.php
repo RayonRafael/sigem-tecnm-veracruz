@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\EstadoInventario;
 use App\Models\Inventario;
 use App\Models\User;
 
@@ -24,7 +25,14 @@ class InventarioPolicy
 
     public function update(User $user, Inventario $inventario): bool
     {
-        return $user->hasPermissionTo('inventario.editar');
+        if (in_array($inventario->estado, [
+            EstadoInventario::DadoDeBaja->value,
+            EstadoInventario::SolicitudDeBaja->value,
+        ], true)) {
+            return false; // SF-07: No editar equipos dados de baja o en solicitud de baja
+        }
+
+        return $user->can('inventario.editar');
     }
 
     public function delete(User $user, Inventario $inventario): bool

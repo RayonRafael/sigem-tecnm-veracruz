@@ -142,15 +142,7 @@ class InventarioResource extends Resource
 
     public static function esAdmin(): bool
     {
-        $user = auth()->user();
-        if (! $user) {
-            return false;
-        }
-
-        return $user->hasRole('Administrador')
-            || $user->hasRole('admin')
-            || in_array($user->tipo_usuario, ['Administrador', 'Admin'], true)
-            || ($user->can(RoleEnum::PERM_ACCESS_ADMIN) ?? false);
+        return (bool) auth()->user()?->esAdmin();
     }
 
     public static function table(Table $table): Table

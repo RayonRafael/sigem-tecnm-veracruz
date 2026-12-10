@@ -15,6 +15,10 @@ class MantenimientoPolicy
 
     public function view(User $user, Mantenimiento $mantenimiento): bool
     {
+        if ($user->esAdmin()) {
+            return true;
+        }
+
         return $user->hasPermissionTo('mantenimiento.ver')
             && (int) $mantenimiento->id_usuario_solicita === (int) $user->id;
     }
@@ -26,7 +30,7 @@ class MantenimientoPolicy
 
     public function update(User $user, Mantenimiento $mantenimiento): bool
     {
-        if ($user->hasRole('Administrador') || $user->hasRole('Admin') || $user->tipo_usuario === 'Administrador') {
+        if ($user->esAdmin()) {
             return true;
         }
 
@@ -37,7 +41,7 @@ class MantenimientoPolicy
 
     public function delete(User $user, Mantenimiento $mantenimiento): bool
     {
-        return $user->hasPermissionTo('mantenimiento.completar');
+        return false; // SF-07: Solo cancelar, nunca eliminar físicamente
     }
 
     public function restore(User $user, Mantenimiento $mantenimiento): bool

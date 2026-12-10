@@ -30,6 +30,7 @@ use App\Policies\MarcaMaterialPolicy;
 use App\Policies\MaterialPolicy;
 use App\Policies\ProveedorPolicy;
 use App\Policies\ReceptorPolicy;
+use App\Policies\SalonPolicy;
 use App\Policies\SolicitudPolicy;
 use App\Policies\TipoMaterialPolicy;
 use App\Policies\UnidadMedidaPolicy;
@@ -79,24 +80,38 @@ class AppServiceProvider extends ServiceProvider
                 return false;
             }
 
-            if ($ability === 'forceDelete' && isset($arguments[0]) && $arguments[0] instanceof Inventario) {
+            // SF-04: forceDelete bloqueado globalmente vía Gate/Policies (purga controlada solo vía PapeleraService)
+            if ($ability === 'forceDelete') {
                 return false;
             }
 
-            if (isset($arguments[0]) && $arguments[0] instanceof User) {
-                $targetUser = $arguments[0];
-                $esEliminacion = in_array($ability, ['delete', 'forceDelete'], true);
+            // Dejar que las Policies decidan sobre restore
+            if ($ability === 'restore') {
+                return null;
+            }
 
-                if ($esEliminacion && $targetUser->esSuperAdmin()) {
-                    return false;
+            if (isset($arguments[0]) && $arguments[0] instanceof \Illuminate\Database\Eloquent\Model) {
+                $target = $arguments[0];
+
+                // Mantenimiento: delegar delete/update/view a MantenimientoPolicy (delete siempre retorna false)
+                if ($target instanceof Mantenimiento && in_array($ability, ['delete', 'update'], true)) {
+                    return null;
                 }
 
-                if ($esEliminacion && (int) $targetUser->getKey() === (int) $user->getKey()) {
-                    return false;
+                // Inventario: delegar update a InventarioPolicy (bloquea equipos Dado de baja / Solicitud de baja)
+                if ($target instanceof Inventario && $ability === 'update') {
+                    return null;
+                }
+
+                // User: proteger superadmin y auto-eliminación
+                if ($target instanceof User && $ability === 'delete') {
+                    if ($target->esSuperAdmin() || (int) $target->getKey() === (int) $user->getKey()) {
+                        return false;
+                    }
                 }
             }
 
-            return ($user->hasRole('Administrador') || $user->hasRole('Admin')) ? true : null;
+            return ($user->hasRole('Administrador') || $user->hasRole('Admin') || $user->hasRole('Super Admin')) ? true : null;
         });
 
         Gate::policy(User::class, UserPolicy::class);
@@ -111,6 +126,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(UnidadMedida::class, UnidadMedidaPolicy::class);
         Gate::policy(Proveedor::class, ProveedorPolicy::class);
         Gate::policy(Receptor::class, ReceptorPolicy::class);
+        Gate::policy(Salon::class, SalonPolicy::class);
 
         Inventario::observe(InventarioObserver::class);
         Mantenimiento::observe(MantenimientoObserver::class);

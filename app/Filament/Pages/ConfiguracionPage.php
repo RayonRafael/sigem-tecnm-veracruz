@@ -93,10 +93,7 @@ class ConfiguracionPage extends Page
 
     public static function canAccess(): bool
     {
-        return auth()->user() && (
-            auth()->user()->hasRole(RoleEnum::ADMIN->value) ||
-            auth()->user()->hasPermissionTo(RoleEnum::PERM_ACCESS_ADMIN)
-        );
+        return (bool) (auth()->user()?->activo && auth()->user()?->esAdmin());
     }
 
     public function mount(): void
@@ -291,6 +288,8 @@ class ConfiguracionPage extends Page
 
     public function guardarPreferencias(): void
     {
+        abort_unless((bool) (auth()->user()?->activo && auth()->user()?->esAdmin()), 403);
+
         $res = ConfigPreferenciasService::guardarRegistrosPorHoja($this->registrosPorHoja, $this->otroValor);
         $this->registrosPorHoja = $res['valor'];
         $this->mensajePreferencia = $res['mensaje'];

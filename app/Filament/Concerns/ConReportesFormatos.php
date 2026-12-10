@@ -203,16 +203,16 @@ trait ConReportesFormatos
         if ($idStr !== null) {
             $inv = $candidatos->firstWhere('id_inventario', (int) $idStr) ?? Inventario::find((int) $idStr);
             abort_unless($inv !== null, 404);
-            abort_unless($user->can('view', $inv), 403);
+            abort_unless(ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inv), 403, 'No tienes permisos para descargar este documento.');
             abort_unless(SigemBajaFormatHelper::esEstadoBaja($inv->estado), 404);
 
             return SigemPdfGenerator::descargarFormatoBaja($inv);
         }
 
         $ids = array_values(array_filter(array_map('intval', $this->formatosSeleccionadosBaja)));
-        $bajas = ! empty($ids)
-            ? $candidatos->whereIn('id_inventario', $ids)->values()
-            : $candidatos;
+        $bajas = (! empty($ids) ? $candidatos->whereIn('id_inventario', $ids) : $candidatos)
+            ->filter(static fn (Inventario $inv): bool => ReportesFormatosQueryService::puedeDescargarPdfInventario($user, $inv))
+            ->values();
 
         if ($bajas->isEmpty()) {
             $this->notificarSinRegistrosFormato('No hay equipos dados de baja o en solicitud que coincidan con los filtros.');

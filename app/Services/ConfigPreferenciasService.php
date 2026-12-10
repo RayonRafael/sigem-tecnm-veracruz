@@ -14,6 +14,12 @@ class ConfigPreferenciasService
     public const REPORTES_SOLO_ADMIN = [
         'historico_actividad_usuario',
         'rentas_gasto_mensual',
+        'movimientos_recientes',
+        'rentas_equipos',
+        'rentas_proximas_vencer',
+        'rentas_vencidas',
+        'rentas_por_proveedor',
+        'rent_seguimiento',
     ];
 
     public static function getSetting(string $key, mixed $default = null): mixed
@@ -84,7 +90,7 @@ class ConfigPreferenciasService
             'equipos_mantenimiento' => true,
             'equipos_baja_danados' => true,
             'solicitudes_tipo_estado' => true,
-            'movimientos_recientes' => true,
+            'movimientos_recientes' => false,
         ];
 
         foreach (SigemReportExporter::getCatalogo() as $subReportes) {

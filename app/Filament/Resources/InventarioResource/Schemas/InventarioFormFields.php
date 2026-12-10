@@ -477,6 +477,11 @@ trait InventarioFormFields
                 SubformSlideOverHelper::catalogTip('La especificación estará disponible inmediatamente para este y otros equipos.'),
             ])
             ->createOptionUsing(function (array $data) {
+                abort_unless(
+                    (bool) (auth()->user()?->activo && auth()->user()?->can('create', \App\Models\Inventario::class)),
+                    403
+                );
+
                 return static::agregarEspecificacionGlobal($data['especificacion']);
             })
             ->createOptionAction(function (Action $action) {

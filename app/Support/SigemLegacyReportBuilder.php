@@ -142,9 +142,11 @@ class SigemLegacyReportBuilder
         $tieneFiltros = array_filter($filtrosNorm, fn (string $v): bool => $v !== '') !== [];
 
         $ver = SigemReportExporter::cacheVersion();
+        $user = auth()->user();
+        $scope = (! $user || $user->esAdmin()) ? 'admin' : ('ss_' . $user->id);
         $cacheKey = $tieneFiltros
-            ? "sigem_legacy_rep_v{$ver}_{$reportId}_{$formato}_" . md5(json_encode($filtrosNorm))
-            : "sigem_legacy_rep_v{$ver}_{$reportId}_{$formato}";
+            ? "sigem_legacy_rep_v{$ver}_{$scope}_{$reportId}_{$formato}_" . md5(json_encode($filtrosNorm))
+            : "sigem_legacy_rep_v{$ver}_{$scope}_{$reportId}_{$formato}";
 
         return Cache::remember($cacheKey, SigemReportExporter::CACHE_TTL_SECONDS, function () use ($reportId, $formato, $filtrosNorm): ?array {
             $fecha = Carbon::now()->format('d/m/Y H:i');

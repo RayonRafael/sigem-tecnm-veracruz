@@ -8,12 +8,6 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class ExportReporteRequest extends FormRequest
 {
-    /** Reportes administrativos restringidos exclusivamente a Administrador. */
-    private const REPORTES_SOLO_ADMIN = [
-        'historico_actividad_usuario',
-        'rentas_gasto_mensual',
-    ];
-
     public function authorize(): bool
     {
         $user = $this->user();
@@ -32,7 +26,7 @@ class ExportReporteRequest extends FormRequest
             if (! $user->can('reportes.inventario')) {
                 return false;
             }
-            if (in_array($canonical, self::REPORTES_SOLO_ADMIN, true)) {
+            if (in_array($canonical, ConfigPreferenciasService::REPORTES_SOLO_ADMIN, true)) {
                 return false;
             }
             if (! ConfigPreferenciasService::esReporteVisibleParaSS($tipo)) {

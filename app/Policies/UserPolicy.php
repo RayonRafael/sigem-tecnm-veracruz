@@ -16,7 +16,7 @@ class UserPolicy
             return false;
         }
 
-        if ($modelInstance instanceof User && $modelInstance->email === 'admin@tecnm.edu.mx') {
+        if ($modelInstance instanceof User && $modelInstance->esSuperAdmin()) {
             return false;
         }
 
@@ -29,18 +29,6 @@ class UserPolicy
 
     public function forceDelete(User $user, Model $modelInstance): bool
     {
-        if (! $user->activo) {
-            return false;
-        }
-
-        if ($modelInstance instanceof User && $modelInstance->email === 'admin@tecnm.edu.mx') {
-            return false;
-        }
-
-        if ((int) $user->id === (int) $modelInstance->getKey()) {
-            return false; // No puede eliminarse a sí mismo
-        }
-
-        return $this->isAdmin($user);
+        return false; // SF-04/SF-07: Nunca eliminar físicamente usuarios vía Policy
     }
 }

@@ -10,13 +10,27 @@ trait ConCatalogoPolicy
 {
     protected function isAdmin(User $user): bool
     {
-        return $user->hasPermissionTo(RoleEnum::PERM_ACCESS_ADMIN)
+        if (! $user->activo) {
+            return false;
+        }
+
+        // Priorizar Spatie roles/permisos; fallback tipo_usuario @deprecated (compatibilidad legacy)
+        return $user->hasRole('Super Admin')
+            || $user->hasRole(RoleEnum::ADMIN->value)
+            || $user->hasRole('Admin')
+            || $user->hasPermissionTo(RoleEnum::PERM_ACCESS_ADMIN)
             || $user->tipo_usuario === RoleEnum::ADMIN->value;
     }
 
     protected function isShared(User $user): bool
     {
+        if (! $user->activo) {
+            return false;
+        }
+
+        // Priorizar Spatie roles/permisos; fallback tipo_usuario @deprecated (compatibilidad legacy)
         return $this->isAdmin($user)
+            || $user->hasRole(RoleEnum::SERVICIO_SOCIAL->value)
             || $user->hasPermissionTo(RoleEnum::PERM_ACCESS_SERVICIO)
             || $user->tipo_usuario === RoleEnum::SERVICIO_TIPO->value;
     }
@@ -62,6 +76,6 @@ trait ConCatalogoPolicy
 
     public function forceDelete(User $user, Model $modelInstance): bool
     {
-        return $this->isAdmin($user);
+        return false; // SF-04: Purga física solo controlada vía PapeleraService
     }
 }

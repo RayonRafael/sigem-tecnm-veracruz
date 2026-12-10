@@ -121,7 +121,7 @@ class FormatoCambioAreaTest extends TestCase
     {
         $user = User::factory()->create();
         $user->givePermissionTo('inventario.ver');
-        $inventario = Inventario::factory()->create();
+        $inventario = Inventario::factory()->create(['id_usuario' => $user->id]);
 
         $response = $this->actingAs($user)
             ->get(route('pdf.cambio.area', $inventario));

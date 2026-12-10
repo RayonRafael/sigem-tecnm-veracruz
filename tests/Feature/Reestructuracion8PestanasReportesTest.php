@@ -231,7 +231,7 @@ class Reestructuracion8PestanasReportesTest extends TestCase
         $this->assertStringNotContainsString('sigem-level2-grid-3', $htmlPrincipales);
         $this->assertStringContainsString('sigem-level2-breadcrumb', $htmlPrincipales);
         $this->assertStringContainsString('sigem-level2-breadcrumb-pill', $htmlPrincipales);
-        $this->assertStringContainsString('(6 de 6 visibles SS)', $htmlPrincipales);
+        $this->assertStringContainsString('(5 de 6 visibles SS)', $htmlPrincipales);
         $this->assertStringNotContainsString('sigem-level2-meta-pill', $htmlPrincipales);
         $this->assertStringContainsString('📦 Inventario por categoría', $htmlPrincipales);
         $this->assertStringContainsString('🏢 Distribución por área', $htmlPrincipales);

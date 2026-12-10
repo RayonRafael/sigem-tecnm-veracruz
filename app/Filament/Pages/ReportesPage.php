@@ -57,11 +57,6 @@ class ReportesPage extends Page
     /** @var array<string, int> */
     public array $paginasNuevosReportes = [];
 
-    private const REPORTES_SOLO_ADMIN = [
-        'historico_actividad_usuario',
-        'rentas_gasto_mensual',
-    ];
-
     public function getTitle(): string
     {
         return '📊 Reportes';

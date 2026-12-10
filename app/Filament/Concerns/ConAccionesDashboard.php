@@ -58,6 +58,7 @@ trait ConAccionesDashboard
         $esSS = $this->esDashboardServicioSocial();
 
         return ViewAction::make('verEquipo')
+            ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($record ? auth()->user()?->can('view', $record) : auth()->user()?->can('viewAny', Inventario::class))))
             ->label('Ver equipo')
             ->modalHeading(fn (?Inventario $record) => $record?->material?->nombre ?? $record?->subtipo ?? 'Detalle de equipo')
             ->modalDescription(fn (?Inventario $record) => new HtmlString(
@@ -89,8 +90,8 @@ trait ConAccionesDashboard
                     ->color('warning')
                     ->icon('heroicon-m-pencil-square')
                     ->visible(fn (?Inventario $record) => $esSS
-                        ? ($record && ! in_array($record->estado, ['Dado de baja', 'Cambio de área'], true))
-                        : ($record && auth()->user()?->can('update', $record)))
+                        ? ($record !== null && SSInventarioResource::canEdit($record))
+                        : ($record !== null && auth()->user()?->can('update', $record)))
                     ->alpineClickHandler(fn (?Inventario $record) => "\$wire.replaceMountedAction('editarEquipo', { id: '{$record?->getKey()}', record: '{$record?->getKey()}' })"),
                 Action::make('desde_detalle_cambio')
                     ->label('Cambio')
@@ -177,7 +178,9 @@ trait ConAccionesDashboard
             ->successNotificationTitle('Registro actualizado correctamente');
 
         if ($esSS) {
-            $action->authorize(fn (?Inventario $record = null): bool => $record ? SSInventarioResource::canEdit($record) : true);
+            $action->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($record ? SSInventarioResource::canEdit($record) : auth()->user()?->can('inventario.editar'))));
+        } else {
+            $action->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($record ? auth()->user()?->can('update', $record) : auth()->user()?->can('inventario.editar'))));
         }
 
         return $action;

@@ -101,6 +101,7 @@ class InventarioResource extends Resource
                 Tables\Actions\Action::make('export')
                     ->label('↓ Exportar')
                     ->color('gray')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('reportes.inventario')))
                     ->action(fn ($livewire) => AdminInventarioResource::exportarInventarioExcel($livewire)),
             ])
             ->actions([

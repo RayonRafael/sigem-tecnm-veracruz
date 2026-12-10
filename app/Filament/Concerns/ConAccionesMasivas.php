@@ -236,8 +236,13 @@ trait ConAccionesMasivas
 
                 Select::make('proveedor_id')
                     ->label('Proveedor')
-                    ->options(fn () => Proveedor::orderBy('nombre_empresa')->pluck('nombre_empresa', 'id_proveedor'))
-                    ->visible(fn (Get $get) => $get('nuevo_estado') === EstadoInventario::DevueltoAProveedor->value),
+                    ->options(fn () => $this->esUsuarioAdminMasivo()
+                        ? Proveedor::where('activo', true)->orderBy('nombre_empresa')->pluck('nombre_empresa', 'id_proveedor')
+                        : [])
+                    ->searchable()
+                    ->preload()
+                    ->visible(fn (Get $get): bool => $this->esUsuarioAdminMasivo()
+                        && $get('nuevo_estado') === EstadoInventario::DevueltoAProveedor->value),
 
                 Textarea::make('motivo_devolucion')
                     ->label('Motivo de la devolución')

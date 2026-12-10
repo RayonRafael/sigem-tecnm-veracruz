@@ -363,4 +363,24 @@ class ReportesFormatosQueryService
             ]),
         };
     }
+
+    /**
+     * Criterio unificado (SF-08) para descargar PDFs de Baja / Cambio de Área sobre un equipo.
+     */
+    public static function puedeDescargarPdfInventario(\App\Models\User $user, Inventario $inventario): bool
+    {
+        if (! $user->activo) {
+            return false;
+        }
+
+        if ($user->esAdmin()) {
+            return true;
+        }
+
+        return $user->can('view', $inventario) && (
+            (int) $inventario->id_usuario === (int) $user->id
+            || (int) $inventario->id_usuario_baja === (int) $user->id
+            || (int) ($inventario->especificaciones['receptor_usuario'] ?? 0) === (int) $user->id
+        );
+    }
 }

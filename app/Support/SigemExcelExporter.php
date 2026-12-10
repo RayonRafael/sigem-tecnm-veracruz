@@ -141,6 +141,11 @@ class SigemExcelExporter
 
     public static function exportarInventario($livewire = null, ?array $selectedIds = null): BinaryFileResponse
     {
+        abort_unless(
+            (bool) (auth()->user()?->activo && auth()->user()?->can('viewAny', \App\Models\Inventario::class)),
+            403
+        );
+
         $query = ($livewire && method_exists($livewire, 'getFilteredTableQuery'))
             ? $livewire->getFilteredTableQuery()
             : \App\Models\Inventario::query();

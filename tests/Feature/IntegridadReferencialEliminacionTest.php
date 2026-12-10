@@ -601,6 +601,7 @@ class IntegridadReferencialEliminacionTest extends TestCase
 
     public function test_bulk_delete_elimina_solo_permitidos_y_reporta_protegidos(): void
     {
+        $this->actingAs($this->admin);
         $eqLibre = $this->crearEquipo(['area_id' => null, 'estado' => EstadoInventario::Disponible->value]);
         $eqAsignado = $this->crearEquipo([
             'departamento_id' => $this->depto->id_departamento,

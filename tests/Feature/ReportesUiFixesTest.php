@@ -167,8 +167,8 @@ class ReportesUiFixesTest extends TestCase
         $this->assertStringContainsString('Inventario', $mLevel1Admin[1]);
         $this->assertStringContainsString('Gráficas', $mLevel1Admin[1]);
 
-        // Nivel 2 de Principales conserva contadores y pill "(6 de 6 visibles SS)"
-        $this->assertStringContainsString('(6 de 6 visibles SS)', $htmlAdmin);
+        // Nivel 2 de Principales conserva contadores y pill "(5 de 6 visibles SS)" (movimientos_recientes solo Admin por SF-01)
+        $this->assertStringContainsString('(5 de 6 visibles SS)', $htmlAdmin);
         preg_match('/<div class="sigem-subtabs-bar sigem-level2-tabs[^"]*"[^>]*>(.*?)<\/div>/s', $htmlAdmin, $mLevel2Admin);
         $this->assertNotEmpty($mLevel2Admin[1] ?? '');
         $this->assertStringContainsString('sigem-subtab-count', $mLevel2Admin[1]);
