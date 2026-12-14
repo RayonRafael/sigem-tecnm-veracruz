@@ -30,7 +30,10 @@ class ListMantenimientos extends ListRecords
     {
         return [
             Actions\CreateAction::make()
-                ->label('＋ Nuevo mantenimiento')
+                ->label('Nuevo mantenimiento')
+                ->icon('heroicon-m-plus')
+                ->color('primary')
+                ->extraAttributes(['class' => 'sigem-btn sigem-btn--primary sigem-btn--md'])
                 ->modalHeading('🔧 Crear reporte')
                 ->modalDescription('Solicita mantenimiento para un equipo')
                 ->successNotificationTitle('Reporte de mantenimiento enviado'),

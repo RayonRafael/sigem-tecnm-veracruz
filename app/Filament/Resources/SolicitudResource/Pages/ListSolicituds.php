@@ -34,7 +34,10 @@ class ListSolicituds extends ListRecords
     {
         return [
             Actions\CreateAction::make()
-                ->label('＋ Nueva solicitud')
+                ->label('Nueva solicitud')
+                ->icon('heroicon-m-plus')
+                ->color('primary')
+                ->extraAttributes(['class' => 'sigem-btn sigem-btn--primary sigem-btn--md'])
                 ->modalHeading('📋 Crear solicitud')
                 ->modalDescription('Registra una nueva solicitud de material/equipo')
                 ->successNotificationTitle('Solicitud enviada exitosamente')

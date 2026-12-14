@@ -466,7 +466,10 @@ textarea::placeholder,
   .fi-ta-actions,
   .sigem-row-actions {
     display: flex !important;
-    gap: 8px !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    width: auto !important;
+    gap: 6px !important;
 
     button:not(.sigem-cat-btn),
     a[title]:not(.sigem-cat-btn),

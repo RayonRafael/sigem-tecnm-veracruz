@@ -29,6 +29,10 @@ class ListUsers extends ListRecords
     {
         return [
             Actions\CreateAction::make()
+                ->label('Nuevo usuario')
+                ->icon('heroicon-m-plus')
+                ->color('primary')
+                ->extraAttributes(['class' => 'sigem-btn sigem-btn--primary sigem-btn--md'])
                 ->modalHeading('👥 Crear usuario')
                 ->modalDescription('Registra un nuevo usuario en el sistema'),
         ];

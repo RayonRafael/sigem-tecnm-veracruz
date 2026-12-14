@@ -18,8 +18,13 @@
   white-space: nowrap !important;
 }
 
+.fi-ta-content {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
 .fi-ta-table {
-  table-layout: fixed !important;
+  table-layout: auto !important;
 
   // Headers compactos (consolidado)
   thead th {
@@ -174,27 +179,29 @@
   text-overflow: ellipsis !important;
 }
 
-/* Acciones de FILA: botones sin encimarse (SOLO en las celdas de la tabla, NO en toolbar ni bulk actions) */
+/* Acciones de FILA: se adapta al contenido (3–6 iconos) sin desbordar ni cortar */
 .fi-ta-actions-cell,
 .fi-ta-table thead th:last-child,
 .fi-ta-table thead th.fi-ta-actions-cell,
 .fi-ta-table thead th.fi-ta-actions-header-cell {
-  min-width: 148px !important;
-  width: 148px !important;
-  max-width: 180px !important;
+  min-width: 140px !important;
+  width: 1% !important;
+  max-width: none !important;
   white-space: nowrap !important;
   text-align: center !important;
 }
 
 .fi-ta-actions-cell {
-  padding: 4px 6px !important;
+  padding: 6px 10px !important;
+  overflow: visible !important;
 
   .fi-ta-actions {
-    gap: 3px !important;
+    gap: 4px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     flex-wrap: nowrap !important;
+    width: max-content !important;
   }
 }
 
@@ -604,8 +611,9 @@
   td.fi-ta-actions-cell,
   th.fi-ta-actions-header-cell {
     white-space: nowrap !important;
-    min-width: 120px;
-    width: 120px;
+    min-width: 140px;
+    width: 1%;
+    max-width: none;
     position: sticky;
     right: 0;
     background: inherit;

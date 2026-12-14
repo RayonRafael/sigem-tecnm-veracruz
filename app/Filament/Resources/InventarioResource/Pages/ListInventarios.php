@@ -47,7 +47,9 @@ class ListInventarios extends ListRecords implements HasInfolists
                 ])
                 ->alpineClickHandler("window.dispatchEvent(new CustomEvent('toggle-inventario-grafica'))"),
             Actions\CreateAction::make()
-                ->label("\u{FF0B} Registrar equipo")
+                ->label('Registrar equipo')
+                ->icon('heroicon-m-plus')
+                ->color('primary')
                 ->slideOver()
                 ->modalHeading('📦 Crear equipo')
                 ->modalDescription('Registra un nuevo equipo en el inventario')
@@ -55,7 +57,7 @@ class ListInventarios extends ListRecords implements HasInfolists
                 ->modalSubmitActionLabel('Registrar')
                 ->modalCancelActionLabel('Cancelar')
                 ->extraAttributes([
-                    'class' => 'sigem-btn-primary',
+                    'class' => 'sigem-btn sigem-btn--primary sigem-btn--md sigem-btn-primary',
                     'title' => 'Registrar un nuevo equipo en el inventario',
                 ])
                 ->using(fn (array $data): Inventario => InventarioResource::registrarMultiplesEquipos($data))

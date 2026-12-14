@@ -324,4 +324,80 @@ class VisualStandardsTest extends TestCase
         );
         $this->assertStringContainsString('.fi-ta-header-toolbar .fi-icon-btn svg:not(.animate-spin)', $tablesOv);
     }
+
+    // =========================================================================
+    // GRUPO 6: OVERFLOW EN COLUMNA ACCIONES Y ESTÁNDAR DE BOTONES "NUEVO"
+    // =========================================================================
+
+    public function test_columna_acciones_de_tablas_no_desborda_contenido(): void
+    {
+        $tablesOv = file_get_contents(public_path('css/scss/_tables-overrides.scss'));
+        $this->assertNotFalse($tablesOv);
+
+        $this->assertStringNotContainsString('max-width: 180px !important;', $tablesOv);
+        $this->assertStringNotContainsString('width: 148px !important;', $tablesOv);
+        $this->assertStringContainsString('width: 1% !important;', $tablesOv);
+        $this->assertStringContainsString('max-width: none !important;', $tablesOv);
+        $this->assertStringContainsString('width: max-content !important;', $tablesOv);
+    }
+
+    public function test_botones_nuevo_solicitud_y_mantenimiento_usan_estandar_sigem_btn(): void
+    {
+        $solicitudes = file_get_contents(app_path('Filament/Resources/SolicitudResource/Pages/ListSolicituds.php'));
+        $mantenimientos = file_get_contents(app_path('Filament/Resources/MantenimientoResource/Pages/ListMantenimientos.php'));
+
+        $this->assertNotFalse($solicitudes);
+        $this->assertNotFalse($mantenimientos);
+
+        foreach ([$solicitudes, $mantenimientos] as $src) {
+            $this->assertStringContainsString("->icon('heroicon-m-plus')", $src);
+            $this->assertStringContainsString("->color('primary')", $src);
+            $this->assertStringContainsString('sigem-btn sigem-btn--primary sigem-btn--md', $src);
+        }
+    }
+
+    public function test_iconos_de_columna_acciones_caben_en_desktop_y_envuelven_en_movil(): void
+    {
+        $tablesOv = file_get_contents(public_path('css/scss/_tables-overrides.scss'));
+        $responsive = file_get_contents(public_path('css/scss/_responsive.scss'));
+
+        $this->assertNotFalse($tablesOv);
+        $this->assertNotFalse($responsive);
+
+        $this->assertStringContainsString('overflow: visible !important;', $tablesOv);
+        $this->assertStringContainsString('flex-wrap: wrap !important;', $responsive);
+    }
+
+    public function test_todas_las_tablas_tienen_overflow_x_controlado_y_layout_auto(): void
+    {
+        $tablesOv = file_get_contents(public_path('css/scss/_tables-overrides.scss'));
+        $reports = file_get_contents(public_path('css/scss/_reports.scss'));
+
+        $this->assertNotFalse($tablesOv);
+        $this->assertNotFalse($reports);
+
+        $this->assertStringContainsString('overflow-x: auto !important;', $tablesOv);
+        $this->assertStringNotContainsString('table-layout: fixed !important;', $tablesOv);
+        $this->assertStringContainsString('overflow-x: auto;', $reports);
+    }
+
+    public function test_botones_nuevo_y_registrar_no_tienen_emojis_ni_simbolo_unicode_mas(): void
+    {
+        $archivos = [
+            app_path('Filament/Resources/SolicitudResource/Pages/ListSolicituds.php'),
+            app_path('Filament/Resources/MantenimientoResource/Pages/ListMantenimientos.php'),
+            app_path('Filament/Resources/InventarioResource/Pages/ListInventarios.php'),
+            app_path('Filament/ServicioSocial/Resources/InventarioResource/Pages/ListInventarios.php'),
+            app_path('Filament/Resources/UserResource/Pages/ListUsers.php'),
+            resource_path('views/components/dashboard/table.blade.php'),
+            resource_path('views/components/configuracion/config-catalogos.blade.php'),
+        ];
+
+        foreach ($archivos as $path) {
+            $src = file_get_contents($path);
+            $this->assertNotFalse($src);
+            $this->assertStringNotContainsString('＋', $src, "Símbolo Unicode ＋ encontrado en {$path}");
+            $this->assertStringNotContainsString('\u{FF0B}', $src, "Escape Unicode \\u{FF0B} encontrado en {$path}");
+        }
+    }
 }
