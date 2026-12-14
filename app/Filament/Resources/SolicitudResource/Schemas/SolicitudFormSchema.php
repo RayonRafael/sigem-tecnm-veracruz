@@ -44,8 +44,9 @@ class SolicitudFormSchema
                                 Forms\Components\DatePicker::make('fecha_solicitud')
                                     ->label('Fecha')
                                     ->default(now())
+                                    ->maxDate(now())
                                     ->required()
-                                    ->helperText('Puedes programar la solicitud para otro día.')
+                                    ->helperText('Fecha de registro de la solicitud (no puede ser futura).')
                                     ->prefixIcon('heroicon-m-calendar'),
 
                                 Forms\Components\Select::make('id_receptor')

@@ -126,7 +126,7 @@
         <div class="sigem-note-strip">
             <span style="font-size: 20px; line-height: 1;">💡</span>
             <div>
-                No puedes modificarla — el administrador la mantiene actualizada.
+                No puedes modificar los catálogos — el administrador los mantiene actualizados.
             </div>
         </div>
 
@@ -163,7 +163,7 @@
                         <h2>{{ $catActivo['emoji'] }} Catálogo de {{ $catActivo['nombre'] }}</h2>
                         <span class="sigem-pill ro">👁 Solo lectura</span>
                     </div>
-                    <div class="sigem-rep-meta" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
+                    <div class="sigem-rep-meta" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px;" aria-live="polite">
                         <span class="sigem-config-counter-badge">Mostrando {{ $mostrando }} de {{ $totalCatalogo }} registros</span>
                         <span>{{ $totalCatalogo }} registros encontrados</span>
                     </div>

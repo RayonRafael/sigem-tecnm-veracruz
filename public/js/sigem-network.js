@@ -6,25 +6,72 @@
   'use strict';
 
   // -------------------------------------------------------------
-  // 1. BATCH 2A: Mapeo de textos y helpers de spinners en botones
+  // 1. BATCH 2A: Mapeo de textos y helpers de spinners en botones (UX-01, UX-03)
   // -------------------------------------------------------------
   const LOADING_TEXT_MAP = {
     'iniciar sesión': 'Iniciando sesión...',
     'entrar': 'Iniciando sesión...',
     'guardar cambios': 'Guardando...',
-    'guardar': 'Guardando...',
     'guardar preferencias': 'Guardando...',
-    'crear': 'Creando...',
+    'guardar': 'Guardando...',
     'crear y crear otro': 'Creando...',
-    'exportar': 'Exportando...',
+    'crear': 'Creando...',
+    'registrar': 'Registrando...',
+    'editar': 'Editando...',
+    'modificar': 'Modificando...',
+    'eliminar todos': 'Eliminando...',
+    'eliminar': 'Eliminando...',
+    'purgar': 'Purgando...',
+    'restaurar': 'Restaurando...',
     'exportar csv': 'Exportando...',
+    'exportar excel': 'Exportando...',
     '↓ exportar': 'Exportando...',
     '↓ excel': 'Exportando...',
     '↓ csv': 'Exportando...',
     '⬇ exportar': 'Exportando...',
-    'eliminar': 'Eliminando...',
-    'confirmar': 'Eliminando...'
+    'exportar': 'Exportando...',
+    'descargar': 'Descargando...',
+    'generar formato pdf': 'Generando PDF...',
+    'aplicar a todos': 'Aplicando...',
+    'aplicar cambio': 'Aplicando...',
+    'aplicar': 'Aplicando...',
+    'confirmar baja': 'Procesando baja...',
+    'confirmar cambio': 'Aplicando cambio...',
+    'confirmar rechazo': 'Rechazando...',
+    'confirmar': 'Procesando...',
+    'solicitar baja': 'Enviando solicitud...',
+    'solicitar cambio': 'Enviando solicitud...',
+    'sí, autorizar baja': 'Autorizando baja...',
+    'sí, autorizar cambio': 'Autorizando cambio...',
+    'sí, autorizar': 'Autorizando...',
+    'autorizar': 'Autorizando...',
+    'completar': 'Completando...',
+    'sí, completar': 'Completando...',
+    'sí, cancelar': 'Cancelando...',
+    'cancelar': 'Cancelando...',
+    'sí, rechazar': 'Rechazando...',
+    'rechazar': 'Rechazando...',
+    'sí, reactivar': 'Reactivando...',
+    'reactivar': 'Reactivando...',
+    'aprobar': 'Aprobando...',
+    'enviar': 'Enviando...',
   };
+
+  // Claves ordenadas por longitud descendente para evitar colisiones de prefijos
+  // (ej. "confirmar baja" siempre gana sobre "confirmar")
+  const LOADING_TEXT_KEYS = Object.keys(LOADING_TEXT_MAP).sort((a, b) => b.length - a.length);
+
+  function getLoadingText(label) {
+    const normalized = (label || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!normalized) return 'Procesando...';
+    if (LOADING_TEXT_MAP[normalized]) return LOADING_TEXT_MAP[normalized];
+    for (const key of LOADING_TEXT_KEYS) {
+      if (normalized.startsWith(key)) {
+        return LOADING_TEXT_MAP[key];
+      }
+    }
+    return 'Procesando...';
+  }
 
   const SPINNER_SVG = `<svg class="sigem-btn-spinner" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity="0.25"></circle><path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg>`;
 
@@ -78,21 +125,41 @@
 
     let targetLoadingText = forceText;
     if (!targetLoadingText) {
-      for (const [key, val] of Object.entries(LOADING_TEXT_MAP)) {
-        if (text === key || text.startsWith(key)) {
-          targetLoadingText = val;
-          break;
+      const normalized = text.replace(/\s+/g, ' ');
+      let matched = null;
+      if (LOADING_TEXT_MAP[normalized]) {
+        matched = LOADING_TEXT_MAP[normalized];
+      } else {
+        for (const key of LOADING_TEXT_KEYS) {
+          if (normalized.startsWith(key)) {
+            matched = LOADING_TEXT_MAP[key];
+            break;
+          }
         }
       }
+      targetLoadingText = matched;
     }
 
     if (!targetLoadingText && !button.classList.contains('fi-btn') && button.type !== 'submit') {
       return;
     }
 
+    if (!targetLoadingText) {
+      targetLoadingText = getLoadingText(text);
+    }
+
     button.dataset.sigemLoading = 'true';
     button.dataset.originalHtml = labelEl.innerHTML;
     button.classList.add('is-loading');
+    button.setAttribute('aria-busy', 'true');
+
+    // Deshabilitar de forma diferida para no bloquear el submit/wire:click inicial
+    // mientras prevenimos dobles clics inmediatos (UX-03)
+    queueMicrotask(() => {
+      if (button.dataset.sigemLoading === 'true') {
+        button.disabled = true;
+      }
+    });
 
     // Desduplicar cualquier spinner nativo redundante antes de proceder
     deduplicateButtonSpinners(button);
@@ -121,7 +188,7 @@
       const tpl = document.createElement('template');
       tpl.innerHTML = SPINNER_SVG;
       const span = document.createElement('span');
-      span.textContent = targetLoadingText || text;
+      span.textContent = targetLoadingText || 'Procesando...';
       labelEl.textContent = '';
       labelEl.appendChild(tpl.content.cloneNode(true));
       labelEl.appendChild(span);
@@ -147,9 +214,17 @@
       el.style.removeProperty('display');
     });
 
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
     delete button.dataset.sigemLoading;
     delete button.dataset.originalHtml;
     button.classList.remove('is-loading');
+  }
+
+  function resetAllLoadingButtons() {
+    document.querySelectorAll('[data-sigem-loading="true"]').forEach((btn) => {
+      resetButtonLoading(btn);
+    });
   }
 
   // Interceptar eventos de clic en botones de submit y acciones
@@ -157,7 +232,18 @@
     const button = e.target.closest('button, [role="button"]');
     if (!button) return;
 
+    if (button.dataset.sigemLoading === 'true') {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+
     if (button.disabled || button.getAttribute('aria-disabled') === 'true') return;
+
+    // Feedback inmediato al iniciar descarga de PDF (UX-13)
+    if (button.classList.contains('sigem-pdf-btn') || button.classList.contains('sigem-pdf-row-btn')) {
+      showCustomToast('Generando documento PDF...', 'info', 4000);
+    }
 
     if (
       button.type === 'submit' ||
@@ -172,30 +258,14 @@
   }, true);
 
   // -------------------------------------------------------------
-  // 2. BATCH 2B: Toasts de error de red y timeout
+  // 2. BATCH 2B: Toasts de error de red, HTTP y timeout (UX-03, UX-13, UX-14)
   // -------------------------------------------------------------
   let isOffline = !navigator.onLine;
   let activeRequests = 0;
   let timeoutTimer = null;
 
-  function showNetworkToast(type) {
-    let title = '';
-    let status = 'warning';
-    let duration = 6000;
-
-    if (type === 'offline') {
-      title = '⚠️ Sin conexión — reintentando...';
-      status = 'warning';
-    } else if (type === 'timeout') {
-      title = '⏱️ Está tardando más de lo normal';
-      status = 'warning';
-    } else if (type === 'online') {
-      title = '✅ Conexión restaurada';
-      status = 'success';
-      duration = 4000;
-    } else {
-      return;
-    }
+  function showCustomToast(title, status = 'warning', duration = 6000) {
+    if (!title) return;
 
     if (window.FilamentNotification) {
       new window.FilamentNotification()
@@ -219,6 +289,16 @@
     }
   }
 
+  function showNetworkToast(type) {
+    if (type === 'offline') {
+      showCustomToast('Sin conexión a internet. Verifica tu red e intenta de nuevo.', 'warning', 8000);
+    } else if (type === 'timeout') {
+      showCustomToast('La solicitud está tardando más de lo normal. Espera un momento...', 'warning', 6000);
+    } else if (type === 'online') {
+      showCustomToast('Conexión restaurada. Ya puedes continuar.', 'success', 4000);
+    }
+  }
+
   // Eventos de estado de red del navegador
   window.addEventListener('offline', () => {
     isOffline = true;
@@ -232,7 +312,16 @@
     }
   });
 
-  // Hook de Livewire para timeout (>5s) y fallos de solicitud
+  function clearRequestState() {
+    activeRequests = Math.max(0, activeRequests - 1);
+    if (activeRequests === 0 && timeoutTimer) {
+      clearTimeout(timeoutTimer);
+      timeoutTimer = null;
+    }
+    resetAllLoadingButtons();
+  }
+
+  // Hook de Livewire para timeout (>5s) y fallos de solicitud (UX-03)
   function registerLivewireHooks() {
     if (!window.Livewire) return;
 
@@ -248,21 +337,23 @@
       }
 
       respond(() => {
-        activeRequests = Math.max(0, activeRequests - 1);
-        if (activeRequests === 0 && timeoutTimer) {
-          clearTimeout(timeoutTimer);
-          timeoutTimer = null;
-        }
-
-        // Restaurar estado de botones al responder la solicitud
-        document.querySelectorAll('[data-sigem-loading="true"]').forEach((btn) => {
-          resetButtonLoading(btn);
-        });
+        clearRequestState();
       });
 
-      fail((response) => {
-        const status = response?.status;
-        if (status === 0 || !navigator.onLine) {
+      fail((arg) => {
+        // SIEMPRE limpiar spinner y estado de carga ante cualquier error (UX-03)
+        clearRequestState();
+
+        const status = arg?.status ?? arg?.response?.status;
+        if (status === 419) {
+          showCustomToast('Tu sesión expiró. Recarga la página para continuar.', 'warning', 10000);
+        } else if (status === 403) {
+          showCustomToast('No tienes permisos para realizar esta acción.', 'danger', 6000);
+        } else if (status === 429) {
+          showCustomToast('Demasiadas solicitudes. Espera un momento e intenta de nuevo.', 'warning', 8000);
+        } else if (status >= 500) {
+          showCustomToast('Ocurrió un error en el servidor. Intenta de nuevo o contacta al administrador.', 'danger', 8000);
+        } else if (status === 0 || !navigator.onLine) {
           isOffline = true;
           showNetworkToast('offline');
         }
@@ -276,7 +367,11 @@
     document.addEventListener('livewire:init', registerLivewireHooks);
   }
 
+  window.addEventListener('livewire:navigated', resetAllLoadingButtons);
+
+  window.sigemGetLoadingText = getLoadingText;
   window.sigemShowNetworkToast = showNetworkToast;
+  window.sigemShowCustomToast = showCustomToast;
   window.sigemApplyButtonLoading = applyButtonLoading;
   window.sigemResetButtonLoading = resetButtonLoading;
   window.sigemDeduplicateButtonSpinners = deduplicateButtonSpinners;

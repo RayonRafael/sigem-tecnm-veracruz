@@ -30,6 +30,7 @@ trait ConPanelConfig
             ->id($id)
             ->login()
             ->profile(EditProfile::class, isSimple: false)
+            ->unsavedChangesAlerts()
             // TODO: Activar cuando MAIL_MAILER esté configurado en Render (ver BACKUPS.md §6)
             // ->passwordReset()
             ->brandName($config['brandName'])
@@ -110,6 +111,7 @@ BLADE, ['brandName' => $brandName]);
     protected function renderLoginBefore(string $badgeClasses, string $badgeLabel): string
     {
         return Blade::render(<<<'BLADE'
+@include('filament.partials.login-alert')
 <div class="flex flex-col items-center gap-3 mb-6">
     <div class="flex justify-center items-center gap-4">
         <img src="{{ asset('images/sigem-logo.svg') }}" alt="SIGEM" style="height: 38px; object-fit: contain;">

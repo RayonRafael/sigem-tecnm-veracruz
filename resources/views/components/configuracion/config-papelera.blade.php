@@ -29,7 +29,7 @@
             <div class="sigem-mod-breadcrumb-title">
                 <span>🗑️ Papelera</span>
                 <span aria-hidden="true">·</span>
-                <span class="sigem-mod-pill">
+                <span class="sigem-mod-pill" aria-live="polite">
                     {{ $totalGeneral }} {{ $totalGeneral === 1 ? 'elemento eliminado' : 'elementos eliminados' }}
                 </span>
             </div>

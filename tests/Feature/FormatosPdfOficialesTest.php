@@ -213,7 +213,7 @@ class FormatosPdfOficialesTest extends TestCase
         $solPend = $this->crearSolicitud(['estado' => 'Pendiente']);
 
         $response = $this->actingAs($this->admin)
-            ->get(route('reportes.pdf', ['tipo' => 'entrega', 'id' => $solPend->id_solicitud]));
+            ->getJson(route('reportes.pdf', ['tipo' => 'entrega', 'id' => $solPend->id_solicitud]));
 
         $response->assertStatus(422)
             ->assertJsonStructure(['message']);
@@ -225,7 +225,7 @@ class FormatosPdfOficialesTest extends TestCase
         $mantCanc = $this->crearMantenimiento($eq, ['estado' => EstadoMantenimiento::Cancelado->value]);
 
         $response = $this->actingAs($this->admin)
-            ->get(route('reportes.pdf', ['tipo' => 'orden_trabajo', 'id' => $mantCanc->id_mantenimiento]));
+            ->getJson(route('reportes.pdf', ['tipo' => 'orden_trabajo', 'id' => $mantCanc->id_mantenimiento]));
 
         $response->assertStatus(422)
             ->assertJsonFragment(['message' => 'No se puede generar la Orden de Trabajo de un mantenimiento cancelado.']);
@@ -237,7 +237,7 @@ class FormatosPdfOficialesTest extends TestCase
         $mantCanc = $this->crearMantenimiento($eq, ['estado' => EstadoMantenimiento::Cancelado->value]);
 
         $response = $this->actingAs($this->admin)
-            ->get(route('reportes.pdf', ['tipo' => 'lista_verificacion', 'id' => $mantCanc->id_mantenimiento]));
+            ->getJson(route('reportes.pdf', ['tipo' => 'lista_verificacion', 'id' => $mantCanc->id_mantenimiento]));
 
         $response->assertStatus(422)
             ->assertJsonStructure(['message']);

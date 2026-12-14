@@ -34,6 +34,9 @@
     $itemsColeccion = collect($isPaginator ? $items->items() : $items);
     $mostrarColumnaRenta = (($resumenRentas['total'] ?? 0) > 0)
         || $itemsColeccion->contains(fn ($r) => ($r->tipo_propiedad ?? '') === 'Rentado');
+    $tieneFiltrosActivos = isset($this)
+        && property_exists($this, 'tableColumnSearches')
+        && collect($this->tableColumnSearches ?? [])->filter(fn ($v) => filled($v))->isNotEmpty();
 @endphp
 
 <div x-data="{ showGrafica: false }" style="margin-top: 14px;">
@@ -53,9 +56,12 @@
             </button>
             <button type="button"
                     wire:click="exportarExcel"
+                    wire:loading.attr="disabled"
+                    wire:target="exportarExcel"
                     class="sigem-rep-btn-sec"
                     title="Exportar inventario a Excel (.xlsx)">
-                ↓ Exportar
+                <span wire:loading.remove wire:target="exportarExcel">↓ Exportar</span>
+                <span wire:loading wire:target="exportarExcel" class="sigem-btn-loading-content">Exportando...</span>
             </button>
             <button type="button"
                     wire:click="mountAction('registrarEquipo')"
@@ -86,6 +92,7 @@
                         :items="$items"
                         :mostrar-columna-renta="$mostrarColumnaRenta"
                         :empty-message="$emptyMessage"
+                        :tiene-filtros-activos="$tieneFiltrosActivos"
                     />
                 </x-dashboard.table-filtros>
 

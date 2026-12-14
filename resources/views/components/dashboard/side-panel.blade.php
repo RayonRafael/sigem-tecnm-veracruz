@@ -7,8 +7,11 @@
 
 @if(count($selectedRows ?? []) > 0)
     <aside class="sigem-selection-side-panel"
+           role="complementary"
+           aria-label="Acciones para equipos seleccionados"
            x-data
            x-show="$wire.showSidePanel || ($wire.selectedRows && $wire.selectedRows.length > 0)"
+           @keydown.escape.window="if ($wire.selectedRows && $wire.selectedRows.length > 0) { $wire.deseleccionarTodos(); }"
            x-cloak>
         @php
             $cantSel = count($selectedRows);

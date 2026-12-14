@@ -36,8 +36,9 @@ class ErrorPageTest extends TestCase
         $response->assertStatus(403);
         $response->assertSee('No tienes permiso para acceder a esta sección.');
 
-        // Since it's Servicio Social user, it should show /servicio-social/login
-        $response->assertSee('/servicio-social/login');
+        // UX-08: usuario autenticado de Servicio Social regresa a su panel, no a login
+        $response->assertSee('/servicio-social');
+        $response->assertDontSee('/servicio-social/login');
     }
 
     public function test_403_page_shows_admin_login_link_for_admin_user()
@@ -50,7 +51,8 @@ class ErrorPageTest extends TestCase
         $response = $this->actingAs($admin)->get('/test-403-admin');
 
         $response->assertStatus(403);
-        $response->assertSee('/admin/login');
+        $response->assertSee('/admin');
+        $response->assertDontSee('/admin/login');
     }
 
     public function test_403_page_shows_admin_login_link_for_guests()

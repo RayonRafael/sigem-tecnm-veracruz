@@ -9,7 +9,11 @@ use App\Support\SigemPdfGenerator;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Tables;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 
 class VerDetalleAction
 {
@@ -44,37 +48,39 @@ class VerDetalleAction
                     ->form(ConModalesBajaCambio::getModalCambioAreaFormSchema(InventarioResource::esAdmin()))
                     ->modalSubmitActionLabel(fn () => InventarioResource::esAdmin() ? 'Confirmar cambio' : 'Solicitar cambio')
                     ->modalCancelActionLabel('Cancelar')
-                    ->action(function (Inventario $record, array $data, $livewire = null) {
-                        $origenDeptoObj = $record->departamento ?? $record->area?->departamento;
-                        $origenAreaObj = $record->area;
+                    ->action(function (?Inventario $record, array $data, $livewire = null) {
+                        static::ejecutarConFeedback($record, 'No se pudo realizar el cambio de área', function (Inventario $inv) use ($data, $livewire): void {
+                            $origenDeptoObj = $inv->departamento ?? $inv->area?->departamento;
+                            $origenAreaObj = $inv->area;
 
-                        if (InventarioResource::esAdmin()) {
-                            $record->cambiarAreaDirecto(
-                                $data['departamento_id'],
-                                $data['area_id'],
-                                $data['aula'] ?? null,
-                                $data['estacion'] ?? null,
-                                $data['motivo'] ?? null,
-                                auth()->id()
-                            );
-                            ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj);
-                            Notification::make()->title('Cambio registrado')->body('Área del equipo actualizada correctamente')->success()->send();
-                        } else {
-                            $record->solicitarCambioArea(
-                                $data['departamento_id'],
-                                $data['area_id'],
-                                $data['aula'] ?? null,
-                                $data['estacion'] ?? null,
-                                $data['motivo'] ?? null,
-                                auth()->id()
-                            );
-                            ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj);
-                            Notification::make()->title('Cambio registrado')->body('Solicitud de cambio de área enviada a revisión')->warning()->send();
-                        }
+                            if (InventarioResource::esAdmin()) {
+                                $inv->cambiarAreaDirecto(
+                                    $data['departamento_id'],
+                                    $data['area_id'],
+                                    $data['aula'] ?? null,
+                                    $data['estacion'] ?? null,
+                                    $data['motivo'] ?? null,
+                                    auth()->id()
+                                );
+                                ConModalesBajaCambio::guardarMetadatosCambioArea($inv, $data, $origenDeptoObj, $origenAreaObj);
+                                Notification::make()->title('Cambio registrado')->body('Área del equipo actualizada correctamente')->success()->send();
+                            } else {
+                                $inv->solicitarCambioArea(
+                                    $data['departamento_id'],
+                                    $data['area_id'],
+                                    $data['aula'] ?? null,
+                                    $data['estacion'] ?? null,
+                                    $data['motivo'] ?? null,
+                                    auth()->id()
+                                );
+                                ConModalesBajaCambio::guardarMetadatosCambioArea($inv, $data, $origenDeptoObj, $origenAreaObj);
+                                Notification::make()->title('Cambio registrado')->body('Solicitud de cambio de área enviada a revisión')->warning()->send();
+                            }
 
-                        if ($livewire && method_exists($livewire, 'replaceMountedTableAction')) {
-                            $livewire->replaceMountedTableAction('checklist_cambio_area', (string) $record->getKey());
-                        }
+                            if ($livewire && method_exists($livewire, 'replaceMountedTableAction')) {
+                                $livewire->replaceMountedTableAction('checklist_cambio_area', (string) $inv->getKey());
+                            }
+                        });
                     }),
 
                 Tables\Actions\Action::make('aprobar_cambio')
@@ -88,9 +94,11 @@ class VerDetalleAction
                     ->modalDescription('¿Deseas autorizar el cambio de área solicitado? Se actualizará la ubicación del equipo.')
                     ->modalSubmitActionLabel('Sí, autorizar cambio')
                     ->modalCancelActionLabel('Cancelar')
-                    ->action(function (Inventario $record) {
-                        $record->aprobarCambioArea(auth()->id());
-                        Notification::make()->title('Cambio de área aprobado exitosamente')->success()->send();
+                    ->action(function (?Inventario $record) {
+                        static::ejecutarConFeedback($record, 'No se pudo aprobar el cambio de área', function (Inventario $inv): void {
+                            $inv->aprobarCambioArea(auth()->id());
+                            Notification::make()->title('Cambio de área aprobado exitosamente')->success()->send();
+                        });
                     }),
 
                 Tables\Actions\Action::make('rechazar_cambio')
@@ -110,9 +118,11 @@ class VerDetalleAction
                     ->modalDescription('El equipo regresará al estado previo y la solicitud quedará cancelada.')
                     ->modalSubmitActionLabel('Confirmar rechazo')
                     ->modalCancelActionLabel('Cancelar')
-                    ->action(function (Inventario $record, array $data) {
-                        $record->rechazarCambioArea($data['motivo_rechazo'] ?? null, auth()->id());
-                        Notification::make()->title('Solicitud de cambio de área rechazada')->warning()->send();
+                    ->action(function (?Inventario $record, array $data) {
+                        static::ejecutarConFeedback($record, 'No se pudo rechazar el cambio de área', function (Inventario $inv) use ($data): void {
+                            $inv->rechazarCambioArea($data['motivo_rechazo'] ?? null, auth()->id());
+                            Notification::make()->title('Solicitud de cambio de área rechazada')->warning()->send();
+                        });
                     }),
 
                 Tables\Actions\Action::make('Cambio de Área')
@@ -134,15 +144,17 @@ class VerDetalleAction
                     ->form(ConModalesBajaCambio::getModalBajaFormSchema())
                     ->modalSubmitActionLabel(fn () => InventarioResource::esAdmin() ? 'Confirmar baja' : 'Solicitar baja')
                     ->modalCancelActionLabel('Cancelar')
-                    ->action(function (Inventario $record, array $data) {
-                        $datosAdicionales = ConModalesBajaCambio::extraerDatosAdicionalesBaja($data);
-                        if (InventarioResource::esAdmin()) {
-                            $record->darBajaDirecta($data['motivo_baja'], $data['observaciones_baja'], auth()->id(), $datosAdicionales);
-                            Notification::make()->title('Equipo dado de baja correctamente')->danger()->send();
-                        } else {
-                            $record->solicitarBaja($data['motivo_baja'], $data['observaciones_baja'], auth()->id(), $datosAdicionales);
-                            Notification::make()->title('Solicitud de baja enviada a revisión')->warning()->send();
-                        }
+                    ->action(function (?Inventario $record, array $data) {
+                        static::ejecutarConFeedback($record, 'No se pudo procesar la baja', function (Inventario $inv) use ($data): void {
+                            $datosAdicionales = ConModalesBajaCambio::extraerDatosAdicionalesBaja($data);
+                            if (InventarioResource::esAdmin()) {
+                                $inv->darBajaDirecta($data['motivo_baja'], $data['observaciones_baja'], auth()->id(), $datosAdicionales);
+                                Notification::make()->title('Equipo dado de baja correctamente')->danger()->send();
+                            } else {
+                                $inv->solicitarBaja($data['motivo_baja'], $data['observaciones_baja'], auth()->id(), $datosAdicionales);
+                                Notification::make()->title('Solicitud de baja enviada a revisión')->warning()->send();
+                            }
+                        });
                     }),
 
                 Tables\Actions\Action::make('aprobar_baja')
@@ -156,9 +168,11 @@ class VerDetalleAction
                     ->modalDescription('¿Deseas autorizar la baja definitiva de este equipo? El estado pasará a Dado de baja.')
                     ->modalSubmitActionLabel('Sí, autorizar baja')
                     ->modalCancelActionLabel('Cancelar')
-                    ->action(function (Inventario $record) {
-                        $record->aprobarBaja(auth()->id());
-                        Notification::make()->title('Baja aprobada exitosamente')->success()->send();
+                    ->action(function (?Inventario $record) {
+                        static::ejecutarConFeedback($record, 'No se pudo aprobar la baja', function (Inventario $inv): void {
+                            $inv->aprobarBaja(auth()->id());
+                            Notification::make()->title('Baja aprobada exitosamente')->success()->send();
+                        });
                     }),
 
                 Tables\Actions\Action::make('rechazar_baja')
@@ -178,9 +192,11 @@ class VerDetalleAction
                     ->modalDescription('El equipo regresará al estado previo y la solicitud quedará cancelada.')
                     ->modalSubmitActionLabel('Confirmar rechazo')
                     ->modalCancelActionLabel('Cancelar')
-                    ->action(function (Inventario $record, array $data) {
-                        $record->rechazarBaja($data['motivo_rechazo'] ?? null, auth()->id());
-                        Notification::make()->title('Solicitud de baja rechazada')->warning()->send();
+                    ->action(function (?Inventario $record, array $data) {
+                        static::ejecutarConFeedback($record, 'No se pudo rechazar la solicitud de baja', function (Inventario $inv) use ($data): void {
+                            $inv->rechazarBaja($data['motivo_rechazo'] ?? null, auth()->id());
+                            Notification::make()->title('Solicitud de baja rechazada')->warning()->send();
+                        });
                     }),
 
                 Tables\Actions\Action::make('reactivar_equipo')
@@ -194,11 +210,57 @@ class VerDetalleAction
                     ->modalDescription('El equipo volverá al estado Disponible y se limpiará la información de baja.')
                     ->modalSubmitActionLabel('Sí, reactivar')
                     ->modalCancelActionLabel('Cancelar')
-                    ->action(function (Inventario $record) {
-                        $record->reactivar(auth()->id());
-                        Notification::make()->title('Equipo reactivado y disponible')->success()->send();
+                    ->action(function (?Inventario $record) {
+                        static::ejecutarConFeedback($record, 'No se pudo reactivar el equipo', function (Inventario $inv): void {
+                            $inv->reactivar(auth()->id());
+                            Notification::make()->title('Equipo reactivado y disponible')->success()->send();
+                        });
                     }),
             ]);
+    }
+
+    protected static function ejecutarConFeedback(?Inventario $record, string $tituloError, callable $accion): void
+    {
+        if (! $record) {
+            Notification::make()
+                ->title('Registro no disponible')
+                ->body('Este equipo ya no está disponible o fue eliminado por otro usuario.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $accion($record);
+        } catch (ValidationException $e) {
+            $mensaje = collect($e->errors())->flatten()->first() ?: $tituloError;
+            Notification::make()
+                ->title($tituloError)
+                ->body($mensaje)
+                ->warning()
+                ->persistent()
+                ->send();
+        } catch (ModelNotFoundException) {
+            Notification::make()
+                ->title('Registro no disponible')
+                ->body('Este equipo ya no está disponible o fue eliminado por otro usuario.')
+                ->warning()
+                ->send();
+        } catch (AuthorizationException $e) {
+            Notification::make()
+                ->title('Acción no autorizada')
+                ->body($e->getMessage() ?: 'No tienes permisos para realizar esta acción.')
+                ->danger()
+                ->send();
+        } catch (\Throwable $e) {
+            Log::error("{$tituloError} (equipo #{$record->id_inventario}): " . $e->getMessage());
+            Notification::make()
+                ->title('Error inesperado')
+                ->body('Ocurrió un problema al procesar la solicitud. Intenta de nuevo o contacta al administrador.')
+                ->danger()
+                ->send();
+        }
     }
 
     public static function checklistCambioAreaAction(): Tables\Actions\Action

@@ -388,16 +388,26 @@ class EditFormTabs
 
                             Forms\Components\DatePicker::make('fecha_factura')
                                 ->label('Fecha de compra / factura')
+                                ->maxDate(now())
+                                ->live()
                                 ->prefixIcon('heroicon-m-calendar'),
 
                             Forms\Components\DatePicker::make('fecha_registro')
                                 ->label('Fecha de registro')
                                 ->default(now())
+                                ->maxDate(now())
                                 ->live()
                                 ->prefixIcon('heroicon-m-clock'),
 
                             Forms\Components\DatePicker::make('garantia_fecha_fin')
                                 ->label('Fin de garantía')
+                                ->minDate(fn (Forms\Get $get) => $get('fecha_factura') ?: null)
+                                ->rule(fn (Forms\Get $get): \Closure => function (string $attribute, $value, \Closure $fail) use ($get): void {
+                                    $factura = $get('fecha_factura');
+                                    if (filled($value) && filled($factura) && \Illuminate\Support\Carbon::parse($value)->lt(\Illuminate\Support\Carbon::parse($factura))) {
+                                        $fail('La fecha de fin de garantía no puede ser anterior a la fecha de compra/factura.');
+                                    }
+                                })
                                 ->prefixIcon('heroicon-m-shield-check'),
 
                             Forms\Components\Select::make('garantia_estado')
@@ -415,6 +425,7 @@ class EditFormTabs
                         ->schema([
                             Forms\Components\DatePicker::make('fecha_inicio_renta')
                                 ->label('Inicio de renta')
+                                ->maxDate(now())
                                 ->prefixIcon('heroicon-m-calendar-days'),
 
                             static::getRentaFechaFinField(),

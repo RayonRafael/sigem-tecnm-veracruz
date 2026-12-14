@@ -36,7 +36,7 @@
             <div class="sigem-mod-breadcrumb-title">
                 <span>📉 Bitácora de actividades</span>
                 <span aria-hidden="true">·</span>
-                <span class="sigem-mod-pill">{{ $totalBitacora }} eventos registrados</span>
+                <span class="sigem-mod-pill" aria-live="polite">{{ $totalBitacora }} eventos registrados</span>
             </div>
             <p class="sigem-mod-breadcrumb-sub">
                 Registro cronológico de operaciones, accesos y modificaciones auditables en el sistema.

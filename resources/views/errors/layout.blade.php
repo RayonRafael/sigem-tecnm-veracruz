@@ -32,7 +32,8 @@
             align-items: center;
             justify-content: center;
             min-height: 100vh;
-            overflow: hidden;
+            overflow-y: auto;
+            padding: 24px 0;
             position: relative;
             background-color: var(--bg);
         }

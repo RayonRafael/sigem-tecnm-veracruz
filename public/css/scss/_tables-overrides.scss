@@ -5,7 +5,7 @@
 /* Contenedor y tabla adaptiva — que no desborde */
 
 .fi-ta-header-cell {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.05em !important;
@@ -23,7 +23,7 @@
 
   // Headers compactos (consolidado)
   thead th {
-    font-size: 11.5px !important;
+    font-size: 12px !important;
     font-weight: 700 !important;
     text-transform: uppercase !important;
     letter-spacing: 0.05em !important;
@@ -37,7 +37,7 @@
 
     button,
     .fi-ta-header-cell-label {
-      font-size: 11.5px !important;
+      font-size: 12px !important;
       font-weight: 700 !important;
       text-transform: uppercase !important;
       letter-spacing: 0.05em !important;
@@ -49,7 +49,7 @@
     &.fi-ta-actions-cell:empty::after,
     &.fi-ta-actions-header-cell:empty::after {
       content: 'ACCIONES' !important;
-      font-size: 11.5px !important;
+      font-size: 12px !important;
       font-weight: 700 !important;
       text-transform: uppercase !important;
       letter-spacing: 0.05em !important;
@@ -142,7 +142,7 @@
 
 .fi-ta-table tbody td .fi-ta-text p,
 .sigem-table-inventario tbody td:nth-child(3) p {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   color: var(--sig-muted, #64748b) !important;
   line-height: 1.25 !important;
   margin-top: 2px !important;
@@ -152,7 +152,7 @@
 
 /* Badges compactos (CATEGORÍA y ESTADO) */
 .fi-ta-table tbody td .fi-badge {
-  font-size: 11px !important;
+  font-size: 12px !important;
   padding: 2px 8px !important;
   border-radius: 99px !important;
   font-weight: 600 !important;
@@ -374,7 +374,7 @@
     background: transparent;
     color: #475569;
     font-weight: 600;
-    font-size: 11px;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     padding: 12px 14px;
@@ -518,7 +518,7 @@
   thead th {
     background: transparent !important;
     color: #475569 !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
     font-weight: 600 !important;
     text-transform: uppercase !important;
     letter-spacing: 0.06em !important;
@@ -531,7 +531,7 @@
     span,
     .fi-ta-header-cell-label {
       color: #475569 !important;
-      font-size: 11px !important;
+      font-size: 12px !important;
       font-weight: 600 !important;
       letter-spacing: 0.06em !important;
     }
@@ -622,7 +622,7 @@
   }
 
   .sigem-cell-equipo-id {
-    font-size: 11px !important;
+    font-size: 12px !important;
     color: #64748b;
     margin-top: 2px;
     white-space: nowrap;
@@ -784,7 +784,7 @@
 
     &::placeholder {
       color: var(--sig-muted, #64748b) !important;
-      font-size: 11.5px !important;
+      font-size: 12px !important;
     }
   }
 }

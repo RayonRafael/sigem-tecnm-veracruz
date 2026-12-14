@@ -12,9 +12,9 @@
                 <option value="50">50</option>
             </select>
             @if($inventariosPaginados->total() > 0)
-                <span>por página · Mostrando {{ $inventariosPaginados->firstItem() }} a {{ $inventariosPaginados->lastItem() }} de {{ $inventariosPaginados->total() }} registros</span>
+                <span aria-live="polite">por página · Mostrando {{ $inventariosPaginados->firstItem() }} a {{ $inventariosPaginados->lastItem() }} de {{ $inventariosPaginados->total() }} registros</span>
             @else
-                <span>por página · 0 registros</span>
+                <span aria-live="polite">por página · 0 registros</span>
             @endif
         </div>
 

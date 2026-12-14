@@ -4,6 +4,7 @@
     'items' => [],
     'mostrarColumnaRenta' => false,
     'emptyMessage' => 'No hay registros de inventario disponibles.',
+    'tieneFiltrosActivos' => false,
 ])
 
 @if($isSkeletonPreview)
@@ -233,10 +234,24 @@
         @empty
             <tr>
                 <td colspan="{{ $mostrarColumnaRenta ? 13 : 12 }}" style="padding: 0;">
-                    <div class="sigem-empty-state">
-                        <div class="sigem-empty-state-icon">📊</div>
-                        <div class="sigem-empty-state-title">No hay datos para mostrar</div>
-                        <div class="sigem-empty-state-desc">Los datos aparecerán cuando registres equipos</div>
+                    <div class="sigem-empty-state" role="status" aria-live="polite">
+                        @if($tieneFiltrosActivos)
+                            <div class="sigem-empty-state-icon" aria-hidden="true">🔍</div>
+                            <div class="sigem-empty-state-title">Sin coincidencias para los filtros actuales</div>
+                            <div class="sigem-empty-state-desc">Intenta cambiar los criterios de búsqueda o restablecer los filtros activos.</div>
+                            <div style="margin-top: 12px;">
+                                <button type="button"
+                                        wire:click="resetTableColumnSearches"
+                                        class="sigem-rep-btn-sec"
+                                        style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;">
+                                    ✕ Quitar filtros
+                                </button>
+                            </div>
+                        @else
+                            <div class="sigem-empty-state-icon" aria-hidden="true">📊</div>
+                            <div class="sigem-empty-state-title">No hay datos para mostrar</div>
+                            <div class="sigem-empty-state-desc">Los datos aparecerán cuando registres equipos</div>
+                        @endif
                     </div>
                 </td>
             </tr>

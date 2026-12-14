@@ -42,7 +42,7 @@ class RolesBloque4Test extends TestCase
             ->get(CatalogosPage::getUrl())
             ->assertSuccessful()
             ->assertSee('Solo lectura')
-            ->assertSee('No puedes modificarla — el administrador la mantiene actualizada');
+            ->assertSee('No puedes modificar los catálogos — el administrador los mantiene actualizados');
     }
 
     public function test_servicio_social_no_accede_a_configuracion_admin_bitacora(): void

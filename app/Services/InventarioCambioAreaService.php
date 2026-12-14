@@ -31,6 +31,8 @@ class InventarioCambioAreaService
             ]);
         }
 
+        self::validarUbicacionDestinoActiva($departamentoId, $areaId);
+
         // PDF-06 / PDF-07: Capturar origen y responsable ANTES de mutar la ubicación
         $inventario->loadMissing(['departamento', 'area.departamento']);
         $origenDepto = $inventario->departamento?->nombre ?? $inventario->area?->departamento?->nombre;
@@ -132,6 +134,8 @@ class InventarioCambioAreaService
                 'estado' => ["Un equipo en estado \"{$inventario->estado}\" no puede cambiar de área."],
             ]);
         }
+
+        self::validarUbicacionDestinoActiva($departamentoId, $areaId);
 
         DB::transaction(function () use ($inventario, $departamentoId, $areaId, $salonId, $estacion, $motivo, $usuarioId) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
@@ -350,6 +354,33 @@ class InventarioCambioAreaService
         }
 
         return [$salonIdFinal, $aulaTexto];
+    }
+
+    private static function validarUbicacionDestinoActiva($departamentoId, $areaId): void
+    {
+        if (! empty($departamentoId)) {
+            $deptoExiste = Departamento::whereKey($departamentoId)
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (! $deptoExiste) {
+                throw ValidationException::withMessages([
+                    'departamento_id' => ['El departamento destino ya no existe o fue eliminado.'],
+                ]);
+            }
+        }
+
+        if (! empty($areaId)) {
+            $areaExiste = Area::whereKey($areaId)
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (! $areaExiste) {
+                throw ValidationException::withMessages([
+                    'area_id' => ['El área destino ya no existe o fue eliminada.'],
+                ]);
+            }
+        }
     }
 
     private static function validarSalonEnArea(?int $salonId, $areaId): ?int

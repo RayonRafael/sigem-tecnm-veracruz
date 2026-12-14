@@ -27,11 +27,11 @@ class SigemPdfController
         } catch (HttpExceptionInterface $e) {
             throw $e;
         } catch (\RuntimeException $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            return $this->responderErrorPdf($request, 422, 'No se pudo generar el documento', $e->getMessage());
         } catch (\Throwable $e) {
             Log::error("Error generando PDF baja #{$inventario->id_inventario}: " . $e->getMessage());
 
-            return response()->json(['message' => 'Error al generar el documento. Contacte al administrador.'], 500);
+            return $this->responderErrorPdf($request, 500, 'Error al generar el documento', 'Error al generar el documento. Contacte al administrador.');
         }
     }
 
@@ -51,11 +51,24 @@ class SigemPdfController
         } catch (HttpExceptionInterface $e) {
             throw $e;
         } catch (\RuntimeException $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            return $this->responderErrorPdf($request, 422, 'No se pudo generar el documento', $e->getMessage());
         } catch (\Throwable $e) {
             Log::error("Error generando PDF cambio_area #{$inventario->id_inventario}: " . $e->getMessage());
 
-            return response()->json(['message' => 'Error al generar el documento. Contacte al administrador.'], 500);
+            return $this->responderErrorPdf($request, 500, 'Error al generar el documento', 'Error al generar el documento. Contacte al administrador.');
         }
+    }
+
+    protected function responderErrorPdf(Request $request, int $status, string $titulo, string $mensaje): Response
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $mensaje], $status);
+        }
+
+        return response()->view('errors.pdf-error', [
+            'codigo' => $status,
+            'titulo' => $titulo,
+            'mensaje' => $mensaje,
+        ], $status);
     }
 }

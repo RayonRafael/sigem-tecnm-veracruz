@@ -8,7 +8,9 @@ use App\Models\Mantenimiento;
 use App\Support\SigemPdfGenerator;
 use Filament\Notifications\Notification;
 use Filament\Tables;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 
@@ -61,7 +63,7 @@ class MantenimientoAcciones
                     ->modalHeading('Autorizar mantenimiento')
                     ->modalDescription('El reporte pasará a En proceso y el equipo permanecerá en estado En mantenimiento.')
                     ->modalSubmitActionLabel('Sí, autorizar')
-                    ->action(fn (Mantenimiento $record) => static::autorizarMantenimiento($record)),
+                    ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo autorizar', fn (Mantenimiento $m) => static::autorizarMantenimiento($m))),
                 Tables\Actions\Action::make('rechazar_slideover')
                     ->label('✕ Rechazar')
                     ->color('danger')
@@ -72,7 +74,7 @@ class MantenimientoAcciones
                     ->modalHeading('Rechazar mantenimiento')
                     ->modalDescription('El reporte quedará marcado como cancelado y el equipo volverá a su estado correspondiente.')
                     ->modalSubmitActionLabel('Sí, rechazar')
-                    ->action(fn (Mantenimiento $record) => static::rechazarMantenimiento($record)),
+                    ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo rechazar', fn (Mantenimiento $m) => static::rechazarMantenimiento($m))),
                 Tables\Actions\Action::make('completar_slideover')
                     ->label('Completar')
                     ->color('success')
@@ -83,7 +85,7 @@ class MantenimientoAcciones
                     ->modalDescription('Se marcará el servicio como finalizado y el equipo volverá a su estado correspondiente.')
                     ->form(MantenimientoFormSchema::getCompletarFormSchema())
                     ->modalSubmitActionLabel('Completar')
-                    ->action(fn (Mantenimiento $record, array $data) => static::completarMantenimiento($record, $data)),
+                    ->action(fn (?Mantenimiento $record, array $data) => static::ejecutarAccionSegura($record, 'No se pudo completar', fn (Mantenimiento $m) => static::completarMantenimiento($m, $data))),
                 Tables\Actions\Action::make('cancelar_slideover')
                     ->label('Cancelar mantenimiento')
                     ->color('danger')
@@ -94,7 +96,7 @@ class MantenimientoAcciones
                     ->modalHeading('Cancelar mantenimiento en curso')
                     ->modalDescription('El servicio se cancelará y el equipo volverá a Asignado o Disponible según su área.')
                     ->modalSubmitActionLabel('Sí, cancelar')
-                    ->action(fn (Mantenimiento $record) => static::cancelarMantenimiento($record)),
+                    ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo cancelar', fn (Mantenimiento $m) => static::cancelarMantenimiento($m))),
                 ...static::getAccionesPdfMantenimiento(true),
             ]
             : static::getAccionesPdfMantenimiento(true);
@@ -137,7 +139,7 @@ class MantenimientoAcciones
             ->modalHeading(fn (Mantenimiento $record) => 'Autorizar mantenimiento #' . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
             ->modalDescription('El reporte pasará a En proceso y el equipo permanecerá en estado En mantenimiento.')
             ->modalSubmitActionLabel('Sí, autorizar')
-            ->action(fn (Mantenimiento $record) => static::autorizarMantenimiento($record));
+            ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo autorizar', fn (Mantenimiento $m) => static::autorizarMantenimiento($m)));
     }
 
     public static function completarAction(): Tables\Actions\Action
@@ -154,7 +156,7 @@ class MantenimientoAcciones
             ->modalDescription('Se marcará el servicio como finalizado y el equipo volverá a su estado correspondiente.')
             ->form(MantenimientoFormSchema::getCompletarFormSchema())
             ->modalSubmitActionLabel('Completar')
-            ->action(fn (Mantenimiento $record, array $data) => static::completarMantenimiento($record, $data));
+            ->action(fn (?Mantenimiento $record, array $data) => static::ejecutarAccionSegura($record, 'No se pudo completar', fn (Mantenimiento $m) => static::completarMantenimiento($m, $data)));
     }
 
     public static function cancelarAction(): Tables\Actions\Action
@@ -175,7 +177,45 @@ class MantenimientoAcciones
             ->modalHeading(fn (Mantenimiento $record) => 'Cancelar mantenimiento #' . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
             ->modalDescription('El equipo volverá a Asignado o Disponible según su área.')
             ->modalSubmitActionLabel('Sí, cancelar')
-            ->action(fn (Mantenimiento $record) => static::cancelarMantenimiento($record));
+            ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo cancelar', fn (Mantenimiento $m) => static::cancelarMantenimiento($m)));
+    }
+
+    protected static function ejecutarAccionSegura(?Mantenimiento $record, string $tituloError, callable $accion): void
+    {
+        if (! $record) {
+            Notification::make()
+                ->title('Registro no disponible')
+                ->body('Este reporte de mantenimiento ya no está disponible o fue eliminado por otro usuario.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $accion($record);
+        } catch (ValidationException $e) {
+            $mensaje = collect($e->errors())->flatten()->first() ?: $tituloError;
+            Notification::make()
+                ->title($tituloError)
+                ->body($mensaje)
+                ->warning()
+                ->persistent()
+                ->send();
+        } catch (ModelNotFoundException) {
+            Notification::make()
+                ->title('Registro no disponible')
+                ->body('Este reporte de mantenimiento ya no está disponible o fue eliminado por otro usuario.')
+                ->warning()
+                ->send();
+        } catch (\Throwable $e) {
+            Log::error("{$tituloError} (mantenimiento #{$record->id_mantenimiento}): " . $e->getMessage());
+            Notification::make()
+                ->title('Error inesperado')
+                ->body('Ocurrió un problema al procesar el mantenimiento. Intenta de nuevo o contacta al administrador.')
+                ->danger()
+                ->send();
+        }
     }
 
     public static function autorizarMantenimiento(Mantenimiento $record): void
@@ -186,8 +226,10 @@ class MantenimientoAcciones
                 ->firstOrFail();
 
             if ($mant->estado !== EstadoMantenimiento::PendienteRevisionAdmin->value) {
+                $estadoActual = EstadoMantenimiento::labelFor($mant->estado);
+
                 throw ValidationException::withMessages([
-                    'estado' => ["Solo se puede autorizar un mantenimiento en Pendiente Revision Admin (actual: {$mant->estado})."],
+                    'estado' => ["Solo se puede autorizar un mantenimiento en revisión (actual: {$estadoActual})."],
                 ]);
             }
 
@@ -212,8 +254,10 @@ class MantenimientoAcciones
                 EstadoMantenimiento::PendienteRevisionAdmin->value,
                 EstadoMantenimiento::EnProceso->value,
             ], true)) {
+                $estadoActual = EstadoMantenimiento::labelFor($mant->estado);
+
                 throw ValidationException::withMessages([
-                    'estado' => ["No se puede rechazar un mantenimiento en estado {$mant->estado}."],
+                    'estado' => ["No se puede rechazar un mantenimiento en estado {$estadoActual}."],
                 ]);
             }
 
@@ -235,8 +279,10 @@ class MantenimientoAcciones
                 EstadoMantenimiento::PendienteRevisionAdmin->value,
                 EstadoMantenimiento::EnProceso->value,
             ], true)) {
+                $estadoActual = EstadoMantenimiento::labelFor($mant->estado);
+
                 throw ValidationException::withMessages([
-                    'estado' => ["No se puede cancelar un mantenimiento en estado {$mant->estado}."],
+                    'estado' => ["No se puede cancelar un mantenimiento en estado {$estadoActual}."],
                 ]);
             }
 
@@ -255,8 +301,10 @@ class MantenimientoAcciones
                 ->firstOrFail();
 
             if ($mant->estado !== EstadoMantenimiento::EnProceso->value) {
+                $estadoActual = EstadoMantenimiento::labelFor($mant->estado);
+
                 throw ValidationException::withMessages([
-                    'estado' => ["Solo se puede completar un mantenimiento En proceso (actual: {$mant->estado})."],
+                    'estado' => ["Solo se puede completar un mantenimiento En proceso (actual: {$estadoActual})."],
                 ]);
             }
 

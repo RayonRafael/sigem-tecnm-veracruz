@@ -6,8 +6,21 @@
 @section('submessage', 'No tienes permiso para acceder a esta sección.')
 
 @section('action')
-    <a href="{{ url(auth()->check() ? (auth()->user()->hasRole('Administrador') || auth()->user()->tipo_usuario === 'Administrador' ? '/admin/login' : '/servicio-social/login') : '/admin/login') }}" class="btn">
+    @php
+        $user = auth()->user();
+        if ($user) {
+            $esAdmin = $user->hasRole('Administrador') || $user->tipo_usuario === 'Administrador';
+            $destino = $esAdmin ? url('/admin') : url('/servicio-social');
+            $etiqueta = 'Ir a mi panel';
+        } else {
+            $esSS = str_contains((string) request()->fullUrl(), 'servicio-social')
+                || str_contains((string) request()->header('referer', ''), 'servicio-social');
+            $destino = $esSS ? url('/servicio-social/login') : url('/admin/login');
+            $etiqueta = 'Iniciar sesión';
+        }
+    @endphp
+    <a href="{{ $destino }}" class="btn">
         <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-        Ir a mi panel
+        {{ $etiqueta }}
     </a>
 @endsection

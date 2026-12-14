@@ -14,7 +14,7 @@
 @else
     <div class="sigem-hero sigem-dash-hero" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
         <div>
-            <h1 id="sigem-hero-hi">👋 <span x-text="getGreeting()">{{ $saludo }}</span>, Alumno</h1>
+            <h1 id="sigem-hero-hi">👋 <span x-text="getGreeting()">{{ $saludo }}</span>, {{ $nombreCorto ?: 'Alumno' }}</h1>
             <p>Gestiona tus solicitudes de material, reportes de mantenimiento y consulta el inventario del instituto.</p>
         </div>
         <div class="sigem-hero-actions" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">

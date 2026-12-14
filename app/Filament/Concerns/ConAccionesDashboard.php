@@ -12,7 +12,11 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Infolist;
 use Filament\Notifications\Notification;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Acciones de slide-over (crear, ver, editar, cambio de área, baja y PDF) del Dashboard (COD-02).
@@ -114,6 +118,16 @@ trait ConAccionesDashboard
 
     public function verEquipo($id): void
     {
+        if (! Inventario::whereKey($id)->exists()) {
+            Notification::make()
+                ->title('Registro no disponible')
+                ->body('Este equipo ya no está disponible o fue eliminado por otro usuario.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $this->mountAction('verEquipo', ['id' => $id, 'record' => $id]);
     }
 
@@ -134,16 +148,46 @@ trait ConAccionesDashboard
             ->form(ConModalesBajaCambio::getChecklistCambioAreaSchema())
             ->modalSubmitActionLabel('Generar Formato PDF')
             ->modalCancelActionLabel('Cerrar')
-            ->action(function (Inventario $record, array $data) {
-                $campos = $data['campos_pdf'] ?? [];
+            ->action(function (?Inventario $record, array $data) {
+                if (! $record) {
+                    Notification::make()
+                        ->title('Registro no disponible')
+                        ->body('Este equipo ya no está disponible o fue eliminado por otro usuario.')
+                        ->warning()
+                        ->send();
 
-                return SigemPdfGenerator::descargarCambioArea(
-                    $record,
-                    $record->especificaciones['cambio_motivo'] ?? null,
-                    $record->especificaciones['jefe_destino'] ?? null,
-                    null,
-                    $campos
-                );
+                    return null;
+                }
+
+                try {
+                    $campos = $data['campos_pdf'] ?? [];
+
+                    return SigemPdfGenerator::descargarCambioArea(
+                        $record,
+                        $record->especificaciones['cambio_motivo'] ?? null,
+                        $record->especificaciones['jefe_destino'] ?? null,
+                        null,
+                        $campos
+                    );
+                } catch (\RuntimeException $e) {
+                    Notification::make()
+                        ->title('No se pudo generar el formato PDF')
+                        ->body($e->getMessage())
+                        ->warning()
+                        ->persistent()
+                        ->send();
+
+                    return null;
+                } catch (\Throwable $e) {
+                    Log::error("Error generando PDF cambio_area #{$record->id_inventario}: " . $e->getMessage());
+                    Notification::make()
+                        ->title('Error al generar el formato PDF')
+                        ->body('Ocurrió un problema inesperado. Intenta de nuevo o contacta al administrador.')
+                        ->danger()
+                        ->send();
+
+                    return null;
+                }
             });
     }
 
@@ -168,7 +212,17 @@ trait ConAccionesDashboard
             ->modalSubmitActionLabel('Guardar cambios')
             ->modalCancelActionLabel('Cancelar')
             ->mutateRecordDataUsing(fn (array $data, ?Inventario $record = null): array => InventarioResource::hidratarDatosEdicion($data, $record))
-            ->using(function (Inventario $record, array $data) use ($esSS): Inventario {
+            ->using(function (?Inventario $record, array $data) use ($esSS): ?Inventario {
+                if (! $record || ! Inventario::whereKey($record->getKey())->exists()) {
+                    Notification::make()
+                        ->title('Registro no disponible')
+                        ->body('Este equipo ya no está disponible o fue eliminado por otro usuario.')
+                        ->warning()
+                        ->send();
+
+                    return $record;
+                }
+
                 if ($esSS) {
                     abort_unless(SSInventarioResource::canEdit($record), 403);
                 }
@@ -188,6 +242,16 @@ trait ConAccionesDashboard
 
     public function editarEquipo($id): void
     {
+        if (! Inventario::whereKey($id)->exists()) {
+            Notification::make()
+                ->title('Registro no disponible')
+                ->body('Este equipo ya no está disponible o fue eliminado por otro usuario.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $this->mountAction('editarEquipo', ['id' => $id, 'record' => $id]);
     }
 
@@ -210,21 +274,60 @@ trait ConAccionesDashboard
             ->form(ConModalesBajaCambio::getModalCambioAreaFormSchema($esDirecto))
             ->modalSubmitActionLabel($esDirecto ? 'Confirmar cambio' : 'Solicitar cambio')
             ->modalCancelActionLabel('Cancelar')
-            ->action(function (Inventario $record, array $data) use ($esDirecto) {
-                $origenDeptoObj = $record->departamento ?? $record->area?->departamento;
-                $origenAreaObj = $record->area;
+            ->action(function (?Inventario $record, array $data) use ($esDirecto) {
+                if (! $record) {
+                    Notification::make()
+                        ->title('Registro no disponible')
+                        ->body('Este equipo ya no está disponible o fue eliminado por otro usuario.')
+                        ->warning()
+                        ->send();
 
-                if ($esDirecto) {
-                    $record->cambiarAreaDirecto($data['departamento_id'], $data['area_id'], $data['aula'] ?? null, null, $data['motivo'] ?? null, auth()->id());
-                    ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj, true);
-                    Notification::make()->title('Cambio registrado')->body('Área del equipo actualizada correctamente')->success()->send();
-                } else {
-                    $record->solicitarCambioArea($data['departamento_id'], $data['area_id'], $data['aula'] ?? null, null, $data['motivo'] ?? null, auth()->id());
-                    ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj, false);
-                    Notification::make()->title('Cambio registrado')->body('Solicitud de cambio de área enviada a revisión')->warning()->send();
+                    return;
                 }
 
-                $this->replaceMountedAction('checklistCambioArea', ['id' => $record->getKey(), 'record' => $record->getKey()]);
+                try {
+                    $origenDeptoObj = $record->departamento ?? $record->area?->departamento;
+                    $origenAreaObj = $record->area;
+
+                    if ($esDirecto) {
+                        $record->cambiarAreaDirecto($data['departamento_id'], $data['area_id'], $data['aula'] ?? null, null, $data['motivo'] ?? null, auth()->id());
+                        ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj, true);
+                        Notification::make()->title('Cambio registrado')->body('Área del equipo actualizada correctamente')->success()->send();
+                    } else {
+                        $record->solicitarCambioArea($data['departamento_id'], $data['area_id'], $data['aula'] ?? null, null, $data['motivo'] ?? null, auth()->id());
+                        ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj, false);
+                        Notification::make()->title('Cambio registrado')->body('Solicitud de cambio de área enviada a revisión')->warning()->send();
+                    }
+
+                    $this->replaceMountedAction('checklistCambioArea', ['id' => $record->getKey(), 'record' => $record->getKey()]);
+                } catch (ValidationException $e) {
+                    $mensaje = collect($e->errors())->flatten()->first() ?: 'No se pudo procesar el cambio de área.';
+                    Notification::make()
+                        ->title('No se pudo realizar el cambio de área')
+                        ->body($mensaje)
+                        ->warning()
+                        ->persistent()
+                        ->send();
+                } catch (ModelNotFoundException) {
+                    Notification::make()
+                        ->title('Registro no disponible')
+                        ->body('Este equipo ya no está disponible o fue eliminado por otro usuario.')
+                        ->warning()
+                        ->send();
+                } catch (AuthorizationException $e) {
+                    Notification::make()
+                        ->title('Acción no autorizada')
+                        ->body($e->getMessage() ?: 'No tienes permisos para realizar esta acción.')
+                        ->danger()
+                        ->send();
+                } catch (\Throwable $e) {
+                    Log::error("Error en cambio de área equipo #{$record->id_inventario}: " . $e->getMessage());
+                    Notification::make()
+                        ->title('Error inesperado')
+                        ->body('Ocurrió un problema al cambiar de área. Intenta de nuevo o contacta al administrador.')
+                        ->danger()
+                        ->send();
+                }
             });
     }
 
@@ -247,14 +350,53 @@ trait ConAccionesDashboard
             ->form(ConModalesBajaCambio::getModalBajaFormSchema())
             ->modalSubmitActionLabel($esDirecto ? 'Confirmar baja' : 'Solicitar baja')
             ->modalCancelActionLabel('Cancelar')
-            ->action(function (Inventario $record, array $data) use ($esDirecto) {
-                $datosAdicionales = ConModalesBajaCambio::extraerDatosAdicionalesBaja($data);
-                if ($esDirecto) {
-                    $record->darBajaDirecta($data['motivo_baja'], $data['observaciones_baja'], auth()->id(), $datosAdicionales);
-                    Notification::make()->title('Equipo dado de baja correctamente')->success()->send();
-                } else {
-                    $record->solicitarBaja($data['motivo_baja'], $data['observaciones_baja'], auth()->id(), $datosAdicionales);
-                    Notification::make()->title('Solicitud de baja enviada a revisión')->warning()->send();
+            ->action(function (?Inventario $record, array $data) use ($esDirecto) {
+                if (! $record) {
+                    Notification::make()
+                        ->title('Registro no disponible')
+                        ->body('Este equipo ya no está disponible o fue eliminado por otro usuario.')
+                        ->warning()
+                        ->send();
+
+                    return;
+                }
+
+                try {
+                    $datosAdicionales = ConModalesBajaCambio::extraerDatosAdicionalesBaja($data);
+                    if ($esDirecto) {
+                        $record->darBajaDirecta($data['motivo_baja'], $data['observaciones_baja'], auth()->id(), $datosAdicionales);
+                        Notification::make()->title('Equipo dado de baja correctamente')->success()->send();
+                    } else {
+                        $record->solicitarBaja($data['motivo_baja'], $data['observaciones_baja'], auth()->id(), $datosAdicionales);
+                        Notification::make()->title('Solicitud de baja enviada a revisión')->warning()->send();
+                    }
+                } catch (ValidationException $e) {
+                    $mensaje = collect($e->errors())->flatten()->first() ?: 'No se pudo procesar la baja del equipo.';
+                    Notification::make()
+                        ->title('No se pudo procesar la baja')
+                        ->body($mensaje)
+                        ->warning()
+                        ->persistent()
+                        ->send();
+                } catch (ModelNotFoundException) {
+                    Notification::make()
+                        ->title('Registro no disponible')
+                        ->body('Este equipo ya no está disponible o fue eliminado por otro usuario.')
+                        ->warning()
+                        ->send();
+                } catch (AuthorizationException $e) {
+                    Notification::make()
+                        ->title('Acción no autorizada')
+                        ->body($e->getMessage() ?: 'No tienes permisos para realizar esta acción.')
+                        ->danger()
+                        ->send();
+                } catch (\Throwable $e) {
+                    Log::error("Error en baja de equipo #{$record->id_inventario}: " . $e->getMessage());
+                    Notification::make()
+                        ->title('Error inesperado')
+                        ->body('Ocurrió un problema al dar de baja el equipo. Intenta de nuevo o contacta al administrador.')
+                        ->danger()
+                        ->send();
                 }
             });
     }

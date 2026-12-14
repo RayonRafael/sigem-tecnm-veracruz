@@ -23,9 +23,10 @@
     $chartType = $rep['chart']['type'] ?? 'bar';
     $isPieOrDonut = in_array($chartType, ['pie', 'doughnut'], true);
     $isHorizontalBar = ($rep['chart']['options']['indexAxis'] ?? 'x') === 'y';
+    $dataLoaded = (bool) ($rep['data_loaded'] ?? true);
 
     $rawChartData = $rep['chart']['datasets'][0]['data'] ?? [];
-    $esVacio = $totalFilas === 0 || (count($rawChartData) === 1 && ($rawChartData[0] === 0 || ($rep['chart']['labels'][0] ?? '') === 'Sin registros'));
+    $esVacio = ! $dataLoaded || $totalFilas === 0 || (count($rawChartData) === 1 && ($rawChartData[0] === 0 || ($rep['chart']['labels'][0] ?? '') === 'Sin registros'));
     $datosGrafica = $esVacio ? [] : $rawChartData;
     $numPuntos = count($datosGrafica);
     $chartHash = md5(json_encode($rep['chart'] ?? []));
@@ -78,13 +79,21 @@
          wire:key="sigem-chart-box-{{ $repId }}-{{ $chartHash }}"
          x-data="sigemChartComponent(@js($rep['chart'] ?? null))"
          x-init="initChart(); $nextTick(() => ensureRendered());">
-        @if ($numPuntos > 0)
+        @if (! $dataLoaded)
+            <div class="sin-grafica" role="status" aria-live="polite" style="padding: 28px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1; font-size: 13.5px; display:flex; align-items:center; justify-content:center; gap:8px;">
+                <svg class="sigem-btn-spinner" viewBox="0 0 24 24" fill="none" style="width:16px;height:16px;" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity="0.25"></circle>
+                    <path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+                </svg>
+                <span>Cargando datos de la gráfica...</span>
+            </div>
+        @elseif ($numPuntos > 0)
             <div class="sigem-chart-canvas-wrap {{ $isPieOrDonut ? 'sigem-chart-radial-wrap' : 'sigem-chart-wide-wrap' }}"
                  style="min-height: {{ $canvasHeight }}px; height: {{ $canvasHeight }}px; position: relative; overflow: visible;">
                 <canvas x-ref="canvas" role="img" aria-label="Gráfica: {{ $tituloUi }}"></canvas>
             </div>
         @else
-            <div class="sin-grafica" style="padding: 24px; text-align: center; color: #94a3b8; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1; font-size: 13.5px;">
+            <div class="sin-grafica" style="padding: 24px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1; font-size: 13.5px;">
                 📊 Datos insuficientes para gráfica
             </div>
         @endif
@@ -114,15 +123,21 @@
         <div style="display: inline-flex; align-items: center; gap: 8px;">
             <button type="button"
                     wire:click="exportarNuevoReporte('{{ $repId }}', 'xlsx')"
+                    wire:loading.attr="disabled"
+                    wire:target="exportarNuevoReporte('{{ $repId }}', 'xlsx')"
                     class="sigem-btn-primary"
                     title="Descargar como archivo XLSX de Excel">
-                ↓ Excel
+                <span wire:loading.remove wire:target="exportarNuevoReporte('{{ $repId }}', 'xlsx')">↓ Excel</span>
+                <span wire:loading wire:target="exportarNuevoReporte('{{ $repId }}', 'xlsx')" class="sigem-btn-loading-content">Generando...</span>
             </button>
             <button type="button"
                     wire:click="exportarNuevoReporte('{{ $repId }}', 'csv')"
+                    wire:loading.attr="disabled"
+                    wire:target="exportarNuevoReporte('{{ $repId }}', 'csv')"
                     class="sigem-rep-btn-sec"
                     title="Descargar como archivo CSV">
-                ↓ CSV
+                <span wire:loading.remove wire:target="exportarNuevoReporte('{{ $repId }}', 'csv')">↓ CSV</span>
+                <span wire:loading wire:target="exportarNuevoReporte('{{ $repId }}', 'csv')" class="sigem-btn-loading-content">Generando...</span>
             </button>
         </div>
     </div>
@@ -162,7 +177,7 @@
 
     {{-- Pie con conteo y paginación (10 por página) --}}
     <div class="sigem-rep-principal-footer">
-        <div class="sigem-rep-meta">
+        <div class="sigem-rep-meta" aria-live="polite">
             @if ($totalFilas === 0)
                 Mostrando 0 de 0 registros
             @elseif ($totalFilas <= $porPagina)

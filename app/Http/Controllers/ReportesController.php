@@ -22,11 +22,26 @@ class ReportesController
      */
     public function export(ExportReporteRequest $request, string $tipo): Response
     {
-        return SigemReportExporter::export(
-            $request->tipoCanonico(),
-            $request->filtros(),
-            $request->formatoNormalizado()
-        );
+        try {
+            return SigemReportExporter::export(
+                $request->tipoCanonico(),
+                $request->filtros(),
+                $request->formatoNormalizado()
+            );
+        } catch (HttpExceptionInterface|ModelNotFoundException $e) {
+            throw $e;
+        } catch (\RuntimeException $e) {
+            return $this->responderErrorDocumento($request, 422, 'No se pudo exportar el reporte', $e->getMessage());
+        } catch (\Throwable $e) {
+            Log::error("Error exportando reporte {$tipo}: " . $e->getMessage());
+
+            return $this->responderErrorDocumento(
+                $request,
+                500,
+                'Error al exportar el reporte',
+                'Ocurrió un error al generar el archivo. Intenta de nuevo o contacta al administrador.'
+            );
+        }
     }
 
     /**
@@ -104,15 +119,31 @@ class ReportesController
         } catch (HttpExceptionInterface|ModelNotFoundException $e) {
             throw $e;
         } catch (\RuntimeException $e) {
-            return response()->json([
-                'message' => $e->getMessage(),
-            ], 422);
+            return $this->responderErrorDocumento($request, 422, 'No se pudo generar el documento', $e->getMessage());
         } catch (\Throwable $e) {
             Log::error("Error generando PDF {$tipo} #{$id}: " . $e->getMessage());
 
-            return response()->json([
-                'message' => 'Error al generar el documento. Contacte al administrador.',
-            ], 500);
+            return $this->responderErrorDocumento(
+                $request,
+                500,
+                'Error al generar el documento',
+                'Error al generar el documento. Contacte al administrador.'
+            );
         }
+    }
+
+    protected function responderErrorDocumento(Request $request, int $status, string $titulo, string $mensaje): Response
+    {
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $mensaje,
+            ], $status);
+        }
+
+        return response()->view('errors.pdf-error', [
+            'codigo' => $status,
+            'titulo' => $titulo,
+            'mensaje' => $mensaje,
+        ], $status);
     }
 }

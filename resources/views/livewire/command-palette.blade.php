@@ -99,6 +99,12 @@
                     @keydown.up.prevent="moverSel(-1)"
                     @keydown.enter.prevent="navegar()"
                 >
+                <span wire:loading wire:target="q" aria-label="Buscando..." style="display:inline-flex;align-items:center;color:var(--sig-accent, #1b65d4);">
+                    <svg class="sigem-btn-spinner" viewBox="0 0 24 24" fill="none" style="width:16px;height:16px;" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity="0.25"></circle>
+                        <path d="M4 12a8 8 0 018-8" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+                    </svg>
+                </span>
                 <button
                     type="button"
                     @click="cerrar()"
@@ -110,7 +116,7 @@
             </div>
 
             {{-- Lista de resultados agrupados --}}
-            <div id="sigem-pal-listbox" class="sigem-pal-list" role="listbox">
+            <div id="sigem-pal-listbox" class="sigem-pal-list" role="listbox" aria-live="polite">
                 @php $currentIndex = 0; @endphp
                 @forelse ($grupos as $grupoNombre => $items)
                     <div class="sigem-pal-g" role="presentation">{{ $grupoNombre }}</div>

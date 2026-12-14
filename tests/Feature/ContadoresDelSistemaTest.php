@@ -344,7 +344,7 @@ class ContadoresDelSistemaTest extends TestCase
         $htmlBit = Livewire::test(ConfiguracionPage::class)
             ->call('setTab', 'bitacora')
             ->html();
-        preg_match('/<span class="sigem-mod-pill">(\d+)\s+eventos registrados<\/span>/', $htmlBit, $mTotal);
+        preg_match('/<span class="sigem-mod-pill"[^>]*>(\d+)\s+eventos registrados<\/span>/', $htmlBit, $mTotal);
         $this->assertNotEmpty($mTotal);
         $this->assertSame(Activity::count(), (int) $mTotal[1]);
     }
