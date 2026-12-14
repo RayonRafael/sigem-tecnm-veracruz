@@ -198,45 +198,12 @@
   }
 }
 
+/* Tamaños de iconos de fila unificados a 32px en _badges-btns.scss */
 .fi-ta-actions-cell :is(.fi-ta-actions button, button),
 .sigem-dash-btn,
 .sigem-cat-btn {
   width: var(--sig-btn-h-sm, 32px) !important;
   height: var(--sig-btn-h-sm, 32px) !important;
-  min-width: var(--sig-btn-h-sm, 32px) !important;
-  min-height: var(--sig-btn-h-sm, 32px) !important;
-  flex-shrink: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border-radius: var(--sig-btn-radius) !important;
-  border: 1px solid var(--sig-border) !important;
-  background: #fff !important;
-  color: var(--sig-neutral) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer !important;
-  line-height: 1 !important;
-  transition: background-color .15s ease, color .15s ease, border-color .15s ease !important;
-
-  svg {
-    width: var(--sig-icon-sm) !important;
-    height: var(--sig-icon-sm) !important;
-    display: block !important;
-  }
-
-  &:hover {
-    color: var(--sig-primary) !important;
-    background: #eff6ff !important;
-    border-color: #bfdbfe !important;
-  }
-
-  &.fi-icon-btn-danger:hover,
-  &.btn-icon--danger:hover {
-    color: var(--sig-danger) !important;
-    background: #fef2f2 !important;
-    border-color: #fecaca !important;
-  }
 }
 
 /* Toolbar: compactar Exportar + Buscar + Filtros */

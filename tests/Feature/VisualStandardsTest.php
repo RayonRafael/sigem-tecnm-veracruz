@@ -233,4 +233,79 @@ class VisualStandardsTest extends TestCase
         $this->assertStringContainsString('sigem-btn sigem-btn--danger sigem-btn--md', $sideBaja);
         $this->assertStringNotContainsString('background: #dc2626', $sideBaja);
     }
+
+    // =========================================================================
+    // GRUPO 5: ICONOS CON COLOR SEMÁNTICO SIEMPRE VISIBLE + FOOTER 1 LÍNEA
+    // =========================================================================
+
+    public function test_iconos_tabla_ver_editar_tienen_color_azul_siempre_visible(): void
+    {
+        $scss = file_get_contents(public_path('css/scss/_badges-btns.scss'));
+        $this->assertNotFalse($scss);
+
+        $this->assertStringContainsString('color: #2563eb !important;', $scss);
+        $this->assertStringContainsString('background: #eff6ff !important;', $scss);
+        $this->assertStringContainsString('border: 1px solid #bfdbfe !important;', $scss);
+    }
+
+    public function test_iconos_tabla_autorizar_completar_tienen_color_verde_siempre_visible(): void
+    {
+        $scss = file_get_contents(public_path('css/scss/_badges-btns.scss'));
+        $this->assertNotFalse($scss);
+
+        $this->assertStringContainsString('color: #059669 !important;', $scss);
+        $this->assertStringContainsString('background: #ecfdf5 !important;', $scss);
+        $this->assertStringContainsString('border-color: #a7f3d0 !important;', $scss);
+    }
+
+    public function test_iconos_tabla_rechazar_cancelar_eliminar_tienen_color_rojo_siempre_visible(): void
+    {
+        $scss = file_get_contents(public_path('css/scss/_badges-btns.scss'));
+        $this->assertNotFalse($scss);
+
+        $this->assertStringContainsString('color: #dc2626 !important;', $scss);
+        $this->assertStringContainsString('background: #fef2f2 !important;', $scss);
+        $this->assertStringContainsString('border-color: #fecaca !important;', $scss);
+    }
+
+    public function test_iconos_tabla_tienen_fondo_claro_sin_override_transparente_u_oscuro(): void
+    {
+        $overrides = file_get_contents(public_path('css/scss/_filament-overrides.scss'));
+        $tablesOv = file_get_contents(public_path('css/scss/_tables-overrides.scss'));
+        $filas = file_get_contents(resource_path('views/components/dashboard/table-filas.blade.php'));
+
+        $this->assertNotFalse($overrides);
+        $this->assertNotFalse($tablesOv);
+        $this->assertNotFalse($filas);
+
+        $this->assertStringNotContainsString('tbody td.fi-ta-actions-cell :is(button, a)', $overrides);
+        $this->assertStringNotContainsString('background: #334155', $tablesOv);
+        $this->assertStringContainsString('sigem-icon-btn--view', $filas);
+        $this->assertStringContainsString('sigem-icon-btn--edit', $filas);
+        $this->assertStringContainsString('sigem-icon-btn--danger', $filas);
+    }
+
+    public function test_footer_de_modales_usa_flex_wrap_nowrap_en_desktop(): void
+    {
+        $forms = file_get_contents(public_path('css/scss/_forms.scss'));
+        $modals = file_get_contents(public_path('css/scss/_modals.scss'));
+
+        $this->assertNotFalse($forms);
+        $this->assertNotFalse($modals);
+
+        $this->assertStringContainsString('flex-wrap: nowrap !important;', $forms);
+        $this->assertStringContainsString('flex-wrap: nowrap !important;', $modals);
+        $this->assertStringContainsString('@media (max-width: 768px)', $forms);
+    }
+
+    public function test_footer_de_slide_over_mantiene_orden_peligro_pdf_cerrar_primario_en_una_linea(): void
+    {
+        $forms = file_get_contents(public_path('css/scss/_forms.scss'));
+        $this->assertNotFalse($forms);
+
+        $this->assertStringContainsString('.fi-btn-color-danger:not([type="submit"])', $forms);
+        $this->assertStringContainsString('.sigem-pdf-btn', $forms);
+        $this->assertStringContainsString('button.fi-btn-color-gray:not(.sigem-pdf-btn)', $forms);
+        $this->assertStringContainsString('white-space: nowrap !important;', $forms);
+    }
 }

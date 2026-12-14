@@ -199,7 +199,7 @@
                     <div class="fi-ta-actions sigem-actions-modern">
                         <button type="button"
                                 wire:click="verEquipo({{ $inv->id_inventario ?? $inv->id }})"
-                                class="fi-icon-btn sigem-dash-btn btn-icon"
+                                class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--view btn-icon"
                                 title="Ver detalle"
                                 aria-label="Ver detalle">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
@@ -209,7 +209,7 @@
                         </button>
                         <button type="button"
                                 wire:click="editarEquipo({{ $inv->id_inventario ?? $inv->id }})"
-                                class="fi-icon-btn sigem-dash-btn btn-icon"
+                                class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--edit btn-icon"
                                 title="Modificar"
                                 aria-label="Modificar">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
@@ -220,7 +220,7 @@
                         @if($panel === 'admin')
                             <button type="button"
                                     wire:click="eliminarEquipo({{ $inv->id_inventario ?? $inv->id }})"
-                                    class="fi-icon-btn sigem-dash-btn fi-icon-btn-danger btn-icon btn-icon--danger"
+                                    class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--danger fi-icon-btn-danger btn-icon btn-icon--danger"
                                     title="Eliminar"
                                     aria-label="Eliminar">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">

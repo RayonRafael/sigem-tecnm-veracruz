@@ -626,47 +626,66 @@ header.fi-header p.fi-header-subheading,
   min-height: auto !important;
 }
 
-/* 2. Clase base unificada para iconos de fila (Heroicons 16px en botón 32×32px) */
-.sigem-icon-btn,
-.fi-ta-actions-cell .fi-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* 2. Iconos de fila unificados: color semántico SIEMPRE visible (32×32px, Heroicons 16px) */
+:is(.sigem-icon-btn, .sigem-dash-btn, .sigem-cat-btn, .fi-ta-actions-cell :is(button, a, .fi-icon-btn)) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   width: var(--sig-btn-h-sm) !important;
   height: var(--sig-btn-h-sm) !important;
-  padding: 0;
+  min-width: var(--sig-btn-h-sm) !important;
+  min-height: var(--sig-btn-h-sm) !important;
+  margin: 0 !important;
+  padding: 0 !important;
   border-radius: var(--sig-btn-radius) !important;
-  border: 1px solid var(--sig-border) !important;
-  background: var(--sig-surface) !important;
-  color: var(--sig-neutral) !important;
-  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
-  cursor: pointer;
-  flex-shrink: 0;
+  border: 1px solid #bfdbfe !important;
+  background: #eff6ff !important;
+  color: #2563eb !important;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
   text-decoration: none;
 
   svg {
     width: var(--sig-icon-sm) !important;
     height: var(--sig-icon-sm) !important;
+    color: currentColor !important;
+    display: block !important;
   }
 
-  &:hover,
-  &.sigem-action-edit:hover {
-    color: var(--sig-primary) !important;
-    background: #eff6ff !important;
-    border-color: #bfdbfe !important;
+  &:is(:hover, .sigem-action-edit:hover) {
+    color: #1d4ed8 !important;
+    background: #dbeafe !important;
+    border-color: #93c5fd !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(37, 99, 235, .15);
   }
 
-  &.sigem-icon-btn--success:hover,
-  &.fi-color-success:hover {
-    color: var(--sig-success) !important;
+  /* Verde: Autorizar / Completar / Entregar / Aprobar */
+  &:is(.sigem-icon-btn--success, .fi-color-success, [title*="Autorizar"], [title*="Completar"], [title*="Entregar"], [title*="Aprobar"]) {
+    color: #059669 !important;
     background: #ecfdf5 !important;
     border-color: #a7f3d0 !important;
+
+    &:hover {
+      color: #047857 !important;
+      background: #d1fae5 !important;
+      border-color: #6ee7b7 !important;
+      box-shadow: 0 2px 4px rgba(5, 150, 105, .15);
+    }
   }
 
-  &.sigem-icon-btn--danger:hover,
-  &.fi-color-danger:hover {
-    color: var(--sig-danger) !important;
+  /* Rojo: Rechazar / Cancelar / Eliminar / Purgar / Desactivar */
+  &:is(.sigem-icon-btn--danger, .fi-color-danger, .fi-icon-btn-danger, .btn-icon--danger, [title*="Rechazar"], [title*="Cancelar"], [title*="Eliminar"], [title*="Purgar"], [title*="Desactivar"]) {
+    color: #dc2626 !important;
     background: #fef2f2 !important;
     border-color: #fecaca !important;
+
+    &:hover {
+      color: #b91c1c !important;
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+      box-shadow: 0 2px 4px rgba(220, 38, 38, .15);
+    }
   }
 }

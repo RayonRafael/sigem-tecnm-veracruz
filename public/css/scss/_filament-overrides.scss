@@ -800,27 +800,6 @@ header.fi-topbar nav>div.ms-auto,
   tbody tr:focus-within .fi-ta-actions {
     opacity: 1;
   }
-
-  tbody td.fi-ta-actions-cell :is(button, a) {
-    width: 30px;
-    height: 30px;
-    border-radius: 6px !important;
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    transition: all 0.15s ease !important;
-
-    &:hover {
-      background: var(--sm-bg, var(--sigem-cat-bg, #f1f5f9)) !important;
-      color: var(--sm-text, var(--sigem-cat-text, #374151)) !important;
-    }
-
-    &.fi-icon-btn-danger:hover,
-    &[title*="Eliminar"]:hover {
-      background: #fef2f2 !important;
-      color: #dc2626 !important;
-    }
-  }
 }
 
 @media (hover: none) {

@@ -67,16 +67,19 @@
   width: 100% !important;
 }
 
-/* Botones dentro del footer de slide-over */
+/* Botones dentro del footer de slide-over (compactos para caber en 1 sola línea) */
 .fi-modal-slide-over-window {
 
   .fi-modal-footer .fi-btn,
   .fi-form-actions .fi-btn {
-    border-radius: 8px !important;
-    padding: 9px 20px !important;
-    font-size: 14px !important;
-    font-weight: 500 !important;
-    line-height: 1.4 !important;
+    border-radius: var(--sig-btn-radius) !important;
+    height: 36px !important;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
     cursor: pointer !important;
   }
 
@@ -146,7 +149,8 @@ body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-topbar nav {
    ========================================================================== */
 .fi-modal-slide-over-window .fi-modal-footer-actions,
 .fi-modal-slide-over-window .fi-form-actions {
-  gap: 10px !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
   position: relative !important;
   bottom: auto !important;
 }
@@ -262,44 +266,47 @@ body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-topbar nav {
     margin-bottom: 16px !important;
   }
 
-  // FIX 2: Footer bipolar — Cancelar (izq) + Confirmar (der)
+  // Footer en UNA sola línea: [Peligro] [PDFs] ... [Cerrar/Cancelar] [Primario/Éxito]
   .fi-modal-footer-actions {
-    justify-content: space-between !important;
-    flex-wrap: wrap !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    width: 100% !important;
   }
 
-  // En formularios Crear/Editar: Cancelar a la izquierda, Confirmar a la derecha
-  &:has(.fi-fo-component-ctn) .fi-modal-footer-actions button.fi-btn-color-gray,
-  &:has(.fi-fo-component-ctn) .fi-modal-footer-actions button[x-on\:click*="close"],
-  &:has(form) .fi-modal-footer-actions button.fi-btn-color-gray,
-  &:has(form) .fi-modal-footer-actions button[x-on\:click*="close"] {
-    order: -1 !important;
-    margin-right: auto !important;
-    margin-left: 0 !important;
-  }
-
-  &:has(.fi-fo-component-ctn) .fi-modal-footer-actions button.fi-btn-color-primary,
-  &:has(.fi-fo-component-ctn) .fi-modal-footer-actions button[type="submit"],
-  &:has(form) .fi-modal-footer-actions button.fi-btn-color-primary,
-  &:has(form) .fi-modal-footer-actions button[type="submit"] {
-    order: 2 !important;
-    margin-left: auto !important;
-    margin-right: 0 !important;
-  }
-
-  // En vista Detalle/Ver: Atajos de acción (Editar/Eliminar) a la izquierda, Cerrar a la derecha
-  .fi-modal-footer-actions button.fi-btn-color-warning,
-  .fi-modal-footer-actions button.fi-btn-color-danger {
+  .fi-modal-footer-actions :is(button, a).fi-btn-color-danger:not([type="submit"]),
+  .fi-modal-footer-actions :is(button, a).fi-btn-color-warning:not([type="submit"]) {
     order: -2 !important;
-    margin-left: 0 !important;
-    margin-right: 8px !important;
+    margin: 0 !important;
   }
 
-  &:not(:has(.fi-fo-component-ctn)) .fi-modal-footer-actions button[x-on\:click*="close"],
-  &:not(:has(.fi-fo-component-ctn)) .fi-modal-footer-actions button.fi-btn-color-gray {
-    order: 2 !important;
+  .fi-modal-footer-actions :is(button, a).sigem-pdf-btn {
+    order: -1 !important;
+    margin: 0 !important;
+  }
+
+  .fi-modal-footer-actions button[x-on\:click*="close"],
+  .fi-modal-footer-actions button.fi-btn-color-gray:not(.sigem-pdf-btn) {
+    order: 1 !important;
     margin-left: auto !important;
     margin-right: 0 !important;
+  }
+
+  .fi-modal-footer-actions button[type="submit"],
+  .fi-modal-footer-actions button.fi-btn-color-primary,
+  .fi-modal-footer-actions button.fi-btn-color-success {
+    order: 2 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  @media (max-width: 768px) {
+    .fi-modal-footer-actions {
+      flex-wrap: wrap !important;
+    }
   }
 }
 
