@@ -153,13 +153,14 @@
     button.classList.add('is-loading');
     button.setAttribute('aria-busy', 'true');
 
-    // Deshabilitar de forma diferida para no bloquear el submit/wire:click inicial
-    // mientras prevenimos dobles clics inmediatos (UX-03)
-    queueMicrotask(() => {
+    // Deshabilitar en el siguiente macrotask (setTimeout 0) DESPUÉS de que termine
+    // el despacho completo del click y la activación nativa del submit del form.
+    // (queueMicrotask corre antes del evento submit y aborta <button type="submit">.)
+    setTimeout(() => {
       if (button.dataset.sigemLoading === 'true') {
         button.disabled = true;
       }
-    });
+    }, 0);
 
     // Desduplicar cualquier spinner nativo redundante antes de proceder
     deduplicateButtonSpinners(button);
@@ -240,19 +241,24 @@
 
     if (button.disabled || button.getAttribute('aria-disabled') === 'true') return;
 
+    // Si es submit de un formulario con errores de validación HTML5, no entrar en loading
+    if (button.type === 'submit' && button.form && !button.form.checkValidity()) {
+      return;
+    }
+
     // Feedback inmediato al iniciar descarga de PDF (UX-13)
     if (button.classList.contains('sigem-pdf-btn') || button.classList.contains('sigem-pdf-row-btn')) {
       showCustomToast('Generando documento PDF...', 'info', 4000);
     }
 
-    if (
+    const tieneAccionServidor = Boolean(
       button.type === 'submit' ||
-      button.classList.contains('fi-btn') ||
+      button.getAttribute('wire:click') ||
       button.classList.contains('sigem-rep-btn-primary') ||
-      button.classList.contains('sigem-rep-btn-sec') ||
-      button.classList.contains('sigem-btn-primary') ||
-      button.getAttribute('wire:click')
-    ) {
+      button.classList.contains('sigem-btn-primary')
+    );
+
+    if (tieneAccionServidor) {
       applyButtonLoading(button);
     }
   }, true);

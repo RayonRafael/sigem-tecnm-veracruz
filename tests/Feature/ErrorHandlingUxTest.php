@@ -150,6 +150,16 @@ class ErrorHandlingUxTest extends TestCase
         $this->assertStringNotContainsString('reintentando...', $js);
     }
 
+    public function test_regresion_sigem_network_js_usa_set_timeout_no_queue_microtask_para_disabled(): void
+    {
+        $js = file_get_contents(public_path('js/sigem-network.js'));
+        $this->assertNotFalse($js);
+
+        $this->assertStringContainsString('setTimeout(() => {', $js);
+        $this->assertStringNotContainsString('queueMicrotask(', $js);
+        $this->assertStringContainsString('button.form.checkValidity()', $js);
+    }
+
     public function test_ux02_baja_equipo_en_mantenimiento_muestra_notificacion_en_dashboard(): void
     {
         $equipo = $this->crearEquipo(['estado' => EstadoInventario::EnMantenimiento->value]);
