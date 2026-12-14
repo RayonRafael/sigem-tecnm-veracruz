@@ -204,10 +204,9 @@
                     @if ($tieneFiltrosActivos)
                         <button type="button"
                                 wire:click="limpiarFiltros"
-                                class="sigem-rep-btn-sec"
-                                style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;"
+                                class="sigem-btn sigem-btn--danger-ghost sigem-btn--sm"
                                 title="Restablecer filtros">
-                            ✕ Quitar filtros
+                            Quitar filtros
                         </button>
                     @endif
                 </div>

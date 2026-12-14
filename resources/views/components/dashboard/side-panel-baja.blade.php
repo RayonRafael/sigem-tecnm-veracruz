@@ -77,8 +77,7 @@
             wire:confirm="{{ $panel === 'admin' ? '¿Confirmas dar de baja los equipos seleccionados? Esta acción pasará los equipos a Dado de baja.' : '¿Confirmas enviar la solicitud de baja para los equipos seleccionados?' }}"
             wire:loading.attr="disabled"
             wire:target="ejecutarBajaSlideOver"
-            class="sigem-btn-primary"
-            style="background: #dc2626; border-color: #dc2626; padding: 8px 18px; font-size: 13.5px;">
+            class="sigem-btn sigem-btn--danger sigem-btn--md">
         <span wire:loading.remove wire:target="ejecutarBajaSlideOver">{{ $panel === 'admin' ? 'Dar de baja' : 'Solicitar baja' }}</span>
         <span wire:loading wire:target="ejecutarBajaSlideOver">Procesando...</span>
     </button>

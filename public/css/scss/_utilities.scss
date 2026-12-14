@@ -384,42 +384,141 @@ table {
   align-items: center;
 }
 
-/* Botón primario general estilo SIGEM */
-.sigem-btn-primary {
-  padding: 6px 14px;
-  border-radius: 8px;
-  background: var(--sig-primary);
-  color: #fff !important;
-  font-size: 14px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
+/* Sistema unificado de botones SIGEM (4 colores + 3 tamaños) */
+.sigem-btn,
+.sigem-pagination-btn,
+.sigem-btn-primary,
+.sigem-rep-btn-primary,
+.sigem-rep-btn-sec {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  transition: background-color .15s ease, box-shadow .15s ease, color .15s ease;
+  border-radius: var(--sig-btn-radius) !important;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+  cursor: pointer;
+  white-space: nowrap;
   text-decoration: none;
+  border: 1px solid transparent;
+
+  svg {
+    width: var(--sig-icon-sm);
+    height: var(--sig-icon-sm);
+    flex-shrink: 0;
+  }
+
+  &:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+  }
 }
 
-.sigem-btn-primary:hover {
-  background: var(--sig-primary-dark);
-  box-shadow: 0 3px 9px rgba(27, 101, 212, .32);
+.sigem-btn--sm,
+.sigem-pagination-btn {
+  height: var(--sig-btn-h-sm);
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.sigem-btn--md,
+.sigem-btn-primary,
+.sigem-rep-btn-primary,
+.sigem-rep-btn-sec {
+  height: var(--sig-btn-h-md) !important;
+  padding: 0 16px !important;
+  font-size: 14px !important;
+}
+
+.sigem-btn--lg {
+  height: var(--sig-btn-h-lg);
+  padding: 0 20px;
+  font-size: 14.5px;
+  border-radius: 10px !important;
+}
+
+.sigem-btn--primary,
+.sigem-btn-primary,
+.sigem-rep-btn-primary {
+  background: var(--sig-primary);
+  border-color: var(--sig-primary);
   color: #fff !important;
+
+  &:hover {
+    background: var(--sig-primary-dark);
+    border-color: var(--sig-primary-dark);
+    box-shadow: 0 3px 9px rgba(27, 101, 212, .28);
+    color: #fff !important;
+  }
+}
+
+.sigem-btn--success {
+  background: var(--sig-success);
+  border-color: var(--sig-success);
+  color: #fff !important;
+
+  &:hover {
+    background: var(--sig-success-dark);
+    border-color: var(--sig-success-dark);
+  }
+}
+
+.sigem-btn--danger {
+  background: var(--sig-danger);
+  border-color: var(--sig-danger);
+  color: #fff !important;
+
+  &:hover {
+    background: var(--sig-danger-dark);
+    border-color: var(--sig-danger-dark);
+  }
+}
+
+.sigem-btn--neutral,
+.sigem-pagination-btn,
+.sigem-rep-btn-sec {
+  background: var(--sig-neutral-bg);
+  color: #334155 !important;
+  border-color: var(--sig-neutral-border);
+
+  &:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a !important;
+  }
+}
+
+.sigem-btn--danger-ghost {
+  background: #fef2f2;
+  color: var(--sig-danger) !important;
+  border-color: #fca5a5;
+
+  &:hover {
+    background: #fee2e2;
+    border-color: #f87171;
+    color: var(--sig-danger-dark) !important;
+  }
 }
 
 /* Acciones de tabla como iconos */
 .fi-ta-actions .fi-icon-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: var(--sig-btn-h-sm);
+  height: var(--sig-btn-h-sm);
+  border-radius: var(--sig-btn-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   transition: background-color .15s ease, color .15s ease, border-color .15s ease;
-}
 
-.fi-ta-actions .fi-icon-btn:hover {
-  background: var(--sig-bg);
+  svg {
+    width: var(--sig-icon-sm);
+    height: var(--sig-icon-sm);
+  }
+
+  &:hover {
+    background: #eff6ff;
+  }
 }
 
 /* Acciones de página / encabezado (Fase final) */

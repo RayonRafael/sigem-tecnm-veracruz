@@ -190,47 +190,8 @@
   font-weight: 600;
 }
 
-/* Botones reporte */
+/* Botones reporte consolidados en _utilities.scss (.sigem-rep-btn-primary / .sigem-rep-btn-sec) */
 .sigem-rep {
-  &-btn-primary {
-    padding: 5px 12px !important;
-    border-radius: 6px !important;
-    background: var(--sig-primary);
-    color: #fff;
-    font-size: 13px !important;
-    font-weight: 600;
-    border: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
-
-    &:hover {
-      background: var(--sig-primary-dark);
-      box-shadow: 0 3px 9px rgba(27, 101, 212, .32);
-    }
-  }
-
-  &-btn-sec {
-    padding: 5px 12px !important;
-    border-radius: 6px !important;
-    background: var(--sig-surface);
-    color: var(--sig-text);
-    border: 1px solid var(--sig-border);
-    font-size: 13px !important;
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
-
-    &:hover {
-      background: var(--sig-bg);
-      border-color: var(--sig-border-strong);
-    }
-  }
 
   // Visor de reporte
   &-view {

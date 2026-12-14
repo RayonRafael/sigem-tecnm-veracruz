@@ -53,21 +53,10 @@ class MantenimientoAcciones
     {
         $footerActions = $esAdmin
             ? [
-                Tables\Actions\Action::make('autorizar_slideover')
-                    ->label('✓ Autorizar servicio')
-                    ->color('primary')
-                    ->icon('heroicon-m-check')
-                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('mantenimiento.completar')))
-                    ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
-                    ->requiresConfirmation()
-                    ->modalHeading('Autorizar mantenimiento')
-                    ->modalDescription('El reporte pasará a En proceso y el equipo permanecerá en estado En mantenimiento.')
-                    ->modalSubmitActionLabel('Sí, autorizar')
-                    ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo autorizar', fn (Mantenimiento $m) => static::autorizarMantenimiento($m))),
                 Tables\Actions\Action::make('rechazar_slideover')
-                    ->label('✕ Rechazar')
+                    ->label('Rechazar')
                     ->color('danger')
-                    ->icon('heroicon-m-x-mark')
+                    ->icon('heroicon-m-x-circle')
                     ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('mantenimiento.completar')))
                     ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
                     ->requiresConfirmation()
@@ -75,6 +64,18 @@ class MantenimientoAcciones
                     ->modalDescription('El reporte quedará marcado como cancelado y el equipo volverá a su estado correspondiente.')
                     ->modalSubmitActionLabel('Sí, rechazar')
                     ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo rechazar', fn (Mantenimiento $m) => static::rechazarMantenimiento($m))),
+                Tables\Actions\Action::make('cancelar_slideover')
+                    ->label('Cancelar mantenimiento')
+                    ->color('danger')
+                    ->icon('heroicon-m-no-symbol')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && (auth()->user()?->esAdmin() || auth()->user()?->can('mantenimiento.completar'))))
+                    ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::EnProceso->value)
+                    ->requiresConfirmation()
+                    ->modalHeading('Cancelar mantenimiento en curso')
+                    ->modalDescription('El servicio se cancelará y el equipo volverá a Asignado o Disponible según su área.')
+                    ->modalSubmitActionLabel('Sí, cancelar')
+                    ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo cancelar', fn (Mantenimiento $m) => static::cancelarMantenimiento($m))),
+                ...static::getAccionesPdfMantenimiento(true),
                 Tables\Actions\Action::make('completar_slideover')
                     ->label('Completar')
                     ->color('success')
@@ -86,18 +87,17 @@ class MantenimientoAcciones
                     ->form(MantenimientoFormSchema::getCompletarFormSchema())
                     ->modalSubmitActionLabel('Completar')
                     ->action(fn (?Mantenimiento $record, array $data) => static::ejecutarAccionSegura($record, 'No se pudo completar', fn (Mantenimiento $m) => static::completarMantenimiento($m, $data))),
-                Tables\Actions\Action::make('cancelar_slideover')
-                    ->label('Cancelar mantenimiento')
-                    ->color('danger')
-                    ->icon('heroicon-o-x-circle')
-                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && (auth()->user()?->esAdmin() || auth()->user()?->can('mantenimiento.completar'))))
-                    ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::EnProceso->value)
+                Tables\Actions\Action::make('autorizar_slideover')
+                    ->label('Autorizar servicio')
+                    ->color('primary')
+                    ->icon('heroicon-m-check-circle')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('mantenimiento.completar')))
+                    ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
                     ->requiresConfirmation()
-                    ->modalHeading('Cancelar mantenimiento en curso')
-                    ->modalDescription('El servicio se cancelará y el equipo volverá a Asignado o Disponible según su área.')
-                    ->modalSubmitActionLabel('Sí, cancelar')
-                    ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo cancelar', fn (Mantenimiento $m) => static::cancelarMantenimiento($m))),
-                ...static::getAccionesPdfMantenimiento(true),
+                    ->modalHeading('Autorizar mantenimiento')
+                    ->modalDescription('El reporte pasará a En proceso y el equipo permanecerá en estado En mantenimiento.')
+                    ->modalSubmitActionLabel('Sí, autorizar')
+                    ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo autorizar', fn (Mantenimiento $m) => static::autorizarMantenimiento($m))),
             ]
             : static::getAccionesPdfMantenimiento(true);
 
@@ -129,10 +129,10 @@ class MantenimientoAcciones
     {
         return Tables\Actions\Action::make('autorizar')
             ->iconButton()
-            ->color('success')
-            ->icon('heroicon-m-check')
-            ->tooltip('Autorizar')
-            ->extraAttributes(['title' => 'Autorizar'])
+            ->color('primary')
+            ->icon('heroicon-m-check-circle')
+            ->tooltip('Autorizar mantenimiento')
+            ->extraAttributes(['title' => 'Autorizar mantenimiento'])
             ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('mantenimiento.completar')))
             ->visible(fn (Mantenimiento $record): bool => $record->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
             ->requiresConfirmation()
@@ -146,10 +146,10 @@ class MantenimientoAcciones
     {
         return Tables\Actions\Action::make('completar')
             ->iconButton()
-            ->color('info')
+            ->color('success')
             ->icon('heroicon-m-check-badge')
-            ->tooltip('Completar')
-            ->extraAttributes(['title' => 'Completar'])
+            ->tooltip('Completar mantenimiento')
+            ->extraAttributes(['title' => 'Completar mantenimiento'])
             ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('mantenimiento.completar')))
             ->visible(fn (Mantenimiento $record): bool => $record->estado === EstadoMantenimiento::EnProceso->value)
             ->modalHeading(fn (Mantenimiento $record) => 'Completar mantenimiento #' . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
@@ -165,7 +165,7 @@ class MantenimientoAcciones
             ->label('Cancelar mantenimiento')
             ->iconButton()
             ->color('danger')
-            ->icon('heroicon-o-x-circle')
+            ->icon('heroicon-m-no-symbol')
             ->tooltip('Cancelar mantenimiento')
             ->extraAttributes(['title' => 'Cancelar mantenimiento'])
             ->authorize(fn (): bool => (bool) (auth()->user()?->activo && (auth()->user()?->esAdmin() || auth()->user()?->can('mantenimiento.completar'))))
@@ -348,16 +348,18 @@ class MantenimientoAcciones
         $sufijo = $enSlideOver ? 'Detalle' : '';
 
         $ordenTrabajo = Tables\Actions\Action::make('ordenTrabajo' . $sufijo)
-            ->label('📄 Orden de Trabajo')
-            ->color('primary')
-            ->tooltip('📄 Orden de Trabajo')
+            ->label('Orden de Trabajo')
+            ->color('gray')
+            ->icon('heroicon-m-document-text')
+            ->tooltip('Descargar Orden de Trabajo (PDF)')
             ->visible(fn (?Mantenimiento $record): bool => static::puedeDescargarOrdenTrabajo($record))
             ->action(fn (Mantenimiento $record) => SigemPdfGenerator::descargarOrdenTrabajo($record));
 
         $listaVerificacion = Tables\Actions\Action::make('listaVerificacion' . $sufijo)
-            ->label('📄 Lista Verificación')
-            ->color('primary')
-            ->tooltip('📄 Lista Verificación')
+            ->label('Lista Verificación')
+            ->color('gray')
+            ->icon('heroicon-m-clipboard-document-check')
+            ->tooltip('Descargar Lista de Verificación (PDF)')
             ->visible(fn (?Mantenimiento $record): bool => static::puedeDescargarListaVerificacion($record))
             ->action(fn (Mantenimiento $record) => SigemPdfGenerator::descargarListaVerificacion($record));
 
@@ -365,13 +367,13 @@ class MantenimientoAcciones
             $ordenTrabajo->extraAttributes(['class' => 'sigem-pdf-btn']);
             $listaVerificacion->extraAttributes(['class' => 'sigem-pdf-btn']);
         } else {
-            $ordenTrabajo->icon('heroicon-o-document-text')->iconButton()->extraAttributes([
+            $ordenTrabajo->iconButton()->extraAttributes([
                 'class' => 'sigem-pdf-row-btn',
-                'title' => '📄 Orden de Trabajo',
+                'title' => 'Descargar Orden de Trabajo (PDF)',
             ]);
-            $listaVerificacion->icon('heroicon-o-clipboard-document-check')->iconButton()->extraAttributes([
+            $listaVerificacion->iconButton()->extraAttributes([
                 'class' => 'sigem-pdf-row-btn',
-                'title' => '📄 Lista Verificación',
+                'title' => 'Descargar Lista de Verificación (PDF)',
             ]);
         }
 

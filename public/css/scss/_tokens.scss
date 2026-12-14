@@ -48,6 +48,25 @@ $bp-xl: 1280px;
   --sig-info-light: #e0f2fe;
   --sig-border-strong: #cbd5e1;
 
+  /* Tokens de botones e iconos (Estándar Visual SIGEM) */
+  --sig-success: #059669;
+  --sig-success-dark: #047857;
+  --sig-danger: #dc2626;
+  --sig-danger-dark: #b91c1c;
+  --sig-warning: #d97706;
+  --sig-neutral: #64748b;
+  --sig-neutral-bg: #ffffff;
+  --sig-neutral-border: #cbd5e1;
+
+  --sig-btn-radius: 8px;
+  --sig-btn-h-sm: 32px;
+  --sig-btn-h-md: 38px;
+  --sig-btn-h-lg: 44px;
+
+  --sig-icon-sm: 16px;
+  --sig-icon-md: 18px;
+  --sig-icon-lg: 20px;
+
   /* Z-index centralizado (CSS-07) */
   --z-sticky: 20;
   --z-topbar: 40;

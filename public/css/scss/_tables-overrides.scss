@@ -198,21 +198,45 @@
   }
 }
 
-.fi-ta-actions-cell .fi-ta-actions button,
-.fi-ta-actions-cell button {
-  width: 26px !important;
-  height: 26px !important;
-  min-width: 26px !important;
-  min-height: 26px !important;
+.fi-ta-actions-cell :is(.fi-ta-actions button, button),
+.sigem-dash-btn,
+.sigem-cat-btn {
+  width: var(--sig-btn-h-sm, 32px) !important;
+  height: var(--sig-btn-h-sm, 32px) !important;
+  min-width: var(--sig-btn-h-sm, 32px) !important;
+  min-height: var(--sig-btn-h-sm, 32px) !important;
   flex-shrink: 0 !important;
   margin: 0 !important;
-  border-radius: 6px !important;
-  border: 1px solid var(--sig-border, #e5e7eb) !important;
-  background: #ffffff !important;
+  padding: 0 !important;
+  border-radius: var(--sig-btn-radius) !important;
+  border: 1px solid var(--sig-border) !important;
+  background: #fff !important;
+  color: var(--sig-neutral) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 0 !important;
+  cursor: pointer !important;
+  line-height: 1 !important;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease !important;
+
+  svg {
+    width: var(--sig-icon-sm) !important;
+    height: var(--sig-icon-sm) !important;
+    display: block !important;
+  }
+
+  &:hover {
+    color: var(--sig-primary) !important;
+    background: #eff6ff !important;
+    border-color: #bfdbfe !important;
+  }
+
+  &.fi-icon-btn-danger:hover,
+  &.btn-icon--danger:hover {
+    color: var(--sig-danger) !important;
+    background: #fef2f2 !important;
+    border-color: #fecaca !important;
+  }
 }
 
 /* Toolbar: compactar Exportar + Buscar + Filtros */
@@ -336,34 +360,7 @@
   }
 }
 
-.sigem-dash-btn {
-  width: 26px !important;
-  height: 26px !important;
-  min-width: 26px !important;
-  min-height: 26px !important;
-  flex-shrink: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border-radius: 6px !important;
-  border: 1px solid var(--sig-border, #e5e7eb) !important;
-  background: #ffffff !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
-  line-height: 1 !important;
-
-  &:hover {
-    background: #f8fafc !important;
-    border-color: #cbd5e1 !important;
-  }
-
-  &::before {
-    font-size: 13px !important;
-    line-height: 1 !important;
-  }
-}
+/* .sigem-dash-btn unificado arriba con .sigem-cat-btn (32×32px Heroicons) */
 
 /* Tablas de Catálogos (Configuración — tabla moderna con paleta dinámica --sigem-cat-*) */
 .sigem-cat-table {
@@ -707,56 +704,7 @@
   overflow: visible !important;
 }
 
-/* Botones de acción compactos de 26px en catálogos */
-.sigem-cat-btn {
-  width: 26px !important;
-  height: 26px !important;
-  min-width: 26px !important;
-  min-height: 26px !important;
-  flex-shrink: 0;
-  margin: 0;
-  padding: 0 !important;
-  border-radius: 6px;
-  border: 1px solid var(--sig-border, #e5e7eb);
-  background: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  line-height: 1;
-
-  &:hover {
-    background: #f8fafc;
-    border-color: #cbd5e1;
-  }
-
-  svg {
-    display: none !important;
-  }
-
-  &::before {
-    font-size: 13px;
-    line-height: 1;
-  }
-
-  &[title*="Ver"]::before,
-  &[title*="Ver detalle"]::before,
-  &.sigem-action-view::before {
-    content: "👁";
-  }
-
-  &[title*="Editar"]::before,
-  &[title*="Modificar"]::before,
-  &.sigem-action-edit::before {
-    content: "✏️";
-  }
-
-  &[title*="Eliminar"]::before,
-  &.sigem-action-delete::before {
-    content: "🗑️";
-  }
-}
+/* .sigem-cat-btn unificado arriba con .sigem-dash-btn (32×32px Heroicons) */
 
 /* ==========================================================================
    Búsqueda individual, filas de filtro y limpieza de tablas Filament

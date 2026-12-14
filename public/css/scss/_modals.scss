@@ -652,9 +652,9 @@
 /* 3. Desplazamiento del contenido principal y overlay transparente (Corrección 2) */
 .fi-main,
 .fi-topbar {
-  transition: width .25s cubic-bezier(.4, 0, .2, 1),
-    max-width .25s cubic-bezier(.4, 0, .2, 1),
-    margin-right .25s cubic-bezier(.4, 0, .2, 1);
+  transition: width .3s cubic-bezier(.4, 0, .2, 1),
+    max-width .3s cubic-bezier(.4, 0, .2, 1),
+    margin-right .3s cubic-bezier(.4, 0, .2, 1);
 }
 
 html,
@@ -680,8 +680,9 @@ body {
     overflow-x: hidden !important;
   }
 
-  /* Ocultar el overlay oscuro para que el contenido comprimido sea visible */
-  .fi-modal.fi-modal-open:has(.fi-modal-slide-over-window) .fi-modal-close-overlay {
+  /* Ocultar el overlay oscuro para que el contenido comprimido sea visible.
+     Sin .fi-modal-open para evitar flash oscuro durante los 300ms de x-transition:leave. */
+  .fi-modal:has(.fi-modal-slide-over-window) .fi-modal-close-overlay {
     background: transparent !important;
     background-color: transparent !important;
     backdrop-filter: none !important;

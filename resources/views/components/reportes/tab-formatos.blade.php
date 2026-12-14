@@ -120,9 +120,8 @@
                 @if ($tieneFiltrosFmt)
                     <button type="button"
                             wire:click="limpiarFiltrosFormatos"
-                            class="sigem-btn-export-csv"
-                            style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;">
-                        ✕ Quitar filtros
+                            class="sigem-btn sigem-btn--danger-ghost sigem-btn--sm">
+                        Quitar filtros
                     </button>
                 @endif
             </div>

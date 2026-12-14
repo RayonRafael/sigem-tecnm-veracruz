@@ -305,35 +305,35 @@ class SolicitudAcciones
     {
         $footerActions = $esAdmin
             ? [
-                Tables\Actions\Action::make('autorizar_slideover')
-                    ->label('✓ Autorizar')
-                    ->color('success')
-                    ->icon('heroicon-m-check')
-                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('solicitudes.autorizar')))
-                    ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Pendiente')
-                    ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('autorizar', '{$record?->getKey()}')"),
                 Tables\Actions\Action::make('rechazar_slideover')
-                    ->label('✕ Rechazar')
+                    ->label('Rechazar')
                     ->color('danger')
-                    ->icon('heroicon-m-x-mark')
+                    ->icon('heroicon-m-x-circle')
                     ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('aprobaciones.rechazar')))
                     ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Pendiente')
                     ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('rechazar', '{$record?->getKey()}')"),
-                Tables\Actions\Action::make('completar_slideover')
-                    ->label('✓ Completar / Entregar')
-                    ->color('primary')
-                    ->icon('heroicon-o-check-badge')
-                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('solicitudes.completar')))
-                    ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Autorizado')
-                    ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('completar', '{$record?->getKey()}')"),
                 Tables\Actions\Action::make('cancelar_slideover')
-                    ->label('Cancelar')
+                    ->label('Cancelar solicitud')
                     ->color('danger')
-                    ->icon('heroicon-o-x-circle')
+                    ->icon('heroicon-m-no-symbol')
                     ->authorize(fn (): bool => (bool) (auth()->user()?->activo && (auth()->user()?->esAdmin() || auth()->user()?->can('aprobaciones.rechazar'))))
                     ->visible(fn (?Solicitud $record): bool => in_array($record?->estado, ['Pendiente', 'Autorizado'], true))
                     ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('cancelar', '{$record?->getKey()}')"),
                 ...static::getAccionesPdfSolicitud(true),
+                Tables\Actions\Action::make('completar_slideover')
+                    ->label('Completar / Entregar')
+                    ->color('success')
+                    ->icon('heroicon-m-check-badge')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('solicitudes.completar')))
+                    ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Autorizado')
+                    ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('completar', '{$record?->getKey()}')"),
+                Tables\Actions\Action::make('autorizar_slideover')
+                    ->label('Autorizar')
+                    ->color('primary')
+                    ->icon('heroicon-m-check-circle')
+                    ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('solicitudes.autorizar')))
+                    ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Pendiente')
+                    ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('autorizar', '{$record?->getKey()}')"),
             ]
             : static::getAccionesPdfSolicitud(true);
 
@@ -370,12 +370,12 @@ class SolicitudAcciones
     public static function autorizarAction(): Tables\Actions\Action
     {
         return Tables\Actions\Action::make('autorizar')
-            ->label('✓ Autorizar')
+            ->label('Autorizar')
             ->iconButton()
-            ->color('success')
-            ->icon('heroicon-m-check')
-            ->tooltip('Autorizar')
-            ->extraAttributes(['title' => 'Autorizar'])
+            ->color('primary')
+            ->icon('heroicon-m-check-circle')
+            ->tooltip('Autorizar solicitud')
+            ->extraAttributes(['title' => 'Autorizar solicitud'])
             ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('solicitudes.autorizar')))
             ->visible(fn (Solicitud $record): bool => $record->estado === 'Pendiente')
             ->requiresConfirmation()
@@ -396,12 +396,12 @@ class SolicitudAcciones
     public static function rechazarAction(): Tables\Actions\Action
     {
         return Tables\Actions\Action::make('rechazar')
-            ->label('✕ Rechazar')
+            ->label('Rechazar')
             ->iconButton()
             ->color('danger')
-            ->icon('heroicon-m-x-mark')
-            ->tooltip('Rechazar')
-            ->extraAttributes(['title' => 'Rechazar'])
+            ->icon('heroicon-m-x-circle')
+            ->tooltip('Rechazar solicitud')
+            ->extraAttributes(['title' => 'Rechazar solicitud'])
             ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('aprobaciones.rechazar')))
             ->visible(fn (Solicitud $record): bool => $record->estado === 'Pendiente')
             ->requiresConfirmation()
@@ -424,10 +424,10 @@ class SolicitudAcciones
         return Tables\Actions\Action::make('completar')
             ->label('Completar / Entregar')
             ->iconButton()
-            ->icon('heroicon-o-check-badge')
-            ->color('primary')
-            ->tooltip('Completar / Entregar')
-            ->extraAttributes(['title' => 'Completar / Entregar'])
+            ->icon('heroicon-m-check-badge')
+            ->color('success')
+            ->tooltip('Entregar solicitud')
+            ->extraAttributes(['title' => 'Entregar solicitud'])
             ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('solicitudes.completar')))
             ->visible(fn (Solicitud $record): bool => $record->estado === 'Autorizado')
             ->requiresConfirmation()
@@ -448,9 +448,9 @@ class SolicitudAcciones
     public static function cancelarAction(): Tables\Actions\Action
     {
         return Tables\Actions\Action::make('cancelar')
-            ->label('Cancelar')
+            ->label('Cancelar solicitud')
             ->iconButton()
-            ->icon('heroicon-o-x-circle')
+            ->icon('heroicon-m-no-symbol')
             ->color('danger')
             ->tooltip('Cancelar solicitud')
             ->extraAttributes(['title' => 'Cancelar solicitud'])
@@ -499,18 +499,19 @@ class SolicitudAcciones
         $sufijo = $enSlideOver ? 'Detalle' : '';
 
         $acta = Tables\Actions\Action::make('actaEntrega' . $sufijo)
-            ->label('📄 Acta de Entrega')
-            ->color('primary')
-            ->tooltip('📄 Acta de Entrega')
+            ->label('Acta de Entrega')
+            ->color('gray')
+            ->icon('heroicon-m-document-text')
+            ->tooltip('Descargar Acta de Entrega (PDF)')
             ->visible(fn (?Solicitud $record): bool => static::puedeDescargarActaEntrega($record))
             ->action(fn (Solicitud $record) => SigemPdfGenerator::descargarActaEntrega($record));
 
         if ($enSlideOver) {
             $acta->extraAttributes(['class' => 'sigem-pdf-btn']);
         } else {
-            $acta->icon('heroicon-o-document-text')->iconButton()->extraAttributes([
+            $acta->iconButton()->extraAttributes([
                 'class' => 'sigem-pdf-row-btn',
-                'title' => '📄 Acta de Entrega',
+                'title' => 'Descargar Acta de Entrega (PDF)',
             ]);
         }
 

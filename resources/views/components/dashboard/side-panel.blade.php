@@ -5,14 +5,20 @@
     'modificarCampo' => '',
 ])
 
-@if(count($selectedRows ?? []) > 0)
-    <aside class="sigem-selection-side-panel"
-           role="complementary"
-           aria-label="Acciones para equipos seleccionados"
-           x-data
-           x-show="$wire.showSidePanel || ($wire.selectedRows && $wire.selectedRows.length > 0)"
-           @keydown.escape.window="if ($wire.selectedRows && $wire.selectedRows.length > 0) { $wire.deseleccionarTodos(); }"
-           x-cloak>
+<div x-data
+     x-show="$wire.showSidePanel || ($wire.selectedRows && $wire.selectedRows.length > 0)"
+     x-transition:enter="transition ease-out duration-200"
+     x-transition:enter-start="opacity-0 translate-x-4"
+     x-transition:enter-end="opacity-100 translate-x-0"
+     x-transition:leave="transition ease-in duration-150"
+     x-transition:leave-start="opacity-100 translate-x-0"
+     x-transition:leave-end="opacity-0 translate-x-4"
+     @keydown.escape.window="if ($wire.selectedRows && $wire.selectedRows.length > 0) { $wire.deseleccionarTodos(); }"
+     x-cloak>
+    @if(count($selectedRows ?? []) > 0)
+        <aside class="sigem-selection-side-panel"
+               role="complementary"
+               aria-label="Acciones para equipos seleccionados">
         @php
             $cantSel = count($selectedRows);
             $selectedRecords = ! empty($selectedRows)
@@ -156,5 +162,6 @@
                 :todos-los-deptos="$todosLosDeptos"
             />
         @endif
-    </aside>
-@endif
+        </aside>
+    @endif
+</div>

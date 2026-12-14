@@ -84,9 +84,9 @@ class VerDetalleAction
                     }),
 
                 Tables\Actions\Action::make('aprobar_cambio')
-                    ->label('✓ Aprobar cambio')
+                    ->label('Aprobar cambio')
                     ->color('success')
-                    ->icon('heroicon-m-check')
+                    ->icon('heroicon-m-check-circle')
                     ->authorize(fn (): bool => (bool) auth()->user()?->esAdmin())
                     ->visible(fn (?Inventario $record) => $record && $record->estado === 'Cambio de área' && InventarioResource::esAdmin())
                     ->requiresConfirmation()
@@ -102,9 +102,9 @@ class VerDetalleAction
                     }),
 
                 Tables\Actions\Action::make('rechazar_cambio')
-                    ->label('✕ Rechazar cambio')
+                    ->label('Rechazar cambio')
                     ->color('danger')
-                    ->icon('heroicon-m-x-mark')
+                    ->icon('heroicon-m-x-circle')
                     ->authorize(fn (): bool => (bool) auth()->user()?->esAdmin())
                     ->visible(fn (?Inventario $record) => $record && $record->estado === 'Cambio de área' && InventarioResource::esAdmin())
                     ->form([
@@ -126,9 +126,10 @@ class VerDetalleAction
                     }),
 
                 Tables\Actions\Action::make('Cambio de Área')
-                    ->label('📄 Formato Cambio de Área')
-                    ->color('info')
-                    ->icon('heroicon-o-arrow-path')
+                    ->label('Formato Cambio de Área')
+                    ->color('gray')
+                    ->icon('heroicon-m-document-text')
+                    ->extraAttributes(['class' => 'sigem-pdf-btn'])
                     ->url(fn (Inventario $record) => route('pdf.cambio.area', $record))
                     ->openUrlInNewTab()
                     ->visible(fn (Inventario $record) => (bool) $record->aprobado),
@@ -158,9 +159,9 @@ class VerDetalleAction
                     }),
 
                 Tables\Actions\Action::make('aprobar_baja')
-                    ->label('✓ Aprobar baja')
+                    ->label('Aprobar baja')
                     ->color('success')
-                    ->icon('heroicon-m-check')
+                    ->icon('heroicon-m-check-circle')
                     ->authorize(fn (): bool => (bool) auth()->user()?->esAdmin())
                     ->visible(fn (?Inventario $record) => $record && $record->estado === 'Solicitud de baja' && InventarioResource::esAdmin())
                     ->requiresConfirmation()
@@ -176,9 +177,9 @@ class VerDetalleAction
                     }),
 
                 Tables\Actions\Action::make('rechazar_baja')
-                    ->label('✕ Rechazar baja')
+                    ->label('Rechazar baja')
                     ->color('danger')
-                    ->icon('heroicon-m-x-mark')
+                    ->icon('heroicon-m-x-circle')
                     ->authorize(fn (): bool => (bool) auth()->user()?->esAdmin())
                     ->visible(fn (?Inventario $record) => $record && $record->estado === 'Solicitud de baja' && InventarioResource::esAdmin())
                     ->form([

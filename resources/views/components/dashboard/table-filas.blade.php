@@ -242,9 +242,8 @@
                             <div style="margin-top: 12px;">
                                 <button type="button"
                                         wire:click="resetTableColumnSearches"
-                                        class="sigem-rep-btn-sec"
-                                        style="color: #dc2626; border-color: #fca5a5; background: #fef2f2;">
-                                    ✕ Quitar filtros
+                                        class="sigem-btn sigem-btn--danger-ghost sigem-btn--sm">
+                                    Quitar filtros
                                 </button>
                             </div>
                         @else

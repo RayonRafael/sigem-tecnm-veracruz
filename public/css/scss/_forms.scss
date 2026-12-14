@@ -161,36 +161,41 @@ body:has(.fi-modal-open .fi-modal-slide-over-window) .fi-topbar nav {
    Mejora de diseño de formularios e infolists en slide-over + Botones catálogo
    ========================================================================== */
 
-/* Botones de acción en tablas de catálogo (Ver / Editar / Eliminar) */
+/* Botones de acción en tablas de catálogo (Ver / Editar / Eliminar) — unificados a 32×32px */
 .fi-icon-btn {
-  width: 30px;
-  height: 30px;
+  width: var(--sig-btn-h-sm, 32px);
+  height: var(--sig-btn-h-sm);
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
-  color: var(--sig-muted, #64748b);
-  background: var(--sig-surface, #ffffff);
-  border: 1px solid var(--sig-border, #e2e8f0);
+  border-radius: var(--sig-btn-radius);
+  color: var(--sig-neutral);
+  background: var(--sig-surface);
+  border: 1px solid var(--sig-border);
   cursor: pointer;
-  transition: all 0.15s ease;
-}
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 
-.fi-icon-btn:hover {
-  color: var(--sig-primary, #1b65d4);
-  background: var(--sig-bg, #f8fafc);
-  border-color: var(--sig-border-strong, #cbd5e1);
+  svg {
+    width: var(--sig-icon-sm);
+    height: var(--sig-icon-sm);
+  }
+
+  &:hover {
+    color: var(--sig-primary);
+    background: #eff6ff;
+    border-color: #bfdbfe;
+  }
 }
 
 .fi-icon-btn-danger {
-  color: var(--sig-muted, #64748b) !important;
-}
+  color: var(--sig-neutral) !important;
 
-.fi-icon-btn-danger:hover {
-  color: #dc2626 !important;
-  background: #fee2e2 !important;
-  border-color: #fca5a5 !important;
+  &:hover {
+    color: var(--sig-danger) !important;
+    background: #fef2f2 !important;
+    border-color: #fecaca !important;
+  }
 }
 
 /* Los grupos de campos sin doble recuadro */

@@ -616,7 +616,7 @@ header.fi-header p.fi-header-subheading,
 }
 
 /* ============================================
-   DISEÑO INVENTARIO: Toolbar compacta y acciones emoji
+   ESTÁNDAR VISUAL: Toolbar compacta e iconos de fila Heroicons (32×32px)
    ============================================ */
 
 /* 1. Toolbar compacta */
@@ -626,54 +626,47 @@ header.fi-header p.fi-header-subheading,
   min-height: auto !important;
 }
 
-/* 2. Emojis en acciones de fila (Aprobar, Autorizar, Rechazar, Completar, Detalle, Editar, Eliminar) */
-.fi-ta-actions-cell :is(button, a):is([title*="Aprobar"], [title*="Autorizar"], [x-tooltip*="Aprobar"], [x-tooltip*="Autorizar"])::before {
-  content: "✅" !important;
-  font-size: 14px !important;
-}
+/* 2. Clase base unificada para iconos de fila (Heroicons 16px en botón 32×32px) */
+.sigem-icon-btn,
+.fi-ta-actions-cell .fi-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sig-btn-h-sm) !important;
+  height: var(--sig-btn-h-sm) !important;
+  padding: 0;
+  border-radius: var(--sig-btn-radius) !important;
+  border: 1px solid var(--sig-border) !important;
+  background: var(--sig-surface) !important;
+  color: var(--sig-neutral) !important;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+  cursor: pointer;
+  flex-shrink: 0;
+  text-decoration: none;
 
-.fi-ta-actions-cell button[title*="Rechazar"]::before,
-.fi-ta-actions-cell button[x-tooltip*="Rechazar"]::before,
-.fi-ta-actions-cell a[title*="Rechazar"]::before {
-  content: "❌" !important;
-  font-size: 14px !important;
-}
+  svg {
+    width: var(--sig-icon-sm) !important;
+    height: var(--sig-icon-sm) !important;
+  }
 
-.fi-ta-actions-cell button[title*="Completar"]::before,
-.fi-ta-actions-cell button[x-tooltip*="Completar"]::before,
-.fi-ta-actions-cell a[title*="Completar"]::before {
-  content: "🏁" !important;
-  font-size: 14px !important;
-}
+  &:hover,
+  &.sigem-action-edit:hover {
+    color: var(--sig-primary) !important;
+    background: #eff6ff !important;
+    border-color: #bfdbfe !important;
+  }
 
-.fi-ta-actions-cell :is(button, a):not(.sigem-pdf-row-btn):is([title*="Ver detalle"], [title*="Detalle"], [x-tooltip*="Ver"], [x-tooltip*="Detalle"])::before {
-  content: "👁" !important;
-  font-size: 14px !important;
-}
+  &.sigem-icon-btn--success:hover,
+  &.fi-color-success:hover {
+    color: var(--sig-success) !important;
+    background: #ecfdf5 !important;
+    border-color: #a7f3d0 !important;
+  }
 
-.fi-ta-actions-cell button[title*="Editar"]::before,
-.fi-ta-actions-cell button[x-tooltip*="Editar"]::before,
-.fi-ta-actions-cell button[x-tooltip*="Edit"]::before,
-.fi-ta-actions-cell a[title*="Editar"]::before {
-  content: "✏️" !important;
-  font-size: 14px !important;
-}
-
-.fi-ta-actions-cell button[title*="Eliminar"]::before,
-.fi-ta-actions-cell button[x-tooltip*="Eliminar"]::before,
-.fi-ta-actions-cell button[wire\:click*="delete"]::before,
-.fi-ta-actions-cell a[title*="Eliminar"]::before {
-  content: "🗑️" !important;
-  font-size: 14px !important;
-}
-
-/* Ocultar iconos SVG dentro de botones de acción para dejar ver el emoji limpio */
-.fi-ta-actions-cell :is(button, a):not(.sigem-pdf-row-btn):is([title*="Aprobar"], [x-tooltip*="Aprobar"],
-  [title*="Autorizar"], [x-tooltip*="Autorizar"],
-  [title*="Rechazar"], [x-tooltip*="Rechazar"],
-  [title*="Completar"], [x-tooltip*="Completar"],
-  [title*="Ver detalle"], [title*="Detalle"], [x-tooltip*="Ver"], [x-tooltip*="Detalle"],
-  [title*="Editar"], [x-tooltip*="Editar"], [x-tooltip*="Edit"],
-  [title*="Eliminar"], [x-tooltip*="Eliminar"]) svg {
-  display: none !important;
+  &.sigem-icon-btn--danger:hover,
+  &.fi-color-danger:hover {
+    color: var(--sig-danger) !important;
+    background: #fef2f2 !important;
+    border-color: #fecaca !important;
+  }
 }

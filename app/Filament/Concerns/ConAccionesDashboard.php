@@ -27,7 +27,8 @@ trait ConAccionesDashboard
     {
         $action = CreateAction::make('registrarEquipo')
             ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('create', Inventario::class)))
-            ->label("\u{FF0B} Registrar equipo")
+            ->label('Registrar equipo')
+            ->icon('heroicon-m-plus')
             ->model(Inventario::class)
             ->slideOver()
             ->modalHeading('📦 Crear equipo')
@@ -260,6 +261,8 @@ trait ConAccionesDashboard
         return Action::make($esDirecto ? 'cambiarArea' : 'solicitarCambioArea')
             ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($esDirecto ? ($record ? auth()->user()?->can('update', $record) : auth()->user()?->can('viewAny', Inventario::class)) : auth()->user()?->can('viewAny', Inventario::class))))
             ->label($esDirecto ? 'Cambiar área' : 'Solicitar cambio de área')
+            ->color('primary')
+            ->icon('heroicon-m-arrows-right-left')
             ->slideOver()
             ->modalHeading($esDirecto ? 'Cambiar área de equipo' : 'Solicitar cambio de área')
             ->modalDescription($esDirecto
@@ -336,6 +339,8 @@ trait ConAccionesDashboard
         return Action::make($esDirecto ? 'darBaja' : 'solicitarBaja')
             ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($esDirecto ? ($record ? auth()->user()?->can('delete', $record) : auth()->user()?->can('viewAny', Inventario::class)) : auth()->user()?->can('viewAny', Inventario::class))))
             ->label($esDirecto ? 'Dar de baja' : 'Solicitar baja')
+            ->color('danger')
+            ->icon('heroicon-m-exclamation-triangle')
             ->slideOver()
             ->modalHeading($esDirecto ? 'Confirmar baja de equipo' : 'Solicitar baja de equipo')
             ->modalDescription($esDirecto

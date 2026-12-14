@@ -21,9 +21,9 @@
         @if($inventariosPaginados->hasPages())
             <div style="display: flex; align-items: center; gap: 4px;">
                 @if($inventariosPaginados->onFirstPage())
-                    <button type="button" disabled style="opacity: 0.5; padding: 5px 10px; font-size: 13px; border: 1px solid var(--sig-border); border-radius: 6px; background: white; cursor: not-allowed;">Anterior</button>
+                    <button type="button" disabled class="sigem-pagination-btn">← Anterior</button>
                 @else
-                    <button type="button" wire:click="previousPage" style="padding: 5px 10px; font-size: 13px; border: 1px solid var(--sig-border); border-radius: 6px; background: white; cursor: pointer;">Anterior</button>
+                    <button type="button" wire:click="previousPage" class="sigem-pagination-btn">← Anterior</button>
                 @endif
 
                 <span style="padding: 5px 10px; font-size: 13px; font-weight: 600; color: var(--sig-text);">
@@ -31,9 +31,9 @@
                 </span>
 
                 @if($inventariosPaginados->hasMorePages())
-                    <button type="button" wire:click="nextPage" style="padding: 5px 10px; font-size: 13px; border: 1px solid var(--sig-border); border-radius: 6px; background: white; cursor: pointer;">Siguiente</button>
+                    <button type="button" wire:click="nextPage" class="sigem-pagination-btn">Siguiente →</button>
                 @else
-                    <button type="button" disabled style="opacity: 0.5; padding: 5px 10px; font-size: 13px; border: 1px solid var(--sig-border); border-radius: 6px; background: white; cursor: not-allowed;">Siguiente</button>
+                    <button type="button" disabled class="sigem-pagination-btn">Siguiente →</button>
                 @endif
             </div>
         @endif
