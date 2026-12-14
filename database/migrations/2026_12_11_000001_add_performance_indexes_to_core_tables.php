@@ -25,7 +25,9 @@ return new class extends Migration
             'sol_tipo_estado_idx' => ['tipo_movimiento', 'estado'],
         ],
         'detalle_solicitud' => [
-            // Prefijo no-FK para preservar intactos los índices de las 3 FKs en MySQL 9+
+            // Prefijo no-FK obligatorio en MySQL 9.7+: poner id_producto/id_solicitud/id_inventario al inicio
+            // desplaza el índice implícito de la FK y desactiva silenciosamente su enforcement en MySQL 9.7.1.
+            // (id_producto ya cuenta con índice propio detalle_solicitud_id_producto_foreign para stockDerivadoSql.)
             'det_sol_producto_solicitud_inv_idx' => ['created_at', 'id_producto', 'id_solicitud', 'id_inventario'],
         ],
         'mantenimiento' => [

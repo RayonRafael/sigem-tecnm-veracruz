@@ -230,6 +230,7 @@
 
   // Interceptar eventos de clic en botones de submit y acciones
   document.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
     const button = e.target.closest('button, [role="button"]');
     if (!button) return;
 
@@ -241,6 +242,25 @@
 
     if (button.disabled || button.getAttribute('aria-disabled') === 'true') return;
 
+    // NO aplicar loading a botones con wire:confirm (si el usuario cancela el diálogo, no habrá request Livewire)
+    if (
+      button.hasAttribute('wire:confirm') ||
+      button.closest('[wire\\:confirm]') ||
+      Array.from(button.attributes).some((attr) => attr.name.startsWith('wire:confirm'))
+    ) {
+      return;
+    }
+
+    // NO aplicar loading al botón compacto de cierre de sesión en el sidebar
+    if (
+      button.classList.contains('sigem-logout') ||
+      button.closest('.sigem-logout') ||
+      button.getAttribute('href')?.includes('logout') ||
+      button.textContent?.trim() === '⏻'
+    ) {
+      return;
+    }
+
     // Si es submit de un formulario con errores de validación HTML5, no entrar en loading
     if (button.type === 'submit' && button.form && !button.form.checkValidity()) {
       return;
@@ -251,9 +271,10 @@
       showCustomToast('Generando documento PDF...', 'info', 4000);
     }
 
+    const tieneWireClick = Array.from(button.attributes).some((attr) => attr.name.startsWith('wire:click'));
     const tieneAccionServidor = Boolean(
       button.type === 'submit' ||
-      button.getAttribute('wire:click') ||
+      tieneWireClick ||
       button.classList.contains('sigem-rep-btn-primary') ||
       button.classList.contains('sigem-btn-primary')
     );
@@ -262,6 +283,13 @@
       applyButtonLoading(button);
     }
   }, true);
+
+  // Resetear botones si el navegador restaura la página desde bfcache (botón Atrás)
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      resetAllLoadingButtons();
+    }
+  });
 
   // -------------------------------------------------------------
   // 2. BATCH 2B: Toasts de error de red, HTTP y timeout (UX-03, UX-13, UX-14)
@@ -327,12 +355,18 @@
     resetAllLoadingButtons();
   }
 
-  // Hook de Livewire para timeout (>5s) y fallos de solicitud (UX-03)
+  // Hook de Livewire v3 para timeout (>5s) y fallos HTTP/red (UX-03)
   function registerLivewireHooks() {
     if (!window.Livewire) return;
 
-    window.Livewire.hook('commit', ({ commit, respond, succeed, fail }) => {
+    window.Livewire.hook('request', ({ respond, succeed, fail }) => {
       activeRequests++;
+      let settled = false;
+      const settle = () => {
+        if (settled) return;
+        settled = true;
+        clearRequestState();
+      };
 
       if (!timeoutTimer) {
         timeoutTimer = setTimeout(() => {
@@ -343,15 +377,21 @@
       }
 
       respond(() => {
-        clearRequestState();
+        settle();
       });
 
-      fail((arg) => {
-        // SIEMPRE limpiar spinner y estado de carga ante cualquier error (UX-03)
-        clearRequestState();
+      succeed(() => {
+        resetAllLoadingButtons();
+      });
 
-        const status = arg?.status ?? arg?.response?.status;
-        if (status === 419) {
+      fail(({ status, content, preventDefault }) => {
+        // SIEMPRE limpiar spinner y estado de carga una sola vez ante cualquier error (UX-03)
+        settle();
+
+        if (!navigator.onLine || status === 0 || (status === 503 && content === null)) {
+          isOffline = true;
+          showNetworkToast('offline');
+        } else if (status === 419) {
           showCustomToast('Tu sesión expiró. Recarga la página para continuar.', 'warning', 10000);
         } else if (status === 403) {
           showCustomToast('No tienes permisos para realizar esta acción.', 'danger', 6000);
@@ -359,10 +399,20 @@
           showCustomToast('Demasiadas solicitudes. Espera un momento e intenta de nuevo.', 'warning', 8000);
         } else if (status >= 500) {
           showCustomToast('Ocurrió un error en el servidor. Intenta de nuevo o contacta al administrador.', 'danger', 8000);
-        } else if (status === 0 || !navigator.onLine) {
-          isOffline = true;
-          showNetworkToast('offline');
+        } else if (status >= 400) {
+          showCustomToast(`Error ${status}. Intenta de nuevo o recarga la página.`, 'danger', 6000);
         }
+
+        if (typeof preventDefault === 'function') {
+          preventDefault();
+        }
+      });
+    });
+
+    // Asegurar reseteo visual tras morph de commits exitosos
+    window.Livewire.hook('commit', ({ succeed }) => {
+      succeed(() => {
+        resetAllLoadingButtons();
       });
     });
   }

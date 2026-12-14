@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Schema;
 
-// Limpieza diaria alineada a las 21:00 America/Mexico_City (03:00 UTC, cron en render.yaml)
+// Limpieza diaria alineada a las 21:00 America/Mexico_City (complementada en docker/entrypoint.sh para Render Free)
 Schedule::command('activitylog:clean')->dailyAt('21:00');
 Schedule::command('auth:clear-resets')->dailyAt('21:00');
 

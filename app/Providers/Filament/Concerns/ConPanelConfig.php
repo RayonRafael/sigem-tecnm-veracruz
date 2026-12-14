@@ -87,8 +87,8 @@ trait ConPanelConfig
 <link rel="icon" type="image/svg+xml" href="/images/sigem-icon.svg?v=2">
 <link rel="shortcut icon" type="image/svg+xml" href="/images/sigem-icon.svg?v=2">
 <link rel="stylesheet" href="{{ asset('css/sigem-theme.css') }}?v={{ file_exists(public_path('css/sigem-theme.css')) ? filemtime(public_path('css/sigem-theme.css')) : 1 }}">
-<script src="{{ asset('js/sigem-network.js') }}" defer></script>
-<script src="{{ asset('js/sigem-titles.js') }}" defer></script>
+<script src="{{ asset('js/sigem-network.js') }}?v={{ file_exists(public_path('js/sigem-network.js')) ? filemtime(public_path('js/sigem-network.js')) : 1 }}" defer></script>
+<script src="{{ asset('js/sigem-titles.js') }}?v={{ file_exists(public_path('js/sigem-titles.js')) ? filemtime(public_path('js/sigem-titles.js')) : 1 }}" defer></script>
 BLADE);
     }
 

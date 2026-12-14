@@ -10,6 +10,9 @@ if (!window.sigemChartComponent) {
             observer: null,
             idleHandle: null,
             initialized: false,
+            _destroyed: false,
+            _retryCount: 0,
+            _retryTimer: null,
 
             initChart() {
                 if (!chartConfig || !this.$refs.canvas) return;
@@ -54,32 +57,50 @@ if (!window.sigemChartComponent) {
             },
 
             ensureRendered() {
-                if (!chartConfig || !this.$refs.canvas) return;
+                if (this._destroyed || !chartConfig || !this.$refs.canvas || !document.body.contains(this.$refs.canvas)) return;
                 if (this.chartInstance) {
                     try { this.chartInstance.resize(); } catch (e) {}
                     return;
                 }
                 if (this.$refs.canvas.offsetWidth === 0) {
-                    setTimeout(() => this.ensureRendered(), 60);
+                    if (this._retryCount >= 25) return;
+                    this._retryCount++;
+                    clearTimeout(this._retryTimer);
+                    this._retryTimer = setTimeout(() => {
+                        if (!this._destroyed) this.ensureRendered();
+                    }, 60);
                     return;
                 }
+                this._retryCount = 0;
                 this.initialized = true;
                 this.renderChart();
             },
 
             renderChart() {
-                if (!chartConfig || !this.$refs.canvas) return;
+                if (this._destroyed || !chartConfig || !this.$refs.canvas || !document.body.contains(this.$refs.canvas)) return;
 
                 if (this.$refs.canvas.offsetWidth === 0) {
                     this.initialized = false;
-                    setTimeout(() => this.ensureRendered(), 80);
+                    if (this._retryCount >= 25) return;
+                    this._retryCount++;
+                    clearTimeout(this._retryTimer);
+                    this._retryTimer = setTimeout(() => {
+                        if (!this._destroyed) this.ensureRendered();
+                    }, 80);
                     return;
                 }
 
                 if (typeof Chart === 'undefined') {
-                    setTimeout(() => this.renderChart(), 120);
+                    if (this._retryCount >= 25) return;
+                    this._retryCount++;
+                    clearTimeout(this._retryTimer);
+                    this._retryTimer = setTimeout(() => {
+                        if (!this._destroyed) this.renderChart();
+                    }, 120);
                     return;
                 }
+
+                this._retryCount = 0;
 
                 const ctx = this.$refs.canvas.getContext('2d');
                 if (!ctx) return;
@@ -286,6 +307,11 @@ if (!window.sigemChartComponent) {
             },
 
             destroy() {
+                this._destroyed = true;
+                if (this._retryTimer) {
+                    clearTimeout(this._retryTimer);
+                    this._retryTimer = null;
+                }
                 if (this.observer) {
                     this.observer.disconnect();
                     this.observer = null;

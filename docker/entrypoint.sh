@@ -24,4 +24,11 @@ php artisan route:cache
 php artisan view:cache
 php artisan icons:cache
 
+# Limpieza no bloqueante al arrancar contenedor (alternativa compatible con Render Free)
+(
+    php artisan activitylog:clean --no-interaction >/dev/null 2>&1 || true
+    php artisan auth:clear-resets --no-interaction >/dev/null 2>&1 || true
+    php artisan schedule:run --no-interaction >/dev/null 2>&1 || true
+) &
+
 exec apache2-foreground

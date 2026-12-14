@@ -17,3 +17,5 @@ screenshots/
 .phpunit*
 public/css/scss/
 DEPLOY.md
+backstop.json
+backstop_data/

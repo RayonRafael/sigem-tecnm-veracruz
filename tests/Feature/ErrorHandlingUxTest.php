@@ -574,4 +574,82 @@ class ErrorHandlingUxTest extends TestCase
         $this->assertStringContainsString('Anterior', __('pagination.previous'));
         $this->assertStringContainsString('Siguiente', __('pagination.next'));
     }
+
+    // =========================================================================
+    // GRUPO 5: BLOQUEADORES PRE-MERGE (FASE 1)
+    // =========================================================================
+
+    public function test_premerge_sigem_network_js_usa_hook_request_para_toasts_http(): void
+    {
+        $js = file_get_contents(public_path('js/sigem-network.js'));
+        $this->assertNotFalse($js);
+
+        $this->assertStringContainsString("Livewire.hook('request'", $js);
+        $this->assertStringContainsString('preventDefault()', $js);
+        $this->assertStringContainsString('let settled = false', $js);
+    }
+
+    public function test_premerge_sigem_network_js_excluye_wire_confirm_y_logout(): void
+    {
+        $js = file_get_contents(public_path('js/sigem-network.js'));
+        $this->assertNotFalse($js);
+
+        $this->assertStringContainsString("hasAttribute('wire:confirm')", $js);
+        $this->assertStringContainsString('sigem-logout', $js);
+    }
+
+    public function test_premerge_sigem_network_js_resetea_botones_en_pageshow_bfcache(): void
+    {
+        $js = file_get_contents(public_path('js/sigem-network.js'));
+        $this->assertNotFalse($js);
+
+        $this->assertStringContainsString("window.addEventListener('pageshow'", $js);
+        $this->assertStringContainsString('event.persisted', $js);
+    }
+
+    public function test_premerge_js_externos_tienen_cache_busting_con_filemtime(): void
+    {
+        $config = file_get_contents(app_path('Providers/Filament/Concerns/ConPanelConfig.php'));
+        $this->assertNotFalse($config);
+
+        $this->assertStringContainsString("filemtime(public_path('js/sigem-network.js'))", $config);
+        $this->assertStringContainsString("filemtime(public_path('js/sigem-titles.js'))", $config);
+
+        auth()->logout();
+        $response = $this->get('/admin/login');
+        $response->assertOk();
+        $response->assertSee('sigem-network.js?v=', false);
+        $response->assertSee('sigem-titles.js?v=', false);
+    }
+
+    public function test_premerge_render_yaml_sin_cron_plan_free_y_entrypoint_limpia_en_arranque(): void
+    {
+        $renderYaml = file_get_contents(base_path('render.yaml'));
+        $entrypoint = file_get_contents(base_path('docker/entrypoint.sh'));
+        $this->assertNotFalse($renderYaml);
+        $this->assertNotFalse($entrypoint);
+
+        $this->assertStringNotContainsString('type: cron', $renderYaml);
+        $this->assertStringContainsString('activitylog:clean', $entrypoint);
+        $this->assertStringContainsString('schedule:run', $entrypoint);
+    }
+
+    public function test_premerge_indice_detalle_solicitud_preserva_fk_en_mysql_y_indexa_id_producto(): void
+    {
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasIndex('detalle_solicitud', 'det_sol_producto_solicitud_inv_idx'));
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasIndex('detalle_solicitud', 'detalle_solicitud_id_producto_foreign'));
+    }
+
+    public function test_premerge_charts_js_con_tope_reintentos_y_dockerignore_excluye_backstop(): void
+    {
+        $chartsJs = file_get_contents(public_path('js/sigem-reportes-charts.js'));
+        $dockerignore = file_get_contents(base_path('.dockerignore'));
+        $this->assertNotFalse($chartsJs);
+        $this->assertNotFalse($dockerignore);
+
+        $this->assertStringContainsString('_retryCount', $chartsJs);
+        $this->assertStringContainsString('_destroyed = true', $chartsJs);
+        $this->assertStringContainsString('backstop.json', $dockerignore);
+        $this->assertStringContainsString('backstop_data/', $dockerignore);
+    }
 }
