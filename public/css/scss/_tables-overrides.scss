@@ -301,12 +301,12 @@
 }
 
 /* Restaurar iconos SVG en botones de la toolbar (Filtros, Alternar columnas, etc.) */
-.fi-ta-header-toolbar .fi-icon-btn svg,
-.fi-ta-header-toolbar button svg,
-.fi-ta-header-ctn .fi-icon-btn svg,
-.fi-ta-header-ctn .fi-ta-filters-dropdown svg,
-.fi-ta-header-ctn .fi-ta-col-toggle svg {
-  display: block !important;
+.fi-ta-header-toolbar .fi-icon-btn svg:not(.animate-spin),
+.fi-ta-header-toolbar button svg:not(.animate-spin),
+.fi-ta-header-ctn .fi-icon-btn svg:not(.animate-spin),
+.fi-ta-header-ctn .fi-ta-filters-dropdown svg:not(.animate-spin),
+.fi-ta-header-ctn .fi-ta-col-toggle svg:not(.animate-spin) {
+  display: block;
   visibility: visible !important;
 }
 

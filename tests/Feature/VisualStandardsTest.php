@@ -308,4 +308,20 @@ class VisualStandardsTest extends TestCase
         $this->assertStringContainsString('button.fi-btn-color-gray:not(.sigem-pdf-btn)', $forms);
         $this->assertStringContainsString('white-space: nowrap !important;', $forms);
     }
+
+    public function test_badges_btns_scss_no_fuerza_display_block_en_spinners_de_loading(): void
+    {
+        $badges = file_get_contents(public_path('css/scss/_badges-btns.scss'));
+        $tablesOv = file_get_contents(public_path('css/scss/_tables-overrides.scss'));
+
+        $this->assertNotFalse($badges);
+        $this->assertNotFalse($tablesOv);
+
+        $this->assertStringContainsString('svg:not(.animate-spin)', $badges);
+        $this->assertStringNotContainsString(
+            "color: currentColor !important;\n    display: block !important;",
+            str_replace("\r\n", "\n", $badges)
+        );
+        $this->assertStringContainsString('.fi-ta-header-toolbar .fi-icon-btn svg:not(.animate-spin)', $tablesOv);
+    }
 }

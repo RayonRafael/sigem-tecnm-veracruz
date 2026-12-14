@@ -650,7 +650,10 @@ header.fi-header p.fi-header-subheading,
     width: var(--sig-icon-sm) !important;
     height: var(--sig-icon-sm) !important;
     color: currentColor !important;
-    display: block !important;
+  }
+
+  svg:not(.animate-spin) {
+    display: block;
   }
 
   &:is(:hover, .sigem-action-edit:hover) {
