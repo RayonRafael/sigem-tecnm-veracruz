@@ -115,11 +115,16 @@ class InventarioTableSchema
                 ->getStateUsing(function (Inventario $record): string {
                     $estado = EstadoInventario::normalize($record->estado ?? EstadoInventario::Disponible->value) ?? EstadoInventario::Disponible->value;
                     $badgeCls = EstadoInventario::badgeClassFor($estado);
-
-                    return '<span class="sigem-badge sigem-badge-pill ' . $badgeCls . '">'
+                    $html = '<span class="sigem-badge sigem-badge-pill ' . $badgeCls . '">'
                         . '<span class="sigem-dot" style="margin-right:0;"></span>'
                         . e($estado)
                         . '</span>';
+
+                    if ($record->estado_registro === 'Pendiente' || ! $record->aprobado) {
+                        $html .= '<span class="sigem-badge sigem-badge-pill sigem-badge-pill--yellow" style="margin-top:3px;display:inline-flex;">Pendiente de aprobación</span>';
+                    }
+
+                    return $html;
                 })
                 ->searchable(query: function (Builder $query, string $search): Builder {
                     return $query->where('estado', 'like', "%{$search}%");

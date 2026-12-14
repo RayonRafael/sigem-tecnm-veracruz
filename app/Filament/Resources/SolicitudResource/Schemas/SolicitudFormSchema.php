@@ -45,9 +45,17 @@ class SolicitudFormSchema
                                     ->label('Fecha')
                                     ->default(now())
                                     ->maxDate(now())
+                                    ->live()
                                     ->required()
                                     ->helperText('Fecha de registro de la solicitud (no puede ser futura).')
                                     ->prefixIcon('heroicon-m-calendar'),
+
+                                Forms\Components\DatePicker::make('fecha_devolucion_estimada')
+                                    ->label('Fecha estimada de devolución')
+                                    ->visible(fn (Get $get): bool => TipoSolicitud::normalize((string) ($get('tipo_movimiento') ?? '')) === TipoSolicitud::AsignacionTemporal->value)
+                                    ->minDate(fn (Get $get) => $get('fecha_solicitud') ?: now())
+                                    ->helperText('Solo para préstamos temporales (se imprime en el Acta de Entrega).')
+                                    ->prefixIcon('heroicon-m-calendar-days'),
 
                                 Forms\Components\Select::make('id_receptor')
                                     ->label('Receptor')
@@ -149,7 +157,8 @@ class SolicitudFormSchema
                                             }
 
                                             $tipo = TipoSolicitud::normalize((string) ($get('tipo_movimiento') ?? TipoSolicitud::AsignacionPermanente->value));
-                                            if ($tipo !== TipoSolicitud::AsignacionPermanente->value) {
+                                            $requiereStock = TipoSolicitud::tryFrom($tipo)?->requiereStock() ?? true;
+                                            if (! $requiereStock) {
                                                 return;
                                             }
 
@@ -162,8 +171,8 @@ class SolicitudFormSchema
                                             }
                                         },
                                     ])
-                                    ->helperText(fn (Get $get): string => TipoSolicitud::normalize((string) ($get('tipo_movimiento') ?? TipoSolicitud::AsignacionPermanente->value)) === TipoSolicitud::AsignacionPermanente->value
-                                        ? 'Solo se muestran materiales con stock disponible para salida.'
+                                    ->helperText(fn (Get $get): string => (TipoSolicitud::tryFrom(TipoSolicitud::normalize((string) ($get('tipo_movimiento') ?? TipoSolicitud::AsignacionPermanente->value)))?->requiereStock() ?? true)
+                                        ? 'Solo se muestran materiales con stock disponible para salida o préstamo.'
                                         : 'Busca por nombre, marca o tipo de material.')
                                     ->createOptionForm([
                                         SubformSlideOverHelper::headerNav(),
@@ -209,7 +218,13 @@ class SolicitudFormSchema
                                             '✏️ Agregar material como nueva opción',
                                             '+ Agregar',
                                             'Material creado correctamente'
-                                        )->visible(fn (): bool => (bool) auth()->user()?->can('create', Material::class));
+                                        )->visible(function (Get $get): bool {
+                                            $tipo = TipoSolicitud::normalize((string) ($get('tipo_movimiento') ?? TipoSolicitud::AsignacionPermanente->value));
+                                            $requiereStock = TipoSolicitud::tryFrom($tipo)?->requiereStock() ?? true;
+
+                                            // En tipos que exigen stock, crear material nuevo (stock 0) genera un callejón sin salida
+                                            return ! $requiereStock && (bool) auth()->user()?->can('create', Material::class);
+                                        });
                                     }),
 
                                 Forms\Components\TextInput::make('cantidad')
@@ -218,7 +233,7 @@ class SolicitudFormSchema
                                     ->integer()
                                     ->minValue(1)
                                     ->default(1)
-                                    ->live(onBlur: true)
+                                    ->live(debounce: 250)
                                     ->required()
                                     ->helperText('Número de unidades solicitadas'),
                             ]),
@@ -240,8 +255,13 @@ class SolicitudFormSchema
                                     return '';
                                 }
 
+                                $tipo = TipoSolicitud::normalize((string) ($get('tipo_movimiento') ?? TipoSolicitud::AsignacionPermanente->value));
+                                $requiereStock = TipoSolicitud::tryFrom($tipo)?->requiereStock() ?? true;
+
                                 return view('filament.forms.components.material-preview', [
                                     'material' => $material,
+                                    'cantidad' => max(1, (int) ($get('cantidad') ?? 1)),
+                                    'requiereStock' => $requiereStock,
                                 ]);
                             })
                             ->columnSpanFull(),
@@ -249,12 +269,15 @@ class SolicitudFormSchema
                         Forms\Components\Textarea::make('observaciones')
                             ->label('Observaciones')
                             ->placeholder('Describe brevemente para qué necesitas el material...')
-                            ->helperText('Esto ayuda al administrador a decidir más rápido.')
+                            ->helperText(fn (): string => auth()->user()?->esAdmin()
+                                ? 'Información complementaria para la solicitud.'
+                                : 'Esto ayuda al administrador a decidir más rápido.')
                             ->rows(3)
                             ->columnSpanFull(),
 
                         Forms\Components\Placeholder::make('solicitante_info')
                             ->label('')
+                            ->visible(fn (): bool => ! (bool) auth()->user()?->esAdmin())
                             ->content(new HtmlString(
                                 '<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;font-size:13px;color:#0369a1;">'
                                 . '<span>ℹ️</span> <span>Tu registro se enviará al administrador para su revisión</span>'
@@ -284,7 +307,7 @@ class SolicitudFormSchema
     {
         $tipoRaw = $get ? (string) ($get('tipo_movimiento') ?? TipoSolicitud::AsignacionPermanente->value) : TipoSolicitud::AsignacionPermanente->value;
         $tipo = TipoSolicitud::normalize($tipoRaw);
-        $soloConStock = $tipo === TipoSolicitud::AsignacionPermanente->value;
+        $soloConStock = TipoSolicitud::tryFrom($tipo)?->requiereStock() ?? true;
 
         $query = Material::withStockDerivado()
             ->with(['marca', 'tipo'])

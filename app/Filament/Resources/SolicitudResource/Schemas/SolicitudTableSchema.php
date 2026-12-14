@@ -56,19 +56,19 @@ class SolicitudTableSchema
             ->html()
             ->formatStateUsing(function (?string $state): string {
                 $label = match ($state) {
-                    'Asignacion Permanente', 'Salida' => 'Salida',
-                    'Asignacion Temporal', 'Entrada' => 'Entrada',
+                    'Asignacion Permanente', 'Salida' => 'Asignación Permanente',
+                    'Asignacion Temporal', 'Entrada' => 'Préstamo temporal',
                     'Entrega' => 'Entrega',
                     'Baja' => 'Baja',
-                    'Renta Externa', 'Traslado' => 'Traslado',
+                    'Renta Externa', 'Traslado' => 'Renta Externa',
                     default => $state ?? '—',
                 };
                 $cls = match ($label) {
-                    'Entrada' => 'sigem-badge-pill--blue sigem-badge-tipo--entrada',
-                    'Salida' => 'sigem-badge-pill--orange sigem-badge-tipo--salida',
+                    'Préstamo temporal' => 'sigem-badge-pill--blue sigem-badge-tipo--entrada',
+                    'Asignación Permanente' => 'sigem-badge-pill--orange sigem-badge-tipo--salida',
                     'Entrega' => 'sigem-badge-pill--green sigem-badge-tipo--entrega',
                     'Baja' => 'sigem-badge-pill--red sigem-badge-tipo--baja',
-                    'Traslado' => 'sigem-badge-pill--purple sigem-badge-tipo--traslado',
+                    'Renta Externa' => 'sigem-badge-pill--purple sigem-badge-tipo--traslado',
                     default => 'sigem-badge-pill--gray sigem-badge-sol--cancelado',
                 };
 
@@ -76,9 +76,9 @@ class SolicitudTableSchema
             })
             ->searchable(query: function (Builder $query, string $search): Builder {
                 $mapped = match (trim($search)) {
-                    'Salida' => 'Asignacion Permanente',
-                    'Entrada' => 'Asignacion Temporal',
-                    'Traslado' => 'Renta Externa',
+                    'Salida', 'Asignación Permanente' => 'Asignacion Permanente',
+                    'Entrada', 'Temporal', 'Préstamo temporal', 'Asignación Temporal' => 'Asignacion Temporal',
+                    'Traslado', 'Renta Externa' => 'Renta Externa',
                     default => $search,
                 };
 
@@ -144,7 +144,7 @@ class SolicitudTableSchema
             ->emptyStateDescription('Las solicitudes aparecerán cuando se registren')
             ->emptyStateIcon('heroicon-o-clipboard-document-list')
             ->recordUrl(null)
-            ->recordAction(null)
+            ->recordAction('view')
             ->actions(SolicitudAcciones::getTableActions($esAdmin))
             ->bulkActions(SolicitudAcciones::getBulkActions($esAdmin));
     }

@@ -133,8 +133,13 @@ class SlideOverCrearEditarInventarioTest extends TestCase
 
         foreach ($createSections as $section) {
             $heading = (string) $section->getHeading();
-            $this->assertFalse($section->isCollapsible(), "La sección '{$heading}' en Crear NO debe ser collapsible.");
-            $this->assertFalse($section->isCollapsed(), "La sección '{$heading}' en Crear NO debe iniciar colapsada.");
+            if (in_array($heading, ['🔧 Especificaciones técnicas', '💰 Datos administrativos'], true)) {
+                $this->assertTrue($section->isCollapsible(), "La sección '{$heading}' en Crear debe ser collapsible.");
+                $this->assertTrue($section->isCollapsed(), "La sección '{$heading}' en Crear debe iniciar colapsada por defecto.");
+            } else {
+                $this->assertFalse($section->isCollapsible(), "La sección '{$heading}' en Crear NO debe ser collapsible.");
+                $this->assertFalse($section->isCollapsed(), "La sección '{$heading}' en Crear NO debe iniciar colapsada.");
+            }
         }
 
         $createHeadings = array_map(fn (Section $s) => (string) $s->getHeading(), $createSections);

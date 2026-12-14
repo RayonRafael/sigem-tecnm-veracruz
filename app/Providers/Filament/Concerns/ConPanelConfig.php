@@ -234,6 +234,15 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') clos
         try {
             var openSlideOver = document.querySelector('.fi-modal-open .fi-modal-slide-over-window, .fi-modal.fi-modal-open .fi-modal-slide-over-window');
             var hasSlideOver = !!openSlideOver;
+            if (hasSlideOver && window.location.search && window.location.search.indexOf('abrir=') !== -1) {
+                try {
+                    var url = new URL(window.location.href);
+                    url.searchParams.delete('abrir');
+                    url.searchParams.delete('registro');
+                    var cleanUrl = url.pathname + (url.search ? url.search : '') + url.hash;
+                    history.replaceState(null, '', cleanUrl);
+                } catch (e) {}
+            }
             document.body.classList.toggle('slide-over-open', hasSlideOver);
             if (!hasSlideOver && !document.querySelector('.fi-modal.fi-modal-open, .fi-modal-open')) {
                 document.documentElement.style.removeProperty('overflow');

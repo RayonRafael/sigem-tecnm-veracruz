@@ -181,6 +181,7 @@ class RegistrarMultiplesEquipos
                 'salon_id' => $salonId,
                 'aula' => $aula,
                 'estacion' => $estacion,
+                'id_receptor' => filled($receptorId) ? (int) $receptorId : null,
                 'estado' => $data['estado'] ?? 'Disponible',
                 'tipo_propiedad' => $tipoPropiedad,
                 'fecha_registro' => $fechaRegistro,
@@ -203,10 +204,43 @@ class RegistrarMultiplesEquipos
             $registrosCreados = [];
             $primaryRecord = null;
 
+            $generarEstacionAuto = static function (): string {
+                $prefijo = 'EST-' . now()->format('Ymd') . '-';
+                $maxSeq = (int) Inventario::withTrashed()
+                    ->where('estacion', 'like', $prefijo . '%')
+                    ->pluck('estacion')
+                    ->map(static fn (?string $e): int => (int) substr((string) $e, strlen($prefijo)))
+                    ->max();
+
+                return $prefijo . str_pad((string) ($maxSeq + 1), 4, '0', STR_PAD_LEFT);
+            };
+
             if ($tipo === 'pc') {
-                // 1. Monitor (si no tiene "no tiene" y tiene datos)
                 $noTieneMonitor = (bool) ($data['especificaciones']['no_tiene_monitor'] ?? false);
-                if (! $noTieneMonitor && filled($data['especificaciones']['monitor_sn'] ?? null)) {
+                $crearMonitor = ! $noTieneMonitor && filled($data['especificaciones']['monitor_sn'] ?? null);
+
+                $noTieneTeclado = (bool) ($data['especificaciones']['no_tiene_teclado'] ?? false);
+                $crearTeclado = ! $noTieneTeclado && (
+                    filled($data['especificaciones']['teclado_sn'] ?? null)
+                    || filled($data['especificaciones']['teclado_marca'] ?? null)
+                    || filled($data['especificaciones']['teclado_modelo'] ?? null)
+                );
+
+                $noTieneMouse = (bool) ($data['especificaciones']['no_tiene_mouse'] ?? false);
+                $crearMouse = ! $noTieneMouse && (
+                    filled($data['especificaciones']['mouse_sn'] ?? null)
+                    || filled($data['especificaciones']['mouse_marca'] ?? null)
+                    || filled($data['especificaciones']['mouse_modelo'] ?? null)
+                );
+
+                $totalComponentesPc = 1 + ($crearMonitor ? 1 : 0) + ($crearTeclado ? 1 : 0) + ($crearMouse ? 1 : 0);
+                if (empty($estacion) && $totalComponentesPc >= 2) {
+                    $estacion = $generarEstacionAuto();
+                    $baseData['estacion'] = $estacion;
+                }
+
+                // 1. Monitor (si no tiene "no tiene" y tiene datos)
+                if ($crearMonitor) {
                     $monMarca = $limpiarMarca($data['especificaciones']['monitor_marca'] ?? null);
                     $monSpecsTexto = $limpiarEspec($data['especificaciones']['monitor_specs'] ?? null);
                     $monSpecs = array_merge([
@@ -227,9 +261,8 @@ class RegistrarMultiplesEquipos
                     $registrosCreados[] = $monitor;
                 }
 
-                // 2. Teclado (si no tiene "no tiene" y tiene datos)
-                $noTieneTeclado = (bool) ($data['especificaciones']['no_tiene_teclado'] ?? false);
-                if (! $noTieneTeclado && filled($data['especificaciones']['teclado_sn'] ?? null)) {
+                // 2. Teclado (si no tiene "no tiene" y tiene datos; num_serie opcional)
+                if ($crearTeclado) {
                     $tecMarca = $limpiarMarca($data['especificaciones']['teclado_marca'] ?? null);
                     $tecSpecsTexto = $limpiarEspec($data['especificaciones']['teclado_specs'] ?? null);
                     $tecSpecs = array_merge([
@@ -241,7 +274,7 @@ class RegistrarMultiplesEquipos
                     ], $receptorSpecs);
                     $teclado = Inventario::create(array_merge($baseData, [
                         'subtipo' => 'Teclado',
-                        'num_serie' => $data['especificaciones']['teclado_sn'],
+                        'num_serie' => filled($data['especificaciones']['teclado_sn'] ?? null) ? $data['especificaciones']['teclado_sn'] : null,
                         'modelo' => $data['especificaciones']['teclado_modelo'] ?? null,
                         'especificacion_texto' => $tecSpecsTexto,
                         'observaciones_generales' => $data['especificaciones']['teclado_desc'] ?? null,
@@ -250,9 +283,8 @@ class RegistrarMultiplesEquipos
                     $registrosCreados[] = $teclado;
                 }
 
-                // 3. Mouse (si no tiene "no tiene" y tiene datos)
-                $noTieneMouse = (bool) ($data['especificaciones']['no_tiene_mouse'] ?? false);
-                if (! $noTieneMouse && filled($data['especificaciones']['mouse_sn'] ?? null)) {
+                // 3. Mouse (si no tiene "no tiene" y tiene datos; num_serie opcional)
+                if ($crearMouse) {
                     $mouMarca = $limpiarMarca($data['especificaciones']['mouse_marca'] ?? null);
                     $mouSpecsTexto = $limpiarEspec($data['especificaciones']['mouse_specs'] ?? null);
                     $mouSpecs = array_merge([
@@ -264,7 +296,7 @@ class RegistrarMultiplesEquipos
                     ], $receptorSpecs);
                     $mouse = Inventario::create(array_merge($baseData, [
                         'subtipo' => 'Mouse',
-                        'num_serie' => $data['especificaciones']['mouse_sn'],
+                        'num_serie' => filled($data['especificaciones']['mouse_sn'] ?? null) ? $data['especificaciones']['mouse_sn'] : null,
                         'modelo' => $data['especificaciones']['mouse_modelo'] ?? null,
                         'especificacion_texto' => $mouSpecsTexto,
                         'observaciones_generales' => $data['especificaciones']['mouse_desc'] ?? null,
@@ -306,12 +338,38 @@ class RegistrarMultiplesEquipos
                     'especificaciones' => $cpuSpecs,
                 ]));
 
+                $codigosCreados = array_values(array_filter(array_map(
+                    static fn (Inventario $item): ?string => $item->codigo,
+                    array_merge([$cpu], $registrosCreados)
+                )));
+                $cpuSpecs['_codigos_registrados'] = $codigosCreados;
+                $cpu->especificaciones = $cpuSpecs;
+
                 $primaryRecord = $cpu;
 
             } elseif ($tipo === 'aio') {
-                // 1. Teclado
                 $noTieneTeclado = (bool) ($data['especificaciones']['no_tiene_teclado'] ?? false);
-                if (! $noTieneTeclado && filled($data['especificaciones']['teclado_sn'] ?? null)) {
+                $crearTeclado = ! $noTieneTeclado && (
+                    filled($data['especificaciones']['teclado_sn'] ?? null)
+                    || filled($data['especificaciones']['teclado_marca'] ?? null)
+                    || filled($data['especificaciones']['teclado_modelo'] ?? null)
+                );
+
+                $noTieneMouse = (bool) ($data['especificaciones']['no_tiene_mouse'] ?? false);
+                $crearMouse = ! $noTieneMouse && (
+                    filled($data['especificaciones']['mouse_sn'] ?? null)
+                    || filled($data['especificaciones']['mouse_marca'] ?? null)
+                    || filled($data['especificaciones']['mouse_modelo'] ?? null)
+                );
+
+                $totalComponentesAio = 1 + ($crearTeclado ? 1 : 0) + ($crearMouse ? 1 : 0);
+                if (empty($estacion) && $totalComponentesAio >= 2) {
+                    $estacion = $generarEstacionAuto();
+                    $baseData['estacion'] = $estacion;
+                }
+
+                // 1. Teclado (num_serie opcional)
+                if ($crearTeclado) {
                     $tecMarca = $limpiarMarca($data['especificaciones']['teclado_marca'] ?? null);
                     $tecSpecsTexto = $limpiarEspec($data['especificaciones']['teclado_specs'] ?? null);
                     $tecSpecs = array_merge([
@@ -323,7 +381,7 @@ class RegistrarMultiplesEquipos
                     ], $receptorSpecs);
                     $teclado = Inventario::create(array_merge($baseData, [
                         'subtipo' => 'Teclado',
-                        'num_serie' => $data['especificaciones']['teclado_sn'],
+                        'num_serie' => filled($data['especificaciones']['teclado_sn'] ?? null) ? $data['especificaciones']['teclado_sn'] : null,
                         'modelo' => $data['especificaciones']['teclado_modelo'] ?? null,
                         'especificacion_texto' => $tecSpecsTexto,
                         'observaciones_generales' => $data['especificaciones']['teclado_desc'] ?? null,
@@ -332,9 +390,8 @@ class RegistrarMultiplesEquipos
                     $registrosCreados[] = $teclado;
                 }
 
-                // 2. Mouse
-                $noTieneMouse = (bool) ($data['especificaciones']['no_tiene_mouse'] ?? false);
-                if (! $noTieneMouse && filled($data['especificaciones']['mouse_sn'] ?? null)) {
+                // 2. Mouse (num_serie opcional)
+                if ($crearMouse) {
                     $mouMarca = $limpiarMarca($data['especificaciones']['mouse_marca'] ?? null);
                     $mouSpecsTexto = $limpiarEspec($data['especificaciones']['mouse_specs'] ?? null);
                     $mouSpecs = array_merge([
@@ -346,7 +403,7 @@ class RegistrarMultiplesEquipos
                     ], $receptorSpecs);
                     $mouse = Inventario::create(array_merge($baseData, [
                         'subtipo' => 'Mouse',
-                        'num_serie' => $data['especificaciones']['mouse_sn'],
+                        'num_serie' => filled($data['especificaciones']['mouse_sn'] ?? null) ? $data['especificaciones']['mouse_sn'] : null,
                         'modelo' => $data['especificaciones']['mouse_modelo'] ?? null,
                         'especificacion_texto' => $mouSpecsTexto,
                         'observaciones_generales' => $data['especificaciones']['mouse_desc'] ?? null,
@@ -387,6 +444,13 @@ class RegistrarMultiplesEquipos
                     'sistema_operativo' => $data['especificaciones']['sistema_operativo'] ?? $data['sistema_operativo'] ?? null,
                     'especificaciones' => $aioSpecs,
                 ]));
+
+                $codigosCreados = array_values(array_filter(array_map(
+                    static fn (Inventario $item): ?string => $item->codigo,
+                    array_merge([$aio], $registrosCreados)
+                )));
+                $aioSpecs['_codigos_registrados'] = $codigosCreados;
+                $aio->especificaciones = $aioSpecs;
 
                 $primaryRecord = $aio;
 

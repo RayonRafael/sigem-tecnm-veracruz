@@ -116,7 +116,7 @@ class EditarEquipoAction
             ?? $record->material?->marca?->nombre
             ?? '';
         $data['departamento_id'] = $record->departamento_id ?? $record->area?->id_departamento;
-        $data['id_receptor'] = $record->id_receptor;
+        $data['id_receptor'] = $record->id_receptor ?? ($record->especificaciones['id_receptor'] ?? null);
         $data['aula'] = $record->aula
             ?? $record->salon?->nombre
             ?? ($record->especificaciones['aula'] ?? null)

@@ -33,9 +33,9 @@ class SolicitudInfolistSchema
                                             ->label('Tipo')
                                             ->badge()
                                             ->formatStateUsing(fn (?string $state): string => match ($state) {
-                                                'Asignacion Permanente', 'Salida' => 'Salida',
-                                                'Asignacion Temporal', 'Entrada' => 'Entrada',
-                                                'Renta Externa', 'Traslado' => 'Traslado',
+                                                'Asignacion Permanente', 'Salida' => 'Asignación Permanente',
+                                                'Asignacion Temporal', 'Entrada' => 'Préstamo temporal',
+                                                'Renta Externa', 'Traslado' => 'Renta Externa',
                                                 default => $state ?? '—',
                                             })
                                             ->color('info'),
@@ -53,6 +53,10 @@ class SolicitudInfolistSchema
                                         TextEntry::make('fecha_solicitud')
                                             ->label('Fecha')
                                             ->date('d/m/Y'),
+                                        TextEntry::make('fecha_devolucion_estimada')
+                                            ->label('Fecha estimada de devolución')
+                                            ->date('d/m/Y')
+                                            ->visible(fn (?Solicitud $record): bool => filled($record?->fecha_devolucion_estimada)),
                                         TextEntry::make('material_solicitado')
                                             ->label('Material solicitado')
                                             ->icon('heroicon-m-cube')
@@ -60,17 +64,34 @@ class SolicitudInfolistSchema
                                                 if (! $record) {
                                                     return '—';
                                                 }
-                                                $nombres = $record->detalles()
+                                                $items = $record->detalles()
                                                     ->with('material')
                                                     ->get()
-                                                    ->map(fn ($detalle) => $detalle->material?->nombre)
+                                                    ->map(function ($detalle): ?string {
+                                                        $nombre = $detalle->material?->nombre;
+                                                        if (! $nombre) {
+                                                            return null;
+                                                        }
+                                                        $cant = max(1, (int) ($detalle->cantidad ?? 1));
+
+                                                        return "{$nombre} (× {$cant})";
+                                                    })
                                                     ->filter()
-                                                    ->unique()
                                                     ->values();
 
-                                                return $nombres->isNotEmpty() ? $nombres->implode(', ') : '—';
-                                            })
-                                            ->columnSpanFull(),
+                                                return $items->isNotEmpty() ? $items->implode(', ') : '—';
+                                            }),
+                                        TextEntry::make('cantidad_total')
+                                            ->label('Cantidad')
+                                            ->icon('heroicon-m-hashtag')
+                                            ->getStateUsing(function (?Solicitud $record): string {
+                                                if (! $record) {
+                                                    return '—';
+                                                }
+                                                $total = (int) $record->detalles()->sum('cantidad');
+
+                                                return $total > 0 ? (string) $total : '—';
+                                            }),
                                     ])
                                     ->columns(2),
 
@@ -79,11 +100,14 @@ class SolicitudInfolistSchema
                                         TextEntry::make('usuario.name')
                                             ->label('Solicitante')
                                             ->default('—'),
+                                        TextEntry::make('receptor.nombre_completo')
+                                            ->label('Receptor')
+                                            ->default('—'),
                                         TextEntry::make('autorizadoPor.name')
                                             ->label('Autorizado por')
                                             ->default('— Sin autorizar —'),
                                     ])
-                                    ->columns(2),
+                                    ->columns(3),
 
                                 Section::make('')
                                     ->schema([

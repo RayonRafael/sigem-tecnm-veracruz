@@ -149,7 +149,7 @@ class MantenimientoTableSchema
             ->emptyStateDescription('Los reportes aparecerán cuando se soliciten')
             ->emptyStateIcon('heroicon-o-wrench-screwdriver')
             ->recordUrl(null)
-            ->recordAction(null)
+            ->recordAction('view')
             ->actions(MantenimientoAcciones::getTableActions($esAdmin))
             ->bulkActions(MantenimientoAcciones::getBulkActions($esAdmin));
     }

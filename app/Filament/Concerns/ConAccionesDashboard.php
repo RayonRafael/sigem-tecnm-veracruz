@@ -31,6 +31,7 @@ trait ConAccionesDashboard
             ->icon('heroicon-m-plus')
             ->model(Inventario::class)
             ->slideOver()
+            ->closeModalByClickingAway(false)
             ->modalHeading('📦 Crear equipo')
             ->modalDescription('Registra un nuevo equipo en el inventario')
             ->createAnother(false)

@@ -30,9 +30,17 @@ enum TipoSolicitud: string
     {
         return match ($this) {
             self::AsignacionPermanente => 'El material sale del almacén permanentemente',
-            self::AsignacionTemporal => 'El material entra al almacén temporalmente',
+            self::AsignacionTemporal => 'Préstamo temporal que requiere devolución',
             self::RentaExterna => 'El material cambia de ubicación o se renta',
         };
+    }
+
+    public function requiereStock(): bool
+    {
+        return in_array($this, [
+            self::AsignacionPermanente,
+            self::AsignacionTemporal,
+        ], true);
     }
 
     /**

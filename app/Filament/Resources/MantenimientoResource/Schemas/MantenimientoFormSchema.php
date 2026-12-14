@@ -121,6 +121,16 @@ class MantenimientoFormSchema
                             })
                             ->columnSpanFull(),
 
+                        Forms\Components\Placeholder::make('aviso_bloqueo')
+                            ->label('')
+                            ->visible(fn (Get $get, ?Mantenimiento $record): bool => $record === null && filled($get('id_inventario')))
+                            ->content(new \Illuminate\Support\HtmlString(
+                                '<div role="note" style="display:flex;align-items:flex-start;gap:8px;padding:10px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:13px;color:#92400e;">'
+                                . '<span>⚠️</span> <span>Al enviar este reporte, el equipo quedará bloqueado en estado <strong>"En Mantenimiento"</strong> hasta que se complete o cancele el servicio.</span>'
+                                . '</div>'
+                            ))
+                            ->columnSpanFull(),
+
                         Forms\Components\ViewField::make('tipo_mantenimiento')
                             ->label('Tipo de servicio')
                             ->view('filament.forms.components.tipo-mantenimiento-cards')
@@ -158,8 +168,10 @@ class MantenimientoFormSchema
                                 ? 'Ej. Limpieza general, cambio de pasta térmica, revisión de conexiones...'
                                 : 'Ej. El equipo no enciende. Se escucha un ruido extraño al arrancar...')
                             ->helperText(fn (Get $get): string => ($get('tipo_mantenimiento') ?? 'Correctivo') === 'Preventivo'
-                                ? 'Describe las actividades de mantenimiento preventivo.'
-                                : 'Entre más detalle des, más rápido se autoriza el servicio.')
+                                ? 'Describe las actividades de mantenimiento preventivo (mínimo 10 caracteres).'
+                                : (auth()->user()?->esAdmin()
+                                    ? 'Describe la falla detectada con detalle (mínimo 10 caracteres).'
+                                    : 'Entre más detalle des, más rápido se autoriza el servicio (mínimo 10 caracteres).'))
                             ->required()
                             ->minLength(10)
                             ->rows(3)

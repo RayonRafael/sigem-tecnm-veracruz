@@ -303,7 +303,7 @@ class CommandPalette extends Component
 
                 $url = $isSS
                     ? \App\Filament\ServicioSocial\Resources\SolicitudResource::getUrl('index') . '?tableSearch=' . urlencode($folio)
-                    : SolicitudResource::getUrl('edit', ['record' => $s]);
+                    : SolicitudResource::getUrl('index') . '?tableSearch=' . urlencode($folio);
 
                 return [
                     'titulo' => $folio,

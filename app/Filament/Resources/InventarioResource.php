@@ -101,18 +101,34 @@ class InventarioResource extends Resource
             return 'Equipo registrado exitosamente';
         }
 
+        $sufijoPendiente = (! $record->aprobado || $record->estado_registro === 'Pendiente')
+            ? ' — Pendiente de aprobación por el administrador'
+            : '';
+
         if ($record->tipo_propiedad === 'Rentado' && $record->renta_fecha_fin) {
-            return 'Equipo registrado como rentado. Vence el ' . $record->renta_fecha_fin->format('d/m/Y');
+            return 'Equipo registrado como rentado. Vence el ' . $record->renta_fecha_fin->format('d/m/Y') . $sufijoPendiente;
         }
 
-        $total = $record->especificaciones['_total_registrados'] ?? 1;
+        $total = (int) ($record->especificaciones['_total_registrados'] ?? 1);
         $estacion = $record->estacion;
+        $codigos = is_array($record->especificaciones['_codigos_registrados'] ?? null)
+            ? array_values(array_filter($record->especificaciones['_codigos_registrados']))
+            : [];
 
-        if ($total > 1 && $estacion) {
-            return "Se registraron {$total} equipos como estación {$estacion}";
+        if ($total > 1) {
+            if (empty($codigos) && filled($estacion)) {
+                $codigos = Inventario::where('estacion', $estacion)->pluck('codigo')->filter()->values()->all();
+            }
+
+            $listaCodigos = ! empty($codigos) ? ': ' . implode(', ', $codigos) : '';
+            $estTxt = filled($estacion) ? " (Estación {$estacion})" : '';
+
+            return "{$total} equipos registrados{$estTxt}{$listaCodigos}{$sufijoPendiente}";
         }
 
-        return 'Equipo registrado exitosamente';
+        $codigo = filled($record->codigo) ? $record->codigo : ('#' . $record->id_inventario);
+
+        return "Equipo registrado: {$codigo}{$sufijoPendiente}";
     }
 
     public static function obtenerTipoEquipoNormalizado(?Inventario $record = null, ?Forms\Get $get = null): string

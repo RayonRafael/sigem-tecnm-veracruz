@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Enums\EstadoInventario;
 use App\Enums\EstadoMantenimiento;
 use App\Models\HistorialEstado;
+use App\Models\Inventario;
 use App\Models\Mantenimiento;
 use App\Models\User;
 use App\Services\SafeDeleteService;
@@ -70,11 +71,86 @@ class MantenimientoObserver
      */
     public function updated(Mantenimiento $mantenimiento): void
     {
-        if (! $mantenimiento->isDirty('estado')) {
+        $cambioEquipo = $mantenimiento->isDirty('id_inventario');
+        $cambioEstado = $mantenimiento->isDirty('estado');
+
+        if (! $cambioEquipo && ! $cambioEstado) {
             return;
         }
 
-        $ejecutar = static function () use ($mantenimiento): void {
+        $ejecutar = static function () use ($mantenimiento, $cambioEquipo, $cambioEstado): void {
+            // Si cambió el equipo asociado en edición (ej. Pendiente Revision Admin), liberar el anterior y bloquear el nuevo
+            if ($cambioEquipo) {
+                $anteriorId = $mantenimiento->getOriginal('id_inventario');
+                $nuevoId = $mantenimiento->id_inventario;
+
+                if ($anteriorId && (int) $anteriorId !== (int) $nuevoId) {
+                    $equipoAnterior = Inventario::whereKey($anteriorId)->lockForUpdate()->first();
+                    if ($equipoAnterior && $equipoAnterior->estado === EstadoInventario::EnMantenimiento->value) {
+                        $tieneOtroActivoAnterior = $equipoAnterior->mantenimientos()
+                            ->whereKeyNot($mantenimiento->getKey())
+                            ->whereIn('estado', [
+                                EstadoMantenimiento::PendienteRevisionAdmin->value,
+                                EstadoMantenimiento::EnProceso->value,
+                            ])
+                            ->exists();
+
+                        if (! $tieneOtroActivoAnterior) {
+                            $estadoRestaurado = $equipoAnterior->area_id !== null
+                                ? EstadoInventario::Asignado->value
+                                : EstadoInventario::Disponible->value;
+
+                            $equipoAnterior->skipHistorialObserver = true;
+                            $equipoAnterior->update(['estado' => $estadoRestaurado]);
+
+                            $userId = self::resolverUsuarioId($mantenimiento, $equipoAnterior);
+                            if ($userId) {
+                                HistorialEstado::create([
+                                    'id_inventario' => $equipoAnterior->id_inventario,
+                                    'id_usuario' => $userId,
+                                    'estado_anterior' => EstadoInventario::EnMantenimiento->value,
+                                    'estado_nuevo' => $estadoRestaurado,
+                                    'motivo_cambio' => "Mantenimiento #{$mantenimiento->id_mantenimiento} reasignado a otro equipo",
+                                    'ubicacion_fisica' => $equipoAnterior->ubicacion_fisica,
+                                    'fecha_cambio' => now(),
+                                ]);
+                            }
+                        }
+                    }
+                }
+
+                $mantenimientoSigueActivo = in_array($mantenimiento->estado, [
+                    EstadoMantenimiento::PendienteRevisionAdmin->value,
+                    EstadoMantenimiento::EnProceso->value,
+                ], true);
+
+                if ($nuevoId && $mantenimientoSigueActivo) {
+                    $equipoNuevo = Inventario::whereKey($nuevoId)->lockForUpdate()->first();
+                    if ($equipoNuevo && $equipoNuevo->estado !== EstadoInventario::EnMantenimiento->value) {
+                        $estadoPrevioNuevo = $equipoNuevo->estado ?? EstadoInventario::Disponible->value;
+                        $equipoNuevo->skipHistorialObserver = true;
+                        $equipoNuevo->update(['estado' => EstadoInventario::EnMantenimiento->value]);
+
+                        $userId = self::resolverUsuarioId($mantenimiento, $equipoNuevo);
+                        if ($userId) {
+                            HistorialEstado::create([
+                                'id_inventario' => $equipoNuevo->id_inventario,
+                                'id_usuario' => $userId,
+                                'estado_anterior' => $estadoPrevioNuevo,
+                                'estado_nuevo' => EstadoInventario::EnMantenimiento->value,
+                                'motivo_cambio' => "Mantenimiento #{$mantenimiento->id_mantenimiento} asignado ({$mantenimiento->tipo_mantenimiento})",
+                                'ubicacion_fisica' => $equipoNuevo->ubicacion_fisica,
+                                'fecha_cambio' => now(),
+                            ]);
+                        }
+                    }
+                }
+            }
+
+            if (! $cambioEstado) {
+                return;
+            }
+
             $estadoNuevo = $mantenimiento->estado;
             $inventario = $mantenimiento->inventario()->lockForUpdate()->first();
             if (! $inventario) {

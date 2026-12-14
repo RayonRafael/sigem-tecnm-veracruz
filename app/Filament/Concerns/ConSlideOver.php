@@ -59,7 +59,7 @@ trait ConSlideOver
     {
         parent::configureCreateAction($action);
 
-        $action->url(null)->slideOver()->createAnother(false);
+        $action->url(null)->slideOver()->createAnother(false)->closeModalByClickingAway(false);
 
         if (method_exists($this, 'mutateSlideOverCreateData')) {
             $action->mutateFormDataUsing(fn (array $data): array => $this->mutateSlideOverCreateData($data));
@@ -76,7 +76,7 @@ trait ConSlideOver
     {
         parent::configureEditAction($action);
 
-        $action->url(null)->slideOver();
+        $action->url(null)->slideOver()->closeModalByClickingAway(false);
 
         if (method_exists($this, 'mutateSlideOverFillData')) {
             $action->mutateRecordDataUsing(fn (array $data, $record): array => $this->mutateSlideOverFillData($data, $record));

@@ -415,8 +415,8 @@ trait InventarioFormFields
         ?\Closure $disabledCondition = null
     ): Forms\Components\Select {
         $field = Forms\Components\Select::make($fieldName)
-            ->label('Especificaciones')
-            ->placeholder('Elige o escribe, ej. Funcional')
+            ->label('Condición física')
+            ->placeholder('Ej. Buen estado, sin rayones')
             ->options(fn () => static::getEspecificacionesOptions())
             ->searchable()
             ->preload()
@@ -470,8 +470,8 @@ trait InventarioFormFields
             ->createOptionForm([
                 SubformSlideOverHelper::headerNav(),
                 Forms\Components\TextInput::make('especificacion')
-                    ->label('Nueva especificación')
-                    ->placeholder('Ej. Core i7 16GB RAM 512GB SSD...')
+                    ->label('Nueva condición física')
+                    ->placeholder('Ej. Buen estado, detalle estético menor...')
                     ->required()
                     ->maxLength(150),
                 SubformSlideOverHelper::catalogTip('La especificación estará disponible inmediatamente para este y otros equipos.'),

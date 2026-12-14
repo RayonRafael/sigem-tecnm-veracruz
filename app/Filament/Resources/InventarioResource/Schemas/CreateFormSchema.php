@@ -75,21 +75,12 @@ class CreateFormSchema
                                         EstadoInventario::Disponible->value => EstadoInventario::Disponible->value,
                                         EstadoInventario::Asignado->value => EstadoInventario::Asignado->value,
                                         EstadoInventario::Reasignado->value => EstadoInventario::Reasignado->value,
-                                        EstadoInventario::EnMantenimiento->value => EstadoInventario::EnMantenimiento->value,
                                         EstadoInventario::Danado->value => EstadoInventario::Danado->value,
-                                        EstadoInventario::DadoDeBaja->value => EstadoInventario::DadoDeBaja->value,
                                     ];
 
-                                    $user = auth()->user();
-                                    $esAdmin = $user && $user->activo && (
-                                        $user->hasRole('Administrador')
-                                        || $user->hasRole('Admin')
-                                        || $user->tipo_usuario === 'Administrador'
-                                    );
-
-                                    if (! $esAdmin) {
-                                        unset($opciones[EstadoInventario::DadoDeBaja->value]);
-                                    }
+                                    // Dado de baja y En Mantenimiento solo se asignan vía sus flujos dedicados (Baja / Mantenimiento)
+                                    unset($opciones[EstadoInventario::DadoDeBaja->value]);
+                                    unset($opciones[EstadoInventario::EnMantenimiento->value]);
 
                                     return $opciones;
                                 })
@@ -182,11 +173,13 @@ class CreateFormSchema
                 ->columnSpanFull(),
 
             // =================================================================
-            // SECCIÓN 3: 🔧 ESPECIFICACIONES TÉCNICAS (siempre desplegada)
+            // SECCIÓN 3: 🔧 ESPECIFICACIONES TÉCNICAS (colapsable, cerrada por defecto)
             // =================================================================
             Forms\Components\Section::make('🔧 Especificaciones técnicas')
-                ->description('Detalles técnicos de hardware y conectividad de red del equipo')
+                ->description('Detalles técnicos de hardware y conectividad de red del equipo (opcional)')
                 ->icon('heroicon-m-cpu-chip')
+                ->collapsible()
+                ->collapsed()
                 ->visible(fn (Forms\Get $get) => in_array($get('tipo_equipo') ?? 'pc', ['pc', 'aio', 'lap', 'cpu', 'imp', 'swi'], true))
                 ->schema([
                     Forms\Components\Grid::make(['default' => 1, 'sm' => 2])
@@ -221,25 +214,41 @@ class CreateFormSchema
 
                             Forms\Components\TextInput::make('ip_address')
                                 ->label('Dirección IP')
-                                ->placeholder('192.168.1.__')
-                                ->prefixIcon('heroicon-m-globe-alt')
-                                ->maxLength(50),
+                                ->placeholder('Ej. 192.168.1.100')
+                                ->ip()
+                                ->nullable()
+                                ->maxLength(50)
+                                ->unique(table: 'inventario', column: 'ip_address')
+                                ->validationMessages([
+                                    'ip' => 'Ingresa una dirección IP válida (ej. 192.168.1.100).',
+                                    'unique' => 'Esta dirección IP ya está asignada a otro equipo.',
+                                ])
+                                ->prefixIcon('heroicon-m-globe-alt'),
 
                             Forms\Components\TextInput::make('mac_address')
                                 ->label('Dirección MAC')
-                                ->placeholder('AA:BB:CC:DD:EE:FF')
-                                ->prefixIcon('heroicon-m-signal')
-                                ->maxLength(50),
+                                ->placeholder('Ej. AA:BB:CC:DD:EE:FF')
+                                ->regex('/^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/')
+                                ->nullable()
+                                ->maxLength(50)
+                                ->unique(table: 'inventario', column: 'mac_address')
+                                ->validationMessages([
+                                    'regex' => 'Formato MAC inválido (ej. 00:1A:2B:3C:4D:5E).',
+                                    'unique' => 'Esta dirección MAC ya está registrada en otro equipo.',
+                                ])
+                                ->prefixIcon('heroicon-m-signal'),
                         ]),
                 ])
                 ->columnSpanFull(),
 
             // =================================================================
-            // SECCIÓN 4: 💰 DATOS ADMINISTRATIVOS (siempre desplegada)
+            // SECCIÓN 4: 💰 DATOS ADMINISTRATIVOS (colapsable; se despliega automáticamente en Rentado)
             // =================================================================
             Forms\Components\Section::make('💰 Datos administrativos')
                 ->description('Detalles administrativos, facturación, proveedor y garantía')
                 ->icon('heroicon-m-document-text')
+                ->collapsible()
+                ->collapsed(fn (Forms\Get $get): bool => $get('tipo_propiedad') !== 'Rentado')
                 ->schema([
                     Forms\Components\Grid::make(['default' => 1, 'sm' => 2, 'lg' => 3])
                         ->schema([
@@ -256,6 +265,8 @@ class CreateFormSchema
                                 ->searchable()
                                 ->preload()
                                 ->nullable()
+                                ->required(fn (Forms\Get $get): bool => $get('tipo_propiedad') === 'Rentado')
+                                ->helperText('Obligatorio si el equipo es rentado')
                                 ->prefixIcon('heroicon-m-truck'),
 
                             Forms\Components\DatePicker::make('fecha_factura')

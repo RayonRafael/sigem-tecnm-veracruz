@@ -77,7 +77,8 @@ class SolicitudAcciones
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                if ($data['tipo_movimiento'] === TipoSolicitud::AsignacionPermanente->value) {
+                $requiereStock = TipoSolicitud::tryFrom($data['tipo_movimiento'])?->requiereStock() ?? false;
+                if ($requiereStock) {
                     $stockDisponible = $material->calcularStockActual();
                     if ($stockDisponible < $cantidad) {
                         throw ValidationException::withMessages([
@@ -135,7 +136,8 @@ class SolicitudAcciones
 
             $tipoFinal = $data['tipo_movimiento'] ?? $solicitud->tipo_movimiento;
 
-            if ($productoId !== null && $tipoFinal === TipoSolicitud::AsignacionPermanente->value) {
+            $requiereStock = TipoSolicitud::tryFrom($tipoFinal)?->requiereStock() ?? false;
+            if ($productoId !== null && $requiereStock) {
                 $material = Material::whereKey($productoId)
                     ->lockForUpdate()
                     ->firstOrFail();
@@ -363,7 +365,21 @@ class SolicitudAcciones
             ->extraAttributes(['title' => 'Editar'])
             ->visible(fn (Solicitud $record): bool => $record->estado === 'Pendiente' && (bool) auth()->user()?->can('update', $record))
             ->modalHeading(fn (?Solicitud $record) => 'Editar Solicitud ' . ($record?->id_solicitud ? 'FOLIO-' . str_pad($record->id_solicitud, 5, '0', STR_PAD_LEFT) : ''))
-            ->using(fn (Solicitud $record, array $data): Solicitud => static::actualizarConDetalle($record, $data))
+            ->using(function (Solicitud $record, array $data, Tables\Actions\EditAction $action): Solicitud {
+                try {
+                    return static::actualizarConDetalle($record, $data);
+                } catch (ValidationException $e) {
+                    $msg = collect($e->errors())->flatten()->first() ?: 'No se pudo actualizar la solicitud.';
+                    Notification::make()
+                        ->danger()
+                        ->title('Error al actualizar la solicitud')
+                        ->body($msg)
+                        ->send();
+                    $action->halt();
+
+                    return $record;
+                }
+            })
             ->successNotificationTitle('Solicitud actualizada exitosamente');
     }
 

@@ -36,6 +36,8 @@ class ListMantenimientos extends ListRecords
                 ->extraAttributes(['class' => 'sigem-btn sigem-btn--primary sigem-btn--md'])
                 ->modalHeading('🔧 Crear reporte')
                 ->modalDescription('Solicita mantenimiento para un equipo')
+                ->modalSubmitActionLabel('Enviar reporte')
+                ->closeModalByClickingAway(false)
                 ->successNotificationTitle('Reporte de mantenimiento enviado'),
         ];
     }

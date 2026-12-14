@@ -195,6 +195,11 @@ class InfolistSchema
                                                     ?? (preg_match('/Aula\s+([A-Za-z0-9_-]+)/i', $record->ubicacion_fisica ?? '', $m) ? $m[1] : null)
                                                     ?? '—';
                                             }),
+                                        Infolists\Components\TextEntry::make('receptor_display')
+                                            ->label('Receptor')
+                                            ->icon('heroicon-m-user')
+                                            ->getStateUsing(fn (Inventario $record): ?string => $record->receptor?->nombre_completo ?? ($record->especificaciones['receptor_nombre'] ?? null))
+                                            ->placeholder('Sin asignar'),
                                         Infolists\Components\TextEntry::make('estacion')
                                             ->label('Estación')
                                             ->fontFamily('mono')

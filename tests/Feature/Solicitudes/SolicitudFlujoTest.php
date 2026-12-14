@@ -234,6 +234,19 @@ class SolicitudFlujoTest extends TestCase
             'requiere_control_individual' => 0,
         ]);
 
+        for ($i = 1; $i <= 3; $i++) {
+            Inventario::create([
+                'codigo' => "STK-ADM-SLIDE-00{$i}",
+                'num_serie' => "SN-STK-ADM-SLIDE-00{$i}",
+                'id_producto' => $material->id_producto,
+                'id_usuario' => $adminUser->id,
+                'estado' => 'Disponible',
+                'estado_registro' => 'Aprobado',
+                'tipo_propiedad' => 'Propio',
+                'fecha_registro' => now(),
+            ]);
+        }
+
         \Livewire\Livewire::test(\App\Filament\Resources\SolicitudResource\Pages\ListSolicituds::class)
             ->callAction('create', [
                 'tipo_movimiento' => TipoSolicitud::AsignacionTemporal->value,

@@ -9,9 +9,11 @@ use App\Filament\Resources\SolicitudResource;
 use App\Models\DetalleSolicitud;
 use App\Models\Solicitud;
 use Filament\Actions;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ListSolicituds extends ListRecords
 {
@@ -40,8 +42,24 @@ class ListSolicituds extends ListRecords
                 ->extraAttributes(['class' => 'sigem-btn sigem-btn--primary sigem-btn--md'])
                 ->modalHeading('📋 Crear solicitud')
                 ->modalDescription('Registra una nueva solicitud de material/equipo')
+                ->modalSubmitActionLabel('Enviar solicitud')
+                ->closeModalByClickingAway(false)
                 ->successNotificationTitle('Solicitud enviada exitosamente')
-                ->using(fn (array $data): Model => DB::transaction(fn (): Solicitud => \App\Filament\Resources\SolicitudResource\Actions\SolicitudAcciones::crearConDetalle($data))),
+                ->using(function (array $data, Actions\CreateAction $action): Model {
+                    try {
+                        return DB::transaction(fn (): Solicitud => \App\Filament\Resources\SolicitudResource\Actions\SolicitudAcciones::crearConDetalle($data));
+                    } catch (ValidationException $e) {
+                        $msg = collect($e->errors())->flatten()->first() ?: 'No se pudo crear la solicitud.';
+                        Notification::make()
+                            ->danger()
+                            ->title('Error al crear la solicitud')
+                            ->body($msg)
+                            ->send();
+                        $action->halt();
+
+                        return new Solicitud();
+                    }
+                }),
         ];
     }
 
