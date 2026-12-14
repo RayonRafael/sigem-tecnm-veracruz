@@ -15,7 +15,7 @@ Este documento describe el procedimiento oficial para consultar, descargar y pro
 | **Frecuencia automática** | Cada **24 horas** (gestionada por TiDB Cloud; fija en plan free) |
 | **Retención** | Según la ventana vigente del plan gratuito de TiDB Cloud (consultar fecha del snapshot más antiguo en consola) |
 | **Ubicación en consola** | `TiDB Cloud Console` → seleccionar proyecto/clúster SIGEM → **Data Service** / **Backups** |
-| **Paridad de pruebas automatizadas** | Suite PHPUnit (482+ tests) ejecutada contra **MySQL** (`sigem_test` en local y servicio `mysql:8.0` en GitHub Actions CI), validando migraciones, restricciones FK y modo estricto sobre el mismo motor compatible con TiDB Cloud antes de cada despliegue |
+| **Paridad de pruebas automatizadas** | Suite PHPUnit (787+ tests) ejecutada contra **MySQL** (`sigem_test` en local y servicio `mysql:8.0` en GitHub Actions CI), validando migraciones, restricciones FK y modo estricto sobre el mismo motor compatible con TiDB Cloud antes de cada despliegue |
 
 ---
 
@@ -94,7 +94,7 @@ Ejecutar **una vez al mes** (preferentemente el primer lunes del mes):
 - En el estado actual de producción (`render.yaml`), **no hay credenciales SMTP (`MAIL_*`) configuradas**.
 - Por seguridad y experiencia de usuario, `->passwordReset()` se mantiene **desactivado** en [ConPanelConfig.php](app/Providers/Filament/Concerns/ConPanelConfig.php) para evitar mostrar un enlace roto que no envía correos reales.
 - **Cómo activarlo cuando se disponga de SMTP (Resend, Brevo o servidor institucional TecNM):**
-  1. Configurar en Render Dashboard las variables `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION=tls`, `MAIL_FROM_ADDRESS` y `MAIL_FROM_NAME="SIGEM TecNM Veracruz"`.
+  1. Configurar en Render Dashboard las variables `MAIL_MAILER=smtp`, `MAIL_SCHEME=smtps`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` y `MAIL_FROM_NAME="SIGEM TecNM Veracruz"`.
   2. Confirmar que `APP_URL` en Render coincida exactamente con el dominio público activo.
   3. Descomentar `->passwordReset()` en `app/Providers/Filament/Concerns/ConPanelConfig.php`.
   4. Probar el envío real a una cuenta de prueba antes de anunciarlo a los usuarios.

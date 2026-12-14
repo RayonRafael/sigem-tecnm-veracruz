@@ -22,5 +22,23 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Reportar errores no controlados a Sentry solo cuando SENTRY_DSN está configurado
+        $exceptions->reportable(static function (\Throwable $e): void {
+            if (! filled(config('sentry.dsn'))) {
+                return;
+            }
+
+            if (auth()->check()) {
+                $user = auth()->user();
+                \Sentry\Laravel\Integration::configureScope(static function (\Sentry\State\Scope $scope) use ($user): void {
+                    $scope->setUser([
+                        'id' => $user?->getAuthIdentifier(),
+                        'email' => $user?->email,
+                        'tipo' => $user?->tipo_usuario,
+                    ]);
+                });
+            }
+
+            \Sentry\Laravel\Integration::captureUnhandledException($e);
+        });
     })->create();

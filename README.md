@@ -8,8 +8,10 @@
 
 Sistema integral para el control de inventario, gestión de préstamos, rentas y seguimiento de mantenimiento para el equipamiento del **TecNM Campus Veracruz**. El sistema centraliza la operación de activos y proporciona interfaces distintas para administradores y prestadores de servicio social.
 
+- **Estado del proyecto:** Producción (TecNM Campus Veracruz — 550+ equipos activos)
 - **Producción:** [https://sigem-tecnm-veracruz-1.onrender.com](https://sigem-tecnm-veracruz-1.onrender.com)
-- **Ramas del repositorio:** `deploy-render` (producción), `refactor` (desarrollo), `main` (estable)
+- **Ramas del repositorio:** `main` / `deploy-render` (producción), `refactor` (desarrollo)
+- **Guía de despliegue:** ver [DEPLOY.md](DEPLOY.md)
 - **Respaldos y recuperación:** ver [BACKUPS.md](BACKUPS.md)
 - **Runbook de rollback e incidentes:** ver [RUNBOOK.md](RUNBOOK.md)
 
@@ -91,8 +93,10 @@ Sistema integral para el control de inventario, gestión de préstamos, rentas y
 ## Suite de Pruebas Automatizadas
 
 El proyecto cuenta con una cobertura integral de pruebas de integración, seguridad, arquitectura y regresión visual:
-- **491 tests automatizados (4,854 assertions)** ejecutados por defecto sobre **MySQL** (`sigem_test`, mismo motor compatible con TiDB Cloud en producción, y servicio `mysql:8.0` en GitHub Actions CI) con `BCRYPT_ROUNDS=4` en `phpunit.xml`.
-- **38 capturas de regresión visual BackstopJS** (19 escenarios × escritorio `1366×900` y móvil `390×844`).
+- **787+ tests automatizados (6,412+ assertions)** ejecutados por defecto sobre **MySQL** (`sigem_test`, mismo motor compatible con TiDB Cloud en producción, y servicio `mysql:8.0` en GitHub Actions CI) con `BCRYPT_ROUNDS=4` en `phpunit.xml`.
+- **Sistema auditado integralmente:** 7 auditorías técnicas + auditoría visual completadas (**123+ hallazgos corregidos** en seguridad, flujos E2E, integridad referencial, rendimiento, PDFs oficiales y UX).
+- **Formatos PDF oficiales:** 5 formatos institucionales del TecNM Campus Veracruz (Acta de Entrega, Orden de Trabajo, Lista de Verificación, Trámite de Baja y Cambio de Área).
+- **44 capturas de regresión visual BackstopJS** (22 escenarios × escritorio `1366×900` y móvil `390×844`).
 - Cobertura de flujos críticos:
   - Autenticación, políticas granulares y aislamiento de paneles (Admin vs Servicio Social).
   - Seguridad (XSS, CSV Formula Injection, bloqueo de usuarios inactivos, políticas globales de contraseñas).
@@ -169,7 +173,7 @@ El sistema cuenta con dos paneles aislados con autenticación nativa de Filament
 
 ## Roles y Autorización (Spatie)
 
-- Verificaciones basadas en permisos específicos (`hasPermissionTo()`) en combinación con `RoleEnum`.
+- Verificaciones basadas en permisos específicos (`hasPermissionTo()`) en combinación con `RoleEnum`, sembrados mediante `RolesAndPermissionsSeeder`.
 - **Administrador:** Cuenta con permisos totales y el permiso global de panel `access_admin_panel`. Autoriza solicitudes, aprueba bajas, traslados y administra usuarios.
 - **Servicio Social:** Cuenta con `access_servicio_social_panel`. Permisos enfocados en registro rápido, visualización controlada y solicitud de bajas/traslados sujetas a aprobación.
 - Toda la actividad administrativa y operativa se registra de forma transparente mediante **Spatie ActivityLog**.
@@ -179,7 +183,7 @@ El sistema cuenta con dos paneles aislados con autenticación nativa de Filament
 ## Despliegue en Producción (Render)
 
 El despliegue está configurado mediante `Dockerfile` sobre Apache + PHP 8.4:
-- Extensiones instaladas: `pdo_sqlite`, `pdo_mysql`, `zip`, `intl`.
+- Extensiones instaladas: `pdo_sqlite`, `pdo_mysql`, `zip`, `intl`, `gd`, `opcache`.
 - Cachés generadas en tiempo de arranque (runtime CMD):
   - `php artisan config:cache`
   - `php artisan route:cache`
@@ -198,7 +202,8 @@ El despliegue está configurado mediante `Dockerfile` sobre Apache + PHP 8.4:
   - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
   - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
   - `ServerTokens Prod` / `ServerSignature Off` / `expose_php = Off`
-- **Tareas programadas (`sigem-scheduler` en `render.yaml`)**: Cron diario a las `03:00 UTC` (`21:00 America/Mexico_City`) ejecutando `php artisan schedule:run` (`activitylog:clean`, `auth:clear-resets` y poda de tablas `sessions`/`cache`).
+- **Monitoreo de errores (Sentry):** integrado vía `sentry/sentry-laravel` (`config/sentry.php` y `bootstrap/app.php`); se activa automáticamente al configurar `SENTRY_DSN` en Render y es inactivo en local cuando está vacío.
+- **Limpieza periódica de BD (`docker/entrypoint.sh` + `routes/console.php`)**: en Render Free (sin Cron Jobs dedicados), el contenedor ejecuta de forma no bloqueante al arrancar `activitylog:clean` (retención 30 días), `auth:clear-resets`, `sigem:prune-db` (poda de `sessions` y `cache` expirados) y `schedule:run`.
 - **Recuperación de contraseña (`passwordReset()`)**: desactivada mientras no existan credenciales SMTP en Render (ver instrucciones de activación en [BACKUPS.md](BACKUPS.md)).
 
 ---

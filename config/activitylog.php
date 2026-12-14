@@ -13,7 +13,7 @@ return [
      * When the clean-command is executed, all recording activities older than
      * the number of days specified here will be deleted.
      */
-    'delete_records_older_than_days' => 365,
+    'delete_records_older_than_days' => (int) env('ACTIVITY_LOG_RETENTION_DAYS', 30),
 
     /*
      * If no log name is passed to the activity() helper

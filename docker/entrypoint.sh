@@ -28,6 +28,7 @@ php artisan icons:cache
 (
     php artisan activitylog:clean --no-interaction >/dev/null 2>&1 || true
     php artisan auth:clear-resets --no-interaction >/dev/null 2>&1 || true
+    php artisan sigem:prune-db --no-interaction >/dev/null 2>&1 || true
     php artisan schedule:run --no-interaction >/dev/null 2>&1 || true
 ) &
 

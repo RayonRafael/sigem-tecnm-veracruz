@@ -207,5 +207,21 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen(Attempting::class, VerifyPanelAccessOnLogin::class);
+
+        // Adjuntar contexto mínimo de usuario a Sentry cuando existe sesión activa y DSN configurado
+        Event::listen(\Illuminate\Auth\Events\Authenticated::class, static function (\Illuminate\Auth\Events\Authenticated $event): void {
+            if (! filled(config('sentry.dsn'))) {
+                return;
+            }
+
+            $user = $event->user;
+            \Sentry\Laravel\Integration::configureScope(static function (\Sentry\State\Scope $scope) use ($user): void {
+                $scope->setUser([
+                    'id' => $user->getAuthIdentifier(),
+                    'email' => $user->email ?? null,
+                    'tipo' => $user->tipo_usuario ?? null,
+                ]);
+            });
+        });
     }
 }

@@ -652,4 +652,78 @@ class ErrorHandlingUxTest extends TestCase
         $this->assertStringContainsString('backstop.json', $dockerignore);
         $this->assertStringContainsString('backstop_data/', $dockerignore);
     }
+
+    // =========================================================================
+    // GRUPO 6: SENTRY, DOCUMENTACIÓN Y LIMPIEZA BD (FASE 2)
+    // =========================================================================
+
+    public function test_fase2_sentry_config_existe_y_usa_env_sentry_dsn(): void
+    {
+        $this->assertFileExists(config_path('sentry.php'));
+
+        $sentryConfig = file_get_contents(config_path('sentry.php'));
+        $this->assertNotFalse($sentryConfig);
+        $this->assertStringContainsString("env('SENTRY_DSN')", $sentryConfig);
+        $this->assertNull(config('sentry.dsn'));
+    }
+
+    public function test_fase2_bootstrap_app_registra_sentry_reportable_y_env_example_tiene_dsn(): void
+    {
+        $bootstrap = file_get_contents(base_path('bootstrap/app.php'));
+        $envExample = file_get_contents(base_path('.env.example'));
+        $this->assertNotFalse($bootstrap);
+        $this->assertNotFalse($envExample);
+
+        $this->assertStringContainsString('Sentry', $bootstrap);
+        $this->assertStringContainsString('captureUnhandledException', $bootstrap);
+        $this->assertStringContainsString('SENTRY_DSN=', $envExample);
+        $this->assertStringContainsString('SENTRY_TRACES_SAMPLE_RATE=0.0', $envExample);
+    }
+
+    public function test_fase2_readme_actualizado_con_tests_y_seeder_correcto(): void
+    {
+        $readme = file_get_contents(base_path('README.md'));
+        $this->assertNotFalse($readme);
+
+        $this->assertStringContainsString('787', $readme);
+        $this->assertStringContainsString('RolesAndPermissionsSeeder', $readme);
+        $this->assertStringNotContainsString('RolePermissionSeeder', $readme);
+        $this->assertStringNotContainsString('491 tests', $readme);
+    }
+
+    public function test_fase2_deploy_md_actualizado_a_render_tidb_sin_sqlite(): void
+    {
+        $deploy = file_get_contents(base_path('DEPLOY.md'));
+        $this->assertNotFalse($deploy);
+
+        $this->assertStringNotContainsString('SQLite', $deploy);
+        $this->assertStringNotContainsString('sqlite', $deploy);
+        $this->assertStringContainsString('TiDB', $deploy);
+        $this->assertStringContainsString('render.yaml', $deploy);
+    }
+
+    public function test_fase2_backups_y_runbook_actualizados_para_laravel_12_y_render_free(): void
+    {
+        $backups = file_get_contents(base_path('BACKUPS.md'));
+        $runbook = file_get_contents(base_path('RUNBOOK.md'));
+        $this->assertNotFalse($backups);
+        $this->assertNotFalse($runbook);
+
+        $this->assertStringContainsString('MAIL_SCHEME', $backups);
+        $this->assertStringNotContainsString('MAIL_ENCRYPTION', $backups);
+        $this->assertStringNotContainsString('Render Shell', $runbook);
+        $this->assertStringNotContainsString('php artisan down', $runbook);
+        $this->assertStringNotContainsString('php artisan migrate:rollback', $runbook);
+    }
+
+    public function test_fase2_limpieza_bd_configurada_con_retencion_30_dias_y_comando_prune(): void
+    {
+        $this->assertSame(30, (int) config('activitylog.delete_records_older_than_days'));
+
+        $entrypoint = file_get_contents(base_path('docker/entrypoint.sh'));
+        $this->assertNotFalse($entrypoint);
+        $this->assertStringContainsString('sigem:prune-db', $entrypoint);
+
+        $this->artisan('sigem:prune-db')->assertSuccessful();
+    }
 }
