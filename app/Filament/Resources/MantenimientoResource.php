@@ -61,7 +61,7 @@ class MantenimientoResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['inventario.material']);
+            ->with(['inventario.material', 'usuarioSolicita']);
     }
 
     public static function getGloballySearchableAttributes(): array

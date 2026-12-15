@@ -123,6 +123,19 @@ class User extends Authenticatable implements FilamentUser
         ));
     }
 
+    public function etiquetaRol(): string
+    {
+        if ($this->esAdmin()) {
+            return 'Administrador';
+        }
+
+        if ($this->esServicioSocial()) {
+            return 'Servicio Social';
+        }
+
+        return $this->tipo_usuario ?: 'Usuario';
+    }
+
     public function esSuperAdmin(): bool
     {
         $superAdminEmail = strtolower((string) config('sigem.superadmin_email', 'admin@tecnm.edu.mx'));

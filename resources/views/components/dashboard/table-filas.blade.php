@@ -139,6 +139,23 @@
                             <span class="sigem-badge sigem-badge-pill sigem-badge-pill--yellow sigem-badge--warning" style="white-space: nowrap;">Pendiente de aprobación</span>
                         </div>
                     @endif
+                    @if(in_array($panel, ['servicio-social', 'servicio_social'], true))
+                        @php
+                            $ultimoHistSS = $inv->ultimoHistorial;
+                            $fechaHistSS = $ultimoHistSS?->fecha_cambio ?? $ultimoHistSS?->created_at;
+                            $esRechazoRecienteSS = $ultimoHistSS
+                                && str_contains(mb_strtolower((string) ($ultimoHistSS->motivo_cambio ?? '')), 'rechazad')
+                                && $fechaHistSS
+                                && $fechaHistSS->gt(now()->subHours(24));
+                        @endphp
+                        @if($esRechazoRecienteSS)
+                            <div style="margin-top: 3px;">
+                                <span class="sigem-badge sigem-badge-pill sigem-badge-pill--red sigem-badge--danger" style="white-space: nowrap;" title="{{ $ultimoHistSS->motivo_cambio }}">
+                                    ✗ {{ \Illuminate\Support\Str::limit($ultimoHistSS->motivo_cambio, 42) }}
+                                </span>
+                            </div>
+                        @endif
+                    @endif
                 </td>
 
                 {{-- 4a. RESPONSABLE (quién solicitó el trámite pendiente) --}}

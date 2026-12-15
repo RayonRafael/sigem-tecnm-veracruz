@@ -161,7 +161,9 @@ class BajaInventarioTest extends TestCase
         $equipo->refresh();
         $this->assertEquals('Dado de baja', $equipo->estado);
         $this->assertNotNull($equipo->fecha_baja);
-        $this->assertEquals($this->adminUser->id, $equipo->id_usuario_baja);
+        // G-07: Preserva al solicitante original en id_usuario_baja y registra al aprobador en especificaciones
+        $this->assertEquals($this->ssUser->id, $equipo->id_usuario_baja);
+        $this->assertEquals($this->adminUser->id, $equipo->especificaciones['baja_aprobada_por'] ?? null);
     }
 
     public function test_admin_rechaza_baja(): void

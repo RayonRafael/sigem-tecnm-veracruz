@@ -8,7 +8,9 @@ use App\Models\Departamento;
 use App\Models\HistorialEstado;
 use App\Models\Inventario;
 use App\Models\Salon;
+use App\Models\User;
 use App\Services\Cambio\ValidacionCambioService;
+use App\Services\NotificationService;
 use App\Support\UbicacionHelper;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -173,6 +175,18 @@ class InventarioCambioAreaService
                 'fecha_cambio' => now(),
             ]);
         });
+
+        $solicitanteNombre = ($usuarioId ? User::find($usuarioId)?->name : null) ?? auth()->user()?->name ?? 'Servicio Social';
+        $codigo = $inventario->codigo ?: ($inventario->num_serie ?: ('#' . $inventario->id_inventario));
+        $origen = $inventario->area?->nombre ?? 'Sin área';
+        $destino = $areaId ? (Area::find($areaId)?->nombre ?? 'Nueva área') : 'Nueva área';
+
+        NotificationService::notifyAdmins('solicitud_cambio_area', [
+            'titulo' => 'Nueva solicitud de cambio de área',
+            'mensaje' => "{$solicitanteNombre} solicita mover {$codigo}: {$origen} → {$destino}.",
+            'inventario_id' => $inventario->id_inventario,
+            'action_url' => '/admin',
+        ]);
     }
 
     public static function aprobarCambioArea(Inventario $inventario, ?int $usuarioId = null): void
@@ -285,6 +299,23 @@ class InventarioCambioAreaService
                 'fecha_cambio' => now(),
             ]);
         });
+
+        $solicitanteId = is_numeric($solicitud['solicitado_por'] ?? null)
+            ? (int) $solicitud['solicitado_por']
+            : $inventario->historial()
+                ->where('estado_nuevo', EstadoInventario::CambioDeArea->value)
+                ->latest('id_historial')
+                ->value('id_usuario');
+
+        if ($solicitanteId && (int) $solicitanteId !== (int) ($usuarioId ?? auth()->id())) {
+            $codigo = $inventario->codigo ?: ($inventario->num_serie ?: ('#' . $inventario->id_inventario));
+            NotificationService::notifyUser($solicitanteId, 'cambio_area_aprobado', [
+                'titulo' => 'Cambio de área aprobado',
+                'mensaje' => "Se aprobó el cambio de área para {$codigo}.",
+                'inventario_id' => $inventario->id_inventario,
+                'action_url' => '/servicio-social',
+            ]);
+        }
     }
 
     public static function rechazarCambioArea(Inventario $inventario, ?string $motivoRechazo = null, ?int $usuarioId = null): void
@@ -294,6 +325,8 @@ class InventarioCambioAreaService
                 'estado' => ["Solo se puede rechazar un cambio de área pendiente (actual: {$inventario->estado})."],
             ]);
         }
+
+        $solicitudPrevia = is_array($inventario->ubicacion_solicitada) ? $inventario->ubicacion_solicitada : [];
 
         DB::transaction(function () use ($inventario, $motivoRechazo, $usuarioId) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
@@ -317,6 +350,24 @@ class InventarioCambioAreaService
                 'fecha_cambio' => now(),
             ]);
         });
+
+        $solicitanteId = is_numeric($solicitudPrevia['solicitado_por'] ?? null)
+            ? (int) $solicitudPrevia['solicitado_por']
+            : $inventario->historial()
+                ->where('estado_nuevo', EstadoInventario::CambioDeArea->value)
+                ->latest('id_historial')
+                ->value('id_usuario');
+
+        if ($solicitanteId && (int) $solicitanteId !== (int) ($usuarioId ?? auth()->id())) {
+            $codigo = $inventario->codigo ?: ($inventario->num_serie ?: ('#' . $inventario->id_inventario));
+            $detalleMotivo = filled($motivoRechazo) ? " Motivo: {$motivoRechazo}" : '';
+            NotificationService::notifyUser($solicitanteId, 'cambio_area_rechazado', [
+                'titulo' => 'Cambio de área rechazado',
+                'mensaje' => "Se rechazó el cambio de área para {$codigo}.{$detalleMotivo}",
+                'inventario_id' => $inventario->id_inventario,
+                'action_url' => '/servicio-social',
+            ]);
+        }
     }
 
     /**

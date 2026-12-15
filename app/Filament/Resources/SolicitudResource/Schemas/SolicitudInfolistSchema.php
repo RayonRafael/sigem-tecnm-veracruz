@@ -99,15 +99,31 @@ class SolicitudInfolistSchema
                                     ->schema([
                                         TextEntry::make('usuario.name')
                                             ->label('Solicitante')
-                                            ->default('—'),
+                                            ->getStateUsing(function (?Solicitud $record): string {
+                                                if (! $record?->usuario) {
+                                                    return '—';
+                                                }
+
+                                                return "{$record->usuario->name} ({$record->usuario->etiquetaRol()})";
+                                            }),
                                         TextEntry::make('receptor.nombre_completo')
                                             ->label('Receptor')
                                             ->default('—'),
                                         TextEntry::make('autorizadoPor.name')
-                                            ->label('Autorizado por')
+                                            ->label(fn (?Solicitud $record): string => $record?->estado === 'Rechazado' ? 'Rechazado por' : 'Autorizado por')
                                             ->default('— Sin autorizar —'),
                                     ])
                                     ->columns(3),
+
+                                Section::make('❌ Motivo de rechazo')
+                                    ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Rechazado')
+                                    ->schema([
+                                        TextEntry::make('motivo_rechazo_display')
+                                            ->label('Motivo de rechazo')
+                                            ->getStateUsing(fn (?Solicitud $record): string => $record?->obtenerMotivoRechazo() ?? 'No especificado')
+                                            ->color('danger')
+                                            ->columnSpanFull(),
+                                    ]),
 
                                 Section::make('')
                                     ->schema([

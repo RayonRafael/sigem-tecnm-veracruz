@@ -6,6 +6,8 @@ use App\Enums\EstadoInventario;
 use App\Enums\EstadoMantenimiento;
 use App\Models\HistorialEstado;
 use App\Models\Inventario;
+use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -96,6 +98,16 @@ class InventarioBajaService
                 'fecha_cambio' => now(),
             ]);
         });
+
+        $solicitanteNombre = ($usuarioId ? User::find($usuarioId)?->name : null) ?? auth()->user()?->name ?? 'Servicio Social';
+        $codigo = $inventario->codigo ?: ($inventario->num_serie ?: ('#' . $inventario->id_inventario));
+
+        NotificationService::notifyAdmins('solicitud_baja', [
+            'titulo' => 'Nueva solicitud de baja',
+            'mensaje' => "{$solicitanteNombre} solicita dar de baja {$codigo}: {$motivo}.",
+            'inventario_id' => $inventario->id_inventario,
+            'action_url' => '/admin',
+        ]);
     }
 
     public static function aprobarBaja(Inventario $inventario, ?int $usuarioId = null): void
@@ -106,15 +118,27 @@ class InventarioBajaService
             ]);
         }
 
+        $solicitanteId = $inventario->id_usuario_baja;
+
         DB::transaction(function () use ($inventario, $usuarioId) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
             $motivo = $inventario->motivo_baja ?? 'Sin motivo especificado';
 
-            $inventario->update([
+            // G-07: Preservar id_usuario_baja (solicitante original) y registrar quién aprobó en especificaciones
+            $specs = is_array($inventario->especificaciones) ? $inventario->especificaciones : [];
+            $specs['baja_aprobada_por'] = $userId;
+            $specs['baja_aprobada_at'] = now()->toDateTimeString();
+
+            $payload = [
                 'estado' => EstadoInventario::DadoDeBaja->value,
                 'fecha_baja' => now(),
-                'id_usuario_baja' => $userId,
-            ]);
+                'especificaciones' => $specs,
+            ];
+            if (! $inventario->id_usuario_baja) {
+                $payload['id_usuario_baja'] = $userId;
+            }
+
+            $inventario->update($payload);
 
             HistorialEstado::create([
                 'id_inventario' => $inventario->id_inventario,
@@ -126,6 +150,16 @@ class InventarioBajaService
                 'fecha_cambio' => now(),
             ]);
         });
+
+        if ($solicitanteId && (int) $solicitanteId !== (int) ($usuarioId ?? auth()->id())) {
+            $codigo = $inventario->codigo ?: ($inventario->num_serie ?: ('#' . $inventario->id_inventario));
+            NotificationService::notifyUser((int) $solicitanteId, 'baja_aprobada', [
+                'titulo' => 'Solicitud de baja aprobada',
+                'mensaje' => "Se aprobó la baja definitiva del equipo {$codigo}.",
+                'inventario_id' => $inventario->id_inventario,
+                'action_url' => '/servicio-social',
+            ]);
+        }
     }
 
     public static function rechazarBaja(Inventario $inventario, ?string $observaciones = null, ?int $usuarioId = null): void
@@ -135,6 +169,8 @@ class InventarioBajaService
                 'estado' => ["Solo se puede rechazar una solicitud de baja (actual: {$inventario->estado})."],
             ]);
         }
+
+        $solicitanteId = $inventario->id_usuario_baja;
 
         DB::transaction(function () use ($inventario, $observaciones, $usuarioId) {
             $userId = $inventario->resolverUsuarioId($usuarioId);
@@ -161,6 +197,17 @@ class InventarioBajaService
                 'fecha_cambio' => now(),
             ]);
         });
+
+        if ($solicitanteId && (int) $solicitanteId !== (int) ($usuarioId ?? auth()->id())) {
+            $codigo = $inventario->codigo ?: ($inventario->num_serie ?: ('#' . $inventario->id_inventario));
+            $detalleMotivo = filled($observaciones) ? " Motivo: {$observaciones}" : '';
+            NotificationService::notifyUser((int) $solicitanteId, 'baja_rechazada', [
+                'titulo' => 'Solicitud de baja rechazada',
+                'mensaje' => "Se rechazó la baja del equipo {$codigo}.{$detalleMotivo}",
+                'inventario_id' => $inventario->id_inventario,
+                'action_url' => '/servicio-social',
+            ]);
+        }
     }
 
     public static function reactivar(Inventario $inventario, ?int $usuarioId = null): void
@@ -249,7 +296,7 @@ class InventarioBajaService
     private static function limpiarDatosBajaDeEspecificaciones(Inventario $inventario): array
     {
         $specs = is_array($inventario->especificaciones) ? $inventario->especificaciones : [];
-        unset($specs['folio_sibsep'], $specs['posible_area_utilizacion']);
+        unset($specs['folio_sibsep'], $specs['posible_area_utilizacion'], $specs['baja_aprobada_por'], $specs['baja_aprobada_at']);
 
         return $specs;
     }

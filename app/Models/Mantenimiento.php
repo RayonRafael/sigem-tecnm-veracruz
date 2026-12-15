@@ -78,4 +78,21 @@ class Mantenimiento extends Model
     {
         return $this->belongsTo(User::class, 'id_usuario_solicita');
     }
+
+    /**
+     * Extrae el motivo de rechazo/cancelación registrado en observaciones (G-06).
+     */
+    public function obtenerMotivoRechazo(): ?string
+    {
+        $obs = (string) ($this->observaciones ?? '');
+        if ($obs === '') {
+            return null;
+        }
+
+        if (preg_match('/(?:RECHAZADO|CANCELADO)\s+por\s+[^:\n]+:\s*(.+)$/mi', $obs, $m)) {
+            return trim($m[1]);
+        }
+
+        return null;
+    }
 }

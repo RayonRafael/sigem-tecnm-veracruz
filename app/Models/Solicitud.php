@@ -83,4 +83,21 @@ class Solicitud extends Model
     {
         return $this->hasMany(DetalleSolicitud::class, 'id_solicitud', 'id_solicitud');
     }
+
+    /**
+     * Extrae el motivo de rechazo/cancelación registrado en observaciones (G-06).
+     */
+    public function obtenerMotivoRechazo(): ?string
+    {
+        $obs = (string) ($this->observaciones ?? '');
+        if ($obs === '') {
+            return null;
+        }
+
+        if (preg_match('/(?:RECHAZADO|CANCELADO)\s+por\s+[^:\n]+:\s*(.+)$/mi', $obs, $m)) {
+            return trim($m[1]);
+        }
+
+        return null;
+    }
 }

@@ -214,7 +214,9 @@ class BloqueBFuncionalTidbTest extends TestCase
         ]);
 
         Livewire::test(ListSolicituds::class)
-            ->callTableAction('rechazar', $solicitud);
+            ->callTableAction('rechazar', $solicitud, data: [
+                'motivo_rechazo' => 'Rechazada por falta de justificación',
+            ]);
 
         $solicitud->refresh();
         $this->assertSame('Rechazado', $solicitud->estado);

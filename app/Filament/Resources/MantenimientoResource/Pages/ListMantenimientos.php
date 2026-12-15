@@ -70,7 +70,7 @@ class ListMantenimientos extends ListRecords
                 ->badge($activos)
                 ->badgeColor($activos > 0 ? 'warning' : 'gray')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('estado', EstadoMantenimiento::activos())),
-            'completados' => Tab::make('Completados')
+            'historial' => Tab::make('Historial')
                 ->badge($completados)
                 ->badgeColor('gray')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('estado', EstadoMantenimiento::cerrados())),
@@ -94,7 +94,7 @@ class ListMantenimientos extends ListRecords
             $estado = EstadoMantenimiento::normalize((string) $value);
             if ($this->activeTab === 'activos' && in_array($estado, EstadoMantenimiento::cerrados(), true)) {
                 $this->activeTab = 'todos';
-            } elseif ($this->activeTab === 'completados' && in_array($estado, EstadoMantenimiento::activos(), true)) {
+            } elseif ($this->activeTab === 'historial' && in_array($estado, EstadoMantenimiento::activos(), true)) {
                 $this->activeTab = 'todos';
             }
         }

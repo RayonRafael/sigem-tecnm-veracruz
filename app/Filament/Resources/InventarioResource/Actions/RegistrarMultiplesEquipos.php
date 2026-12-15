@@ -10,6 +10,7 @@ use App\Models\Inventario;
 use App\Models\MarcaMaterial;
 use App\Models\Receptor;
 use App\Models\Salon;
+use App\Services\NotificationService;
 use App\Support\SigemUniqueValidator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -509,6 +510,19 @@ class RegistrarMultiplesEquipos
                 }
 
                 $primaryRecord = Inventario::create($itemData);
+            }
+
+            if ($primaryRecord && $primaryRecord->estado_registro === 'Pendiente' && ! $primaryRecord->aprobado) {
+                $userName = auth()->user()?->name ?? $primaryRecord->usuario?->name ?? 'Servicio Social';
+                $codigo = $primaryRecord->codigo ?: ($primaryRecord->num_serie ?: ('#' . $primaryRecord->id_inventario));
+                $nombre = $primaryRecord->material?->nombre ?? $primaryRecord->subtipo ?? 'Equipo';
+
+                NotificationService::notifyAdmins('alta_equipo', [
+                    'titulo' => 'Nuevo equipo pendiente de aprobación',
+                    'mensaje' => "{$userName} registró {$codigo} ({$nombre}).",
+                    'inventario_id' => $primaryRecord->id_inventario,
+                    'action_url' => '/admin',
+                ]);
             }
 
             return $primaryRecord;

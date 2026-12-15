@@ -51,14 +51,15 @@ class InfolistSchema
                                             ->icon('heroicon-m-user')
                                             ->getStateUsing(function (?Inventario $record): string {
                                                 $raw = $record?->ubicacion_solicitada['solicitado_por'] ?? null;
-                                                if (is_numeric($raw)) {
-                                                    return User::find((int) $raw)?->name ?? '—';
+                                                $user = is_numeric($raw) ? User::find((int) $raw) : $record?->ultimoHistorial?->usuario;
+                                                if ($user) {
+                                                    return "{$user->name} ({$user->etiquetaRol()})";
                                                 }
                                                 if (is_string($raw) && trim($raw) !== '') {
                                                     return $raw;
                                                 }
 
-                                                return $record?->ultimoHistorial?->usuario?->name ?? '—';
+                                                return '—';
                                             }),
                                         Infolists\Components\TextEntry::make('fecha_solicitud_cambio')
                                             ->label('Fecha de solicitud')
@@ -103,6 +104,22 @@ class InfolistSchema
                                             ->badge()
                                             ->color('danger')
                                             ->placeholder('Sin motivo registrado'),
+                                        Infolists\Components\TextEntry::make('fecha_solicitud_baja')
+                                            ->label('Fecha de solicitud')
+                                            ->icon('heroicon-m-calendar')
+                                            ->getStateUsing(function (?Inventario $record): string {
+                                                if (! $record) {
+                                                    return '—';
+                                                }
+                                                $hist = $record->historial()
+                                                    ->where('motivo_cambio', 'like', '%Solicitud de baja%')
+                                                    ->orderByDesc('id_historial')
+                                                    ->first();
+
+                                                return $hist?->fecha_cambio?->format('d/m/Y H:i')
+                                                    ?? $hist?->created_at?->format('d/m/Y H:i')
+                                                    ?? '—';
+                                            }),
                                         Infolists\Components\TextEntry::make('fecha_baja')
                                             ->label('Fecha de baja')
                                             ->dateTime('d/m/Y H:i')
@@ -110,7 +127,26 @@ class InfolistSchema
                                         Infolists\Components\TextEntry::make('usuarioBaja.name')
                                             ->label('Dado de baja / Solicitado por')
                                             ->icon('heroicon-m-user')
-                                            ->placeholder('Sistema'),
+                                            ->getStateUsing(function (?Inventario $record): string {
+                                                if (! $record?->usuarioBaja) {
+                                                    return 'Sistema';
+                                                }
+
+                                                return "{$record->usuarioBaja->name} ({$record->usuarioBaja->etiquetaRol()})";
+                                            }),
+                                        Infolists\Components\TextEntry::make('baja_aprobada_por_display')
+                                            ->label('Aprobado por')
+                                            ->icon('heroicon-m-check-badge')
+                                            ->getStateUsing(function (?Inventario $record): ?string {
+                                                $aprobadorId = $record?->especificaciones['baja_aprobada_por'] ?? null;
+                                                if (! is_numeric($aprobadorId)) {
+                                                    return null;
+                                                }
+                                                $aprobador = User::find((int) $aprobadorId);
+
+                                                return $aprobador ? "{$aprobador->name} ({$aprobador->etiquetaRol()})" : null;
+                                            })
+                                            ->visible(fn (?Inventario $record): bool => filled($record?->especificaciones['baja_aprobada_por'] ?? null)),
                                         Infolists\Components\TextEntry::make('observaciones_baja')
                                             ->label('Observaciones de baja')
                                             ->columnSpanFull()
@@ -199,7 +235,13 @@ class InfolistSchema
                                         Infolists\Components\TextEntry::make('usuario.name')
                                             ->label('Registrado por')
                                             ->icon('heroicon-m-user')
-                                            ->placeholder('Por capturar'),
+                                            ->getStateUsing(function (?Inventario $record): string {
+                                                if (! $record?->usuario) {
+                                                    return 'Por capturar';
+                                                }
+
+                                                return "{$record->usuario->name} ({$record->usuario->etiquetaRol()})";
+                                            }),
                                         Infolists\Components\TextEntry::make('fecha_registro')
                                             ->label('Fecha de registro')
                                             ->date('d/m/Y')

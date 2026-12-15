@@ -5,7 +5,9 @@ namespace App\Filament\Resources\MantenimientoResource\Actions;
 use App\Enums\EstadoMantenimiento;
 use App\Filament\Resources\MantenimientoResource\Schemas\MantenimientoFormSchema;
 use App\Models\Mantenimiento;
+use App\Services\NotificationService;
 use App\Support\SigemPdfGenerator;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Tables;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -59,22 +61,34 @@ class MantenimientoAcciones
                     ->icon('heroicon-m-x-circle')
                     ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('mantenimiento.completar')))
                     ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::PendienteRevisionAdmin->value)
-                    ->requiresConfirmation()
+                    ->form([
+                        Textarea::make('motivo_rechazo')
+                            ->label('Motivo de rechazo')
+                            ->required()
+                            ->maxLength(500)
+                            ->placeholder('Explica por qué se rechaza este reporte de mantenimiento...'),
+                    ])
                     ->modalHeading('Rechazar mantenimiento')
-                    ->modalDescription('El reporte quedará marcado como cancelado y el equipo volverá a su estado correspondiente.')
-                    ->modalSubmitActionLabel('Sí, rechazar')
-                    ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo rechazar', fn (Mantenimiento $m) => static::rechazarMantenimiento($m))),
+                    ->modalDescription(fn (?Mantenimiento $record): HtmlString => static::formatearContextoRechazoMantenimiento($record))
+                    ->modalSubmitActionLabel('Confirmar rechazo')
+                    ->action(fn (?Mantenimiento $record, array $data) => static::ejecutarAccionSegura($record, 'No se pudo rechazar', fn (Mantenimiento $m) => static::rechazarMantenimiento($m, (string) ($data['motivo_rechazo'] ?? '')))),
                 Tables\Actions\Action::make('cancelar_slideover')
                     ->label('Cancelar mantenimiento')
                     ->color('danger')
                     ->icon('heroicon-m-no-symbol')
                     ->authorize(fn (): bool => (bool) (auth()->user()?->activo && (auth()->user()?->esAdmin() || auth()->user()?->can('mantenimiento.completar'))))
                     ->visible(fn (?Mantenimiento $record): bool => $record?->estado === EstadoMantenimiento::EnProceso->value)
-                    ->requiresConfirmation()
+                    ->form([
+                        Textarea::make('motivo_rechazo')
+                            ->label('Motivo de cancelación')
+                            ->required()
+                            ->maxLength(500)
+                            ->placeholder('Indica por qué se cancela el mantenimiento en curso...'),
+                    ])
                     ->modalHeading('Cancelar mantenimiento en curso')
-                    ->modalDescription('El servicio se cancelará y el equipo volverá a Asignado o Disponible según su área.')
-                    ->modalSubmitActionLabel('Sí, cancelar')
-                    ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo cancelar', fn (Mantenimiento $m) => static::cancelarMantenimiento($m))),
+                    ->modalDescription(fn (?Mantenimiento $record): HtmlString => static::formatearContextoRechazoMantenimiento($record, 'El servicio se cancelará y el equipo volverá a Asignado o Disponible según su área.'))
+                    ->modalSubmitActionLabel('Confirmar cancelación')
+                    ->action(fn (?Mantenimiento $record, array $data) => static::ejecutarAccionSegura($record, 'No se pudo cancelar', fn (Mantenimiento $m) => static::cancelarMantenimiento($m, (string) ($data['motivo_rechazo'] ?? '')))),
                 ...static::getAccionesPdfMantenimiento(true),
                 Tables\Actions\Action::make('completar_slideover')
                     ->label('Completar')
@@ -166,18 +180,55 @@ class MantenimientoAcciones
             ->iconButton()
             ->color('danger')
             ->icon('heroicon-m-no-symbol')
-            ->tooltip('Cancelar mantenimiento')
+            ->tooltip('Cancelar / Rechazar mantenimiento')
             ->extraAttributes(['title' => 'Cancelar mantenimiento'])
             ->authorize(fn (): bool => (bool) (auth()->user()?->activo && (auth()->user()?->esAdmin() || auth()->user()?->can('mantenimiento.completar'))))
             ->visible(fn (Mantenimiento $record): bool => in_array($record->estado, [
                 EstadoMantenimiento::PendienteRevisionAdmin->value,
                 EstadoMantenimiento::EnProceso->value,
             ], true))
-            ->requiresConfirmation()
-            ->modalHeading(fn (Mantenimiento $record) => 'Cancelar mantenimiento #' . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
-            ->modalDescription('El equipo volverá a Asignado o Disponible según su área.')
-            ->modalSubmitActionLabel('Sí, cancelar')
-            ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo cancelar', fn (Mantenimiento $m) => static::cancelarMantenimiento($m)));
+            ->form([
+                Textarea::make('motivo_rechazo')
+                    ->label('Motivo de rechazo / cancelación')
+                    ->required()
+                    ->maxLength(500)
+                    ->placeholder('Indica el motivo del rechazo o cancelación...'),
+            ])
+            ->modalHeading(fn (Mantenimiento $record) => ($record->estado === EstadoMantenimiento::PendienteRevisionAdmin->value ? 'Rechazar mantenimiento #' : 'Cancelar mantenimiento #') . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
+            ->modalDescription(fn (Mantenimiento $record): HtmlString => static::formatearContextoRechazoMantenimiento($record))
+            ->modalSubmitActionLabel('Confirmar')
+            ->action(function (?Mantenimiento $record, array $data): void {
+                $motivo = (string) ($data['motivo_rechazo'] ?? '');
+                if ($record?->estado === EstadoMantenimiento::PendienteRevisionAdmin->value) {
+                    static::ejecutarAccionSegura($record, 'No se pudo rechazar', fn (Mantenimiento $m) => static::rechazarMantenimiento($m, $motivo));
+                } else {
+                    static::ejecutarAccionSegura($record, 'No se pudo cancelar', fn (Mantenimiento $m) => static::cancelarMantenimiento($m, $motivo));
+                }
+            });
+    }
+
+    protected static function formatearContextoRechazoMantenimiento(?Mantenimiento $record, ?string $nota = null): HtmlString
+    {
+        if (! $record) {
+            return new HtmlString('Indica el motivo del rechazo:');
+        }
+
+        $codigo = e($record->inventario?->codigo ?? $record->inventario?->num_serie ?? ('#' . $record->id_inventario));
+        $falla = e(\Illuminate\Support\Str::limit((string) ($record->descripcion_falla ?? '—'), 160));
+        $reporto = e($record->usuarioSolicita?->name ?? '—');
+        $rol = e($record->tipo_servicio ?: ($record->usuarioSolicita?->etiquetaRol() ?? 'Servicio Social'));
+
+        $lineas = [
+            "<strong>Equipo:</strong> {$codigo}",
+            "<strong>Falla:</strong> {$falla}",
+            "<strong>Reportó:</strong> {$reporto} ({$rol})",
+        ];
+        if (filled($nota)) {
+            $lineas[] = e($nota);
+        }
+        $lineas[] = 'Indica el motivo:';
+
+        return new HtmlString(implode('<br>', $lineas));
     }
 
     protected static function ejecutarAccionSegura(?Mantenimiento $record, string $tituloError, callable $accion): void
@@ -241,11 +292,22 @@ class MantenimientoAcciones
         });
 
         Notification::make()->title('Mantenimiento autorizado correctamente')->success()->send();
+
+        if ($record->id_usuario_solicita && (int) $record->id_usuario_solicita !== (int) auth()->id()) {
+            $folio = '#' . str_pad((string) $record->id_mantenimiento, 4, '0', STR_PAD_LEFT);
+            $codigo = $record->inventario?->codigo ?? $record->inventario?->num_serie ?? 'equipo';
+            NotificationService::notifyUser((int) $record->id_usuario_solicita, 'mantenimiento_autorizado', [
+                'titulo' => "Mantenimiento {$folio} autorizado",
+                'mensaje' => "Tu reporte {$folio} ({$codigo}) fue autorizado y pasó a En proceso.",
+                'mantenimiento_id' => $record->id_mantenimiento,
+                'action_url' => '/servicio-social/mantenimientos',
+            ]);
+        }
     }
 
-    public static function rechazarMantenimiento(Mantenimiento $record): void
+    public static function rechazarMantenimiento(Mantenimiento $record, ?string $motivoRechazo = null): void
     {
-        DB::transaction(function () use ($record): void {
+        DB::transaction(function () use ($record, $motivoRechazo): void {
             $mant = Mantenimiento::whereKey($record->id_mantenimiento)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -261,16 +323,36 @@ class MantenimientoAcciones
                 ]);
             }
 
+            $payload = ['estado' => EstadoMantenimiento::Cancelado->value];
+            $motivoLimpio = trim((string) ($motivoRechazo ?? ''));
+            if ($motivoLimpio !== '') {
+                $adminNombre = auth()->user()?->name ?? 'Administrador';
+                $obsActual = trim((string) ($mant->observaciones ?? ''));
+                $lineaRechazo = "RECHAZADO por {$adminNombre}: {$motivoLimpio}";
+                $payload['observaciones'] = $obsActual !== '' ? "{$obsActual}\n{$lineaRechazo}" : $lineaRechazo;
+            }
+
             // MantenimientoObserver::updated() restaura Asignado/Disponible dentro de esta transacción (FN-05, FN-13).
-            $mant->update(['estado' => EstadoMantenimiento::Cancelado->value]);
+            $mant->update($payload);
         });
 
         Notification::make()->title('Mantenimiento rechazado')->danger()->send();
+
+        if ($record->id_usuario_solicita && (int) $record->id_usuario_solicita !== (int) auth()->id()) {
+            $folio = '#' . str_pad((string) $record->id_mantenimiento, 4, '0', STR_PAD_LEFT);
+            $detalleMotivo = filled($motivoRechazo) ? ' Motivo: ' . trim((string) $motivoRechazo) : '';
+            NotificationService::notifyUser((int) $record->id_usuario_solicita, 'mantenimiento_rechazado', [
+                'titulo' => "Mantenimiento {$folio} rechazado",
+                'mensaje' => "Tu reporte {$folio} fue rechazado.{$detalleMotivo}",
+                'mantenimiento_id' => $record->id_mantenimiento,
+                'action_url' => '/servicio-social/mantenimientos',
+            ]);
+        }
     }
 
-    public static function cancelarMantenimiento(Mantenimiento $record): void
+    public static function cancelarMantenimiento(Mantenimiento $record, ?string $motivoCancelacion = null): void
     {
-        DB::transaction(function () use ($record): void {
+        DB::transaction(function () use ($record, $motivoCancelacion): void {
             $mant = Mantenimiento::whereKey($record->id_mantenimiento)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -286,11 +368,31 @@ class MantenimientoAcciones
                 ]);
             }
 
+            $payload = ['estado' => EstadoMantenimiento::Cancelado->value];
+            $motivoLimpio = trim((string) ($motivoCancelacion ?? ''));
+            if ($motivoLimpio !== '') {
+                $adminNombre = auth()->user()?->name ?? 'Administrador';
+                $obsActual = trim((string) ($mant->observaciones ?? ''));
+                $linea = "CANCELADO por {$adminNombre}: {$motivoLimpio}";
+                $payload['observaciones'] = $obsActual !== '' ? "{$obsActual}\n{$linea}" : $linea;
+            }
+
             // MantenimientoObserver::updated() restaura Asignado/Disponible dentro de esta transacción (FN-05, FN-07, FN-13).
-            $mant->update(['estado' => EstadoMantenimiento::Cancelado->value]);
+            $mant->update($payload);
         });
 
         Notification::make()->title('Mantenimiento cancelado')->warning()->send();
+
+        if ($record->id_usuario_solicita && (int) $record->id_usuario_solicita !== (int) auth()->id()) {
+            $folio = '#' . str_pad((string) $record->id_mantenimiento, 4, '0', STR_PAD_LEFT);
+            $detalleMotivo = filled($motivoCancelacion) ? ' Motivo: ' . trim((string) $motivoCancelacion) : '';
+            NotificationService::notifyUser((int) $record->id_usuario_solicita, 'mantenimiento_cancelado', [
+                'titulo' => "Mantenimiento {$folio} cancelado",
+                'mensaje' => "Tu reporte {$folio} fue cancelado.{$detalleMotivo}",
+                'mantenimiento_id' => $record->id_mantenimiento,
+                'action_url' => '/servicio-social/mantenimientos',
+            ]);
+        }
     }
 
     public static function completarMantenimiento(Mantenimiento $record, array $data = []): void

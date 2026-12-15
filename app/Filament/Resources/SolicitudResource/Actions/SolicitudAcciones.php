@@ -6,7 +6,9 @@ use App\Enums\TipoSolicitud;
 use App\Models\DetalleSolicitud;
 use App\Models\Material;
 use App\Models\Solicitud;
+use App\Services\NotificationService;
 use App\Support\SigemPdfGenerator;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Tables;
 use Illuminate\Support\Facades\DB;
@@ -71,7 +73,7 @@ class SolicitudAcciones
         $data['id_usuario'] = auth()->id() ?? ($data['id_usuario'] ?? null);
         $data['estado'] = 'Pendiente';
 
-        return DB::transaction(function () use ($data, $productoId, $cantidad, $inventarioId): Solicitud {
+        $solicitudCreada = DB::transaction(function () use ($data, $productoId, $cantidad, $inventarioId): Solicitud {
             if ($productoId !== null) {
                 $material = Material::whereKey($productoId)
                     ->lockForUpdate()
@@ -103,6 +105,18 @@ class SolicitudAcciones
 
             return $solicitud;
         });
+
+        $solicitanteNombre = $solicitudCreada->usuario?->name ?? auth()->user()?->name ?? 'Usuario';
+        $materialNombre = $productoId ? (Material::find($productoId)?->nombre ?? 'Material') : 'Material';
+        $folio = 'FOLIO-' . str_pad((string) $solicitudCreada->id_solicitud, 5, '0', STR_PAD_LEFT);
+        NotificationService::notifyAdmins('solicitud_material', [
+            'titulo' => 'Nueva solicitud de material',
+            'mensaje' => "{$solicitanteNombre} solicita {$cantidad} × {$materialNombre} ({$folio}).",
+            'solicitud_id' => $solicitudCreada->id_solicitud,
+            'action_url' => '/admin/solicituds',
+        ]);
+
+        return $solicitudCreada;
     }
 
     /**
@@ -179,7 +193,7 @@ class SolicitudAcciones
      */
     public static function autorizar(Solicitud $record, ?int $userId = null): Solicitud
     {
-        return DB::transaction(function () use ($record, $userId): Solicitud {
+        $solicitudAutorizada = DB::transaction(function () use ($record, $userId): Solicitud {
             $solicitud = Solicitud::whereKey($record->id_solicitud)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -227,14 +241,26 @@ class SolicitudAcciones
 
             return $solicitud->fresh();
         });
+
+        if ($solicitudAutorizada->id_usuario && (int) $solicitudAutorizada->id_usuario !== (int) ($userId ?? auth()->id())) {
+            $folio = 'FOLIO-' . str_pad((string) $solicitudAutorizada->id_solicitud, 5, '0', STR_PAD_LEFT);
+            NotificationService::notifyUser((int) $solicitudAutorizada->id_usuario, 'solicitud_autorizada', [
+                'titulo' => "Solicitud {$folio} autorizada",
+                'mensaje' => "Tu solicitud {$folio} fue autorizada por el administrador.",
+                'solicitud_id' => $solicitudAutorizada->id_solicitud,
+                'action_url' => '/servicio-social/solicituds',
+            ]);
+        }
+
+        return $solicitudAutorizada;
     }
 
     /**
-     * Rechaza una solicitud en estado Pendiente dentro de transacción atómica.
+     * Rechaza una solicitud en estado Pendiente dentro de transacción atómica (G-06).
      */
-    public static function rechazar(Solicitud $record, ?int $userId = null): Solicitud
+    public static function rechazar(Solicitud $record, ?int $userId = null, ?string $motivoRechazo = null): Solicitud
     {
-        return DB::transaction(function () use ($record, $userId): Solicitud {
+        $solicitudActualizada = DB::transaction(function () use ($record, $userId, $motivoRechazo): Solicitud {
             $solicitud = Solicitud::whereKey($record->id_solicitud)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -245,13 +271,37 @@ class SolicitudAcciones
                 ]);
             }
 
-            $solicitud->update([
+            $adminId = $userId ?? auth()->id();
+            $payload = [
                 'estado' => 'Rechazado',
-                'autorizado_por' => $userId ?? auth()->id(),
-            ]);
+                'autorizado_por' => $adminId,
+            ];
+
+            $motivoLimpio = trim((string) ($motivoRechazo ?? ''));
+            if ($motivoLimpio !== '') {
+                $adminNombre = auth()->user()?->name ?? (\App\Models\User::find($adminId)?->name ?? 'Administrador');
+                $obsActual = trim((string) ($solicitud->observaciones ?? ''));
+                $lineaRechazo = "RECHAZADO por {$adminNombre}: {$motivoLimpio}";
+                $payload['observaciones'] = $obsActual !== '' ? "{$obsActual}\n{$lineaRechazo}" : $lineaRechazo;
+            }
+
+            $solicitud->update($payload);
 
             return $solicitud->fresh();
         });
+
+        if ($solicitudActualizada->id_usuario && (int) $solicitudActualizada->id_usuario !== (int) ($userId ?? auth()->id())) {
+            $folio = 'FOLIO-' . str_pad((string) $solicitudActualizada->id_solicitud, 5, '0', STR_PAD_LEFT);
+            $detalleMotivo = filled($motivoRechazo) ? ' Motivo: ' . trim((string) $motivoRechazo) : '';
+            NotificationService::notifyUser((int) $solicitudActualizada->id_usuario, 'solicitud_rechazada', [
+                'titulo' => "Solicitud {$folio} rechazada",
+                'mensaje' => "Tu solicitud {$folio} fue rechazada.{$detalleMotivo}",
+                'solicitud_id' => $solicitudActualizada->id_solicitud,
+                'action_url' => '/servicio-social/solicituds',
+            ]);
+        }
+
+        return $solicitudActualizada;
     }
 
     /**
@@ -420,13 +470,31 @@ class SolicitudAcciones
             ->extraAttributes(['title' => 'Rechazar solicitud'])
             ->authorize(fn (): bool => (bool) (auth()->user()?->activo && auth()->user()?->can('aprobaciones.rechazar')))
             ->visible(fn (Solicitud $record): bool => $record->estado === 'Pendiente')
-            ->requiresConfirmation()
+            ->form([
+                Textarea::make('motivo_rechazo')
+                    ->label('Motivo de rechazo')
+                    ->required()
+                    ->maxLength(500)
+                    ->placeholder('Explica por qué se rechaza esta solicitud...'),
+            ])
             ->modalHeading(fn (Solicitud $record) => 'Rechazar FOLIO-' . str_pad($record->id_solicitud, 5, '0', STR_PAD_LEFT))
-            ->modalDescription('¿Estás seguro de rechazar esta solicitud?')
-            ->modalSubmitActionLabel('Sí, rechazar')
-            ->action(function (Solicitud $record) {
+            ->modalDescription(function (Solicitud $record): HtmlString {
+                $folio = 'FOLIO-' . str_pad((string) $record->id_solicitud, 5, '0', STR_PAD_LEFT);
+                $material = e($record->detalles()->with('material')->first()?->material?->nombre ?? '—');
+                $solicitante = e($record->usuario?->name ?? '—');
+                $rol = e($record->usuario?->etiquetaRol() ?? 'Servicio Social');
+
+                return new HtmlString(
+                    "<strong>Solicitud:</strong> {$folio}<br>"
+                    . "<strong>Material:</strong> {$material}<br>"
+                    . "<strong>Solicitó:</strong> {$solicitante} ({$rol})<br><br>"
+                    . 'Indica el motivo del rechazo:'
+                );
+            })
+            ->modalSubmitActionLabel('Confirmar rechazo')
+            ->action(function (Solicitud $record, array $data) {
                 try {
-                    static::rechazar($record);
+                    static::rechazar($record, auth()->id(), (string) ($data['motivo_rechazo'] ?? ''));
                     Notification::make()->title('Solicitud rechazada')->danger()->send();
                 } catch (ValidationException $e) {
                     $msg = collect($e->errors())->flatten()->first() ?: 'No se pudo rechazar la solicitud.';

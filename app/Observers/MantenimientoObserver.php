@@ -8,6 +8,7 @@ use App\Models\HistorialEstado;
 use App\Models\Inventario;
 use App\Models\Mantenimiento;
 use App\Models\User;
+use App\Services\NotificationService;
 use App\Services\SafeDeleteService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -64,6 +65,19 @@ class MantenimientoObserver
         };
 
         DB::transactionLevel() > 0 ? $ejecutar() : DB::transaction($ejecutar);
+
+        if ($mantenimiento->estado === EstadoMantenimiento::PendienteRevisionAdmin->value) {
+            $solicitante = $mantenimiento->usuarioSolicita?->name ?? auth()->user()?->name ?? 'Usuario';
+            $codigo = $mantenimiento->inventario?->codigo ?? $mantenimiento->inventario?->num_serie ?? ('#' . $mantenimiento->id_inventario);
+            $falla = \Illuminate\Support\Str::limit((string) ($mantenimiento->descripcion_falla ?? ''), 120);
+
+            NotificationService::notifyAdmins('mantenimiento', [
+                'titulo' => 'Nuevo reporte de mantenimiento',
+                'mensaje' => "{$solicitante} reportó {$codigo}: {$falla}",
+                'mantenimiento_id' => $mantenimiento->id_mantenimiento,
+                'action_url' => '/admin/mantenimientos',
+            ]);
+        }
     }
 
     /**

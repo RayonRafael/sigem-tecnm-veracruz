@@ -229,8 +229,8 @@ class CorreccionesClienteTecNMTest extends TestCase
             ->assertCanSeeTableRecords([$solPendiente, $solAutorizada])
             ->assertCanNotSeeTableRecords([$solCompletada]);
 
-        // Tab 'completadas': muestra solo Completado
-        $comp->set('activeTab', 'completadas')
+        // Tab 'historial': muestra solo Completado
+        $comp->set('activeTab', 'historial')
             ->assertCanSeeTableRecords([$solCompletada])
             ->assertCanNotSeeTableRecords([$solPendiente, $solAutorizada]);
 
@@ -272,7 +272,7 @@ class CorreccionesClienteTecNMTest extends TestCase
             ->assertSet('activeTab', 'activos')
             ->assertCanSeeTableRecords([$mantActivo])
             ->assertCanNotSeeTableRecords([$mantCerrado])
-            ->set('activeTab', 'completados')
+            ->set('activeTab', 'historial')
             ->assertCanSeeTableRecords([$mantCerrado])
             ->assertCanNotSeeTableRecords([$mantActivo]);
 

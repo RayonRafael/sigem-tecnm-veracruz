@@ -35,6 +35,22 @@ class MantenimientoInfolistSchema
                                             ->label('Material')
                                             ->getStateUsing(fn (Mantenimiento $record): string => $record->inventario?->material?->nombre ?? $record->inventario?->subtipo ?? '—')
                                             ->default('—'),
+                                        TextEntry::make('usuarioSolicita.name')
+                                            ->label('Reportado por')
+                                            ->icon('heroicon-m-user')
+                                            ->getStateUsing(function (Mantenimiento $record): string {
+                                                if (! $record->usuarioSolicita) {
+                                                    return '—';
+                                                }
+                                                $rol = $record->tipo_servicio ?: $record->usuarioSolicita->etiquetaRol();
+
+                                                return "{$record->usuarioSolicita->name} ({$rol})";
+                                            }),
+                                        TextEntry::make('tipo_servicio')
+                                            ->label('Origen del servicio')
+                                            ->badge()
+                                            ->color(fn (?string $state): string => $state === 'Servicio Social' ? 'info' : 'gray')
+                                            ->default('—'),
                                         TextEntry::make('nombre_tecnico')
                                             ->label('Técnico asignado')
                                             ->default('—'),
@@ -67,6 +83,12 @@ class MantenimientoInfolistSchema
                                         TextEntry::make('descripcion_trabajo')
                                             ->label('Trabajo realizado / Hallazgo')
                                             ->default('Pendiente de registrar.')
+                                            ->columnSpanFull(),
+                                        TextEntry::make('motivo_rechazo_display')
+                                            ->label('Motivo de rechazo / cancelación')
+                                            ->getStateUsing(fn (Mantenimiento $record): string => $record->obtenerMotivoRechazo() ?? ($record->observaciones ?: 'No especificado'))
+                                            ->visible(fn (Mantenimiento $record): bool => $record->estado === EstadoMantenimiento::Cancelado->value)
+                                            ->color('danger')
                                             ->columnSpanFull(),
                                     ])
                                     ->columns(2),

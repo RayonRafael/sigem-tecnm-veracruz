@@ -63,6 +63,30 @@ class MantenimientoTableSchema
         ];
 
         if ($esAdmin) {
+            $columns[] = Tables\Columns\TextColumn::make('usuarioSolicita.name')
+                ->label('Solicitó')
+                ->placeholder('—')
+                ->wrap()
+                ->formatStateUsing(function ($state, Mantenimiento $record): string {
+                    if (! $state) {
+                        return '—';
+                    }
+                    $rol = $record->usuarioSolicita?->etiquetaRol() ?? ($record->tipo_servicio ?: 'Usuario');
+
+                    return "{$state} ({$rol})";
+                })
+                ->extraHeaderAttributes(['style' => 'min-width: 150px;'])
+                ->extraCellAttributes(['class' => 'sigem-cell-wrap sigem-cell-wrap-2-td', 'style' => 'min-width: 150px; max-width: 220px; white-space: normal; word-break: break-word;'])
+                ->searchable(isIndividual: true)
+                ->sortable();
+
+            $columns[] = Tables\Columns\TextColumn::make('tipo_servicio')
+                ->label('Tipo servicio')
+                ->badge()
+                ->placeholder('—')
+                ->color(fn (?string $state): string => $state === 'Servicio Social' ? 'info' : 'gray')
+                ->sortable();
+
             $columns[] = Tables\Columns\TextColumn::make('nombre_tecnico')
                 ->label('Técnico')
                 ->wrap()

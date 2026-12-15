@@ -8,6 +8,7 @@ use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\Inventario;
 use App\Models\User;
+use App\Services\NotificationService;
 use App\Support\SigemPdfGenerator;
 use App\Support\SigemReportExporter;
 use Filament\Actions\Action;
@@ -751,6 +752,17 @@ trait ConAccionesDashboard
             'fecha_aprobacion' => now(),
         ]);
         SigemReportExporter::clearCache();
+
+        if ($record->id_usuario && (int) $record->id_usuario !== (int) auth()->id()) {
+            $codigo = $record->codigo ?: ($record->num_serie ?: ('#' . $record->id_inventario));
+            NotificationService::notifyUser((int) $record->id_usuario, 'alta_aprobada', [
+                'titulo' => 'Equipo aprobado',
+                'mensaje' => "Tu equipo {$codigo} fue aprobado e incorporado al inventario.",
+                'inventario_id' => $record->id_inventario,
+                'action_url' => '/servicio-social',
+            ]);
+        }
+
         Notification::make()->title('Alta de equipo aprobada exitosamente')->success()->send();
     }
 
@@ -766,7 +778,8 @@ trait ConAccionesDashboard
         }
 
         $specs = is_array($record->especificaciones) ? $record->especificaciones : [];
-        $specs['motivo_rechazo_alta'] = trim($motivo);
+        $motivoLimpio = trim($motivo);
+        $specs['motivo_rechazo_alta'] = $motivoLimpio;
         $record->update([
             'aprobado' => false,
             'estado_registro' => 'Rechazado',
@@ -774,6 +787,18 @@ trait ConAccionesDashboard
             'especificaciones' => $specs,
         ]);
         SigemReportExporter::clearCache();
+
+        if ($record->id_usuario && (int) $record->id_usuario !== (int) auth()->id()) {
+            $codigo = $record->codigo ?: ($record->num_serie ?: ('#' . $record->id_inventario));
+            $detalleMotivo = $motivoLimpio !== '' ? " Motivo: {$motivoLimpio}" : '';
+            NotificationService::notifyUser((int) $record->id_usuario, 'alta_rechazada', [
+                'titulo' => 'Alta de equipo rechazada',
+                'mensaje' => "Tu equipo {$codigo} fue rechazado.{$detalleMotivo}",
+                'inventario_id' => $record->id_inventario,
+                'action_url' => '/servicio-social',
+            ]);
+        }
+
         Notification::make()->title('Alta de equipo rechazada')->warning()->send();
     }
 

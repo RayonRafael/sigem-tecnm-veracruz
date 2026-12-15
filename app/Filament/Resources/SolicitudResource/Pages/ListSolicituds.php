@@ -77,7 +77,7 @@ class ListSolicituds extends ListRecords
                 ->badge($activas)
                 ->badgeColor($activas > 0 ? 'warning' : 'gray')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('estado', EstadoSolicitud::activos())),
-            'completadas' => Tab::make('Completadas')
+            'historial' => Tab::make('Historial')
                 ->badge($completadas)
                 ->badgeColor('gray')
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('estado', EstadoSolicitud::cerrados())),
@@ -101,7 +101,7 @@ class ListSolicituds extends ListRecords
             $estado = EstadoSolicitud::normalize((string) $value);
             if ($this->activeTab === 'activas' && in_array($estado, EstadoSolicitud::cerrados(), true)) {
                 $this->activeTab = 'todas';
-            } elseif ($this->activeTab === 'completadas' && in_array($estado, EstadoSolicitud::activos(), true)) {
+            } elseif ($this->activeTab === 'historial' && in_array($estado, EstadoSolicitud::activos(), true)) {
                 $this->activeTab = 'todas';
             }
         }

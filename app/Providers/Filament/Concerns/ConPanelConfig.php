@@ -31,6 +31,8 @@ trait ConPanelConfig
             ->login()
             ->profile(EditProfile::class, isSimple: false)
             ->unsavedChangesAlerts()
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             // TODO: Activar cuando MAIL_MAILER esté configurado en Render (ver BACKUPS.md §6)
             // ->passwordReset()
             ->brandName($config['brandName'])
