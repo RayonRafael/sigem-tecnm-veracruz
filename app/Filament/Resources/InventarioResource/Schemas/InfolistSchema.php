@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\InventarioResource\Schemas;
 
 use App\Enums\EstadoInventario;
+use App\Models\Area;
+use App\Models\Departamento;
 use App\Models\HistorialEstado;
 use App\Models\Inventario;
+use App\Models\User;
 use App\Support\SigemBajaFormatHelper;
 use Filament\Infolists;
 use Filament\Infolists\Infolist;
@@ -22,6 +25,75 @@ class InfolistSchema
                         Infolists\Components\Tabs\Tab::make('Información')
                             ->icon('heroicon-m-tag')
                             ->schema([
+                                Infolists\Components\Section::make('❌ Alta rechazada')
+                                    ->icon('heroicon-m-x-circle')
+                                    ->visible(fn (?Inventario $record): bool => $record?->estado_registro === 'Rechazado')
+                                    ->collapsible()
+                                    ->schema([
+                                        Infolists\Components\TextEntry::make('motivo_rechazo_alta')
+                                            ->label('Motivo de rechazo')
+                                            ->getStateUsing(fn (?Inventario $record): string => $record?->especificaciones['motivo_rechazo_alta'] ?? 'No especificado')
+                                            ->columnSpanFull(),
+                                        Infolists\Components\TextEntry::make('rechazado_por_alta')
+                                            ->label('Rechazado por')
+                                            ->icon('heroicon-m-user')
+                                            ->getStateUsing(fn (?Inventario $record): string => $record?->aprobadoPor?->name ?? '—'),
+                                    ])
+                                    ->columns(2),
+
+                                Infolists\Components\Section::make('🔄 Solicitud de cambio de área pendiente')
+                                    ->icon('heroicon-m-arrows-right-left')
+                                    ->visible(fn (?Inventario $record): bool => $record?->estado === 'Cambio de área')
+                                    ->collapsible()
+                                    ->schema([
+                                        Infolists\Components\TextEntry::make('solicitado_por_cambio')
+                                            ->label('Solicitado por')
+                                            ->icon('heroicon-m-user')
+                                            ->getStateUsing(function (?Inventario $record): string {
+                                                $raw = $record?->ubicacion_solicitada['solicitado_por'] ?? null;
+                                                if (is_numeric($raw)) {
+                                                    return User::find((int) $raw)?->name ?? '—';
+                                                }
+                                                if (is_string($raw) && trim($raw) !== '') {
+                                                    return $raw;
+                                                }
+
+                                                return $record?->ultimoHistorial?->usuario?->name ?? '—';
+                                            }),
+                                        Infolists\Components\TextEntry::make('fecha_solicitud_cambio')
+                                            ->label('Fecha de solicitud')
+                                            ->icon('heroicon-m-calendar')
+                                            ->getStateUsing(function (?Inventario $record): string {
+                                                $raw = $record?->ubicacion_solicitada['solicitado_at'] ?? null;
+                                                if (filled($raw)) {
+                                                    try {
+                                                        return \Illuminate\Support\Carbon::parse($raw)->format('d/m/Y H:i');
+                                                    } catch (\Throwable) {
+                                                        return (string) $raw;
+                                                    }
+                                                }
+
+                                                return $record?->ultimoHistorial?->fecha_cambio?->format('d/m/Y H:i') ?? '—';
+                                            }),
+                                        Infolists\Components\TextEntry::make('ubicacion_destino')
+                                            ->label('Destino solicitado')
+                                            ->icon('heroicon-m-map-pin')
+                                            ->getStateUsing(function (?Inventario $record): string {
+                                                $data = is_array($record?->ubicacion_solicitada) ? $record->ubicacion_solicitada : [];
+                                                $depto = ! empty($data['departamento_id']) ? (Departamento::find($data['departamento_id'])?->nombre ?? '—') : '—';
+                                                $area = ! empty($data['area_id']) ? (Area::find($data['area_id'])?->nombre ?? '—') : '—';
+                                                $aula = filled($data['aula'] ?? null) ? (string) $data['aula'] : '—';
+
+                                                return "{$depto} > {$area} > {$aula}";
+                                            })
+                                            ->columnSpanFull(),
+                                        Infolists\Components\TextEntry::make('motivo_cambio_pendiente')
+                                            ->label('Motivo')
+                                            ->getStateUsing(fn (?Inventario $record): string => $record?->ubicacion_solicitada['motivo'] ?? '—')
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2),
+
                                 Infolists\Components\Section::make('⚠️ Información de baja')
                                     ->icon('heroicon-m-exclamation-triangle')
                                     ->visible(fn (?Inventario $record): bool => SigemBajaFormatHelper::esEstadoBaja($record?->estado))

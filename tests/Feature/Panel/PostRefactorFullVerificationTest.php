@@ -108,6 +108,8 @@ class PostRefactorFullVerificationTest extends TestCase
             'codigo' => 'EQ-VER-001',
             'num_serie' => 'SN-VER-001',
             'estado' => 'Disponible',
+            'aprobado' => true,
+            'estado_registro' => 'Aprobado',
             'tipo_propiedad' => 'Propio',
             'departamento_id' => $this->deptoSistemas->id_departamento,
             'area_id' => $this->areaRedes->id_area,
@@ -439,8 +441,8 @@ class PostRefactorFullVerificationTest extends TestCase
         $this->assertStringContainsString('sigem-network.js', $dashHtml);
         $this->assertStringContainsString('sigem-titles.js', $dashHtml);
         $this->assertStringContainsString('sigem-theme.css', $dashHtml);
-        // #2 Tabla Dashboard (sin columna AULA)
-        foreach (['DEPARTAMENTO', 'EQUIPO', 'CATEGORÍA', 'ESTADO', 'ESTADO RENTA', 'ÁREA', 'NO. DE SERIE', 'IP', 'MAC', 'ACCIONES'] as $col) {
+        // #2 Tabla Dashboard (sin columna AULA, con columna RESPONSABLE)
+        foreach (['DEPARTAMENTO', 'EQUIPO', 'CATEGORÍA', 'ESTADO', 'RESPONSABLE', 'ESTADO RENTA', 'ÁREA', 'NO. DE SERIE', 'IP', 'MAC', 'ACCIONES'] as $col) {
             $this->assertStringContainsString($col, $dashHtml, "Falta columna {$col} en Dashboard");
         }
         $this->assertStringNotContainsString("sortBy('aula')", $dashHtml);

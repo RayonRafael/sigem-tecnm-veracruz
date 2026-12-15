@@ -124,6 +124,9 @@
                         ESTADO {!! $renderSort('estado') !!}
                     </button>
                 </th>
+                <th style="min-width: 130px; user-select: none;" title="Usuario que solicitó el trámite pendiente">
+                    RESPONSABLE
+                </th>
                 @if($mostrarColumnaRenta)
                     <th style="min-width: 125px; user-select: none;" title="Estado de vigencia de equipos rentados (máximo 3 años)">
                         ESTADO RENTA
@@ -149,7 +152,7 @@
                         MAC {!! $renderSort('mac_address') !!}
                     </button>
                 </th>
-                <th style="min-width: 104px; width: 104px; text-align: center;">ACCIONES</th>
+                <th style="min-width: 136px; text-align: center;">ACCIONES</th>
             </tr>
             {{-- FILA DE FILTROS INDIVIDUALES ENCADENADOS --}}
             <tr class="sigem-dash-filter-row sigem-table-filtros">
@@ -214,6 +217,7 @@
                         <option value="Baja">Baja</option>
                     </select>
                 </th>
+                <th class="fi-table-individual-search-cell" style="padding: 4px 6px;"></th>
                 @if($mostrarColumnaRenta)
                     <th class="fi-table-individual-search-cell" style="padding: 4px 6px;"></th>
                 @endif

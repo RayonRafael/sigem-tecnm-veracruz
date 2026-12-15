@@ -69,7 +69,7 @@ trait ConEstadisticasDashboard
                 COUNT(CASE WHEN estado = 'Dado de baja' AND estado_registro = 'Aprobado' THEN 1 END) as dados_de_baja,
                 COUNT(CASE WHEN estado_registro = 'Aprobado' AND (estado IS NULL OR estado NOT IN ('Disponible', 'Asignado', 'En Mantenimiento', 'Dañado', 'Solicitud de baja', 'Cambio de área', 'Dado de baja')) THEN 1 END) as otros_estados,
                 COUNT(CASE WHEN estado_registro IS NULL OR estado_registro != 'Aprobado' THEN 1 END) as no_aprobados,
-                COUNT(CASE WHEN estado_registro = 'Pendiente' OR aprobado = 0 THEN 1 END) as pendientes_aprobacion,
+                COUNT(CASE WHEN estado_registro = 'Pendiente' AND aprobado = 0 THEN 1 END) as pendientes_aprobacion,
                 COUNT(CASE WHEN created_at BETWEEN ? AND ? THEN 1 END) as creados_este_mes
             ", [$startOfMonth, $endOfMonth])
             ->first();
@@ -105,7 +105,8 @@ trait ConEstadisticasDashboard
 
             $requierenAtencion = (int) ($inventarioStats->danados ?? 0)
                 + (int) ($inventarioStats->solicitudes_baja ?? 0)
-                + (int) ($inventarioStats->solicitudes_cambio_area ?? 0);
+                + (int) ($inventarioStats->solicitudes_cambio_area ?? 0)
+                + (int) ($inventarioStats->pendientes_aprobacion ?? 0);
 
             return [
                 'totalActivos' => (int) ($inventarioStats->total ?? 0),

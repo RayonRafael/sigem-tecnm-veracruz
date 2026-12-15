@@ -12,6 +12,7 @@ use App\Models\Receptor;
 use App\Models\Salon;
 use App\Support\SigemUniqueValidator;
 use Filament\Forms;
+use Filament\Notifications\Notification;
 use Filament\Tables;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -146,6 +147,42 @@ class EditarEquipoAction
             $errorSn = SigemUniqueValidator::validarSerieInventario((string) $data['num_serie'], $record->getKey());
             if ($errorSn !== null) {
                 throw ValidationException::withMessages(['num_serie' => $errorSn]);
+            }
+        }
+
+        // Bloquear edición directa de departamento/área cuando el equipo ya tiene área asignada
+        if (filled($record->area_id)) {
+            if (array_key_exists('area_id', $data)) {
+                $nuevaAreaId = filled($data['area_id']) ? (int) $data['area_id'] : null;
+                if ($nuevaAreaId !== (int) $record->area_id) {
+                    Notification::make()
+                        ->danger()
+                        ->title('No se puede cambiar el área directamente')
+                        ->body('Usa la acción "Cambio de área" para registrar motivo y generar el formato oficial.')
+                        ->send();
+
+                    throw ValidationException::withMessages([
+                        'area_id' => ['Usa la acción "Cambio de área" para registrar motivo y generar el formato oficial.'],
+                    ]);
+                }
+            }
+
+            if (array_key_exists('departamento_id', $data)) {
+                $nuevoDeptoId = filled($data['departamento_id']) ? (int) $data['departamento_id'] : null;
+                $deptoActual = $record->departamento_id
+                    ? (int) $record->departamento_id
+                    : ($record->area?->id_departamento ? (int) $record->area->id_departamento : null);
+                if ($deptoActual !== null && $nuevoDeptoId !== $deptoActual) {
+                    Notification::make()
+                        ->danger()
+                        ->title('No se puede cambiar el departamento directamente')
+                        ->body('Usa la acción "Cambio de área" para registrar motivo y generar el formato oficial.')
+                        ->send();
+
+                    throw ValidationException::withMessages([
+                        'departamento_id' => ['Usa la acción "Cambio de área" para registrar motivo y generar el formato oficial.'],
+                    ]);
+                }
             }
         }
 

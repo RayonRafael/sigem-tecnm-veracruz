@@ -23,6 +23,7 @@
                 </td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 75px; height: 22px; border-radius: 9999px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 95px; height: 22px; border-radius: 9999px;"></span></td>
+                <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 100px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 105px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 90px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 80px;"></span></td>
@@ -129,10 +130,46 @@
                     <span class="sigem-pill {{ $pillCls }} sigem-badge sigem-badge-pill {{ $estadoBadgeCls }}" style="white-space: nowrap;">
                         <span class="sigem-dot"></span>{{ $estado }}
                     </span>
-                    @if(($inv->estado_registro ?? null) === 'Pendiente' || ! ($inv->aprobado ?? true))
+                    @if(($inv->estado_registro ?? null) === 'Rechazado')
                         <div style="margin-top: 3px;">
-                            <span class="sigem-badge sigem-badge-pill sigem-badge-pill--yellow" style="white-space: nowrap;">Pendiente de aprobación</span>
+                            <span class="sigem-badge sigem-badge-pill sigem-badge-pill--red sigem-badge--danger" style="white-space: nowrap;">Rechazado</span>
                         </div>
+                    @elseif(($inv->estado_registro ?? null) === 'Pendiente' || ! ($inv->aprobado ?? true))
+                        <div style="margin-top: 3px;">
+                            <span class="sigem-badge sigem-badge-pill sigem-badge-pill--yellow sigem-badge--warning" style="white-space: nowrap;">Pendiente de aprobación</span>
+                        </div>
+                    @endif
+                </td>
+
+                {{-- 4a. RESPONSABLE (quién solicitó el trámite pendiente) --}}
+                @php
+                    $invId = $inv->id_inventario ?? $inv->id;
+                    $esAltaPendiente = ($inv->estado_registro ?? null) === 'Pendiente' && ! ($inv->aprobado ?? true);
+                    $responsableNombre = null;
+                    $responsableRol = null;
+                    if ($esAltaPendiente) {
+                        $responsableNombre = $inv->usuario?->name;
+                        $responsableRol = $inv->usuario?->esAdmin() ? 'Administrador' : 'Servicio Social';
+                    } elseif ($estado === 'Cambio de área') {
+                        $solId = is_array($inv->ubicacion_solicitada) ? ($inv->ubicacion_solicitada['solicitado_por'] ?? null) : null;
+                        $solUser = $inv->ultimoHistorial?->usuario;
+                        if (! $solUser && is_numeric($solId)) {
+                            $solUser = \App\Models\User::find((int) $solId);
+                        }
+                        $responsableNombre = $solUser?->name ?? (is_string($solId) && trim($solId) !== '' ? $solId : null);
+                        $responsableRol = $solUser?->esAdmin() ? 'Administrador' : 'Servicio Social';
+                    } elseif ($estado === 'Solicitud de baja') {
+                        $solBajaUser = $inv->usuarioBaja ?? $inv->ultimoHistorial?->usuario;
+                        $responsableNombre = $solBajaUser?->name;
+                        $responsableRol = $solBajaUser?->esAdmin() ? 'Administrador' : 'Servicio Social';
+                    }
+                @endphp
+                <td class="sigem-col-responsable" title="{{ $responsableNombre ? "{$responsableNombre} ({$responsableRol})" : 'Sin trámite pendiente' }}">
+                    @if($responsableNombre)
+                        <span class="sigem-responsable-nombre">{{ $responsableNombre }}</span>
+                        <small class="sigem-responsable-rol">({{ $responsableRol }})</small>
+                    @else
+                        <span style="color: var(--sig-muted);">—</span>
                     @endif
                 </td>
 
@@ -188,10 +225,70 @@
                 </td>
 
                 {{-- 10. ACCIONES --}}
-                <td class="fi-ta-actions-cell sigem-cell-actions" style="min-width: 112px; width: 116px; text-align: center; white-space: nowrap;">
+                <td class="fi-ta-actions-cell sigem-cell-actions" style="min-width: 136px; text-align: center; white-space: nowrap;">
                     <div class="fi-ta-actions sigem-actions-modern">
+                        @if($panel === 'admin')
+                            @if($esAltaPendiente)
+                                <button type="button"
+                                        wire:click="aprobarAltaFila({{ $invId }})"
+                                        class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--success btn-icon"
+                                        title="Aprobar alta"
+                                        aria-label="Aprobar alta">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
+                                        <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <button type="button"
+                                        wire:click="rechazarAltaFila({{ $invId }})"
+                                        class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--danger fi-icon-btn-danger btn-icon btn-icon--danger"
+                                        title="Rechazar alta"
+                                        aria-label="Rechazar alta">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
+                                        <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                                    </svg>
+                                </button>
+                            @elseif($estado === 'Cambio de área')
+                                <button type="button"
+                                        wire:click="aprobarCambioFila({{ $invId }})"
+                                        class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--success btn-icon"
+                                        title="Aprobar cambio de área"
+                                        aria-label="Aprobar cambio de área">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
+                                        <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <button type="button"
+                                        wire:click="rechazarCambioFila({{ $invId }})"
+                                        class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--danger fi-icon-btn-danger btn-icon btn-icon--danger"
+                                        title="Rechazar cambio de área"
+                                        aria-label="Rechazar cambio de área">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
+                                        <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                                    </svg>
+                                </button>
+                            @elseif($estado === 'Solicitud de baja')
+                                <button type="button"
+                                        wire:click="aprobarBajaFila({{ $invId }})"
+                                        class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--success btn-icon"
+                                        title="Aprobar baja"
+                                        aria-label="Aprobar baja">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
+                                        <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <button type="button"
+                                        wire:click="rechazarBajaFila({{ $invId }})"
+                                        class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--danger fi-icon-btn-danger btn-icon btn-icon--danger"
+                                        title="Rechazar baja"
+                                        aria-label="Rechazar baja">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
+                                        <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                                    </svg>
+                                </button>
+                            @endif
+                        @endif
                         <button type="button"
-                                wire:click="verEquipo({{ $inv->id_inventario ?? $inv->id }})"
+                                wire:click="verEquipo({{ $invId }})"
                                 class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--view btn-icon"
                                 title="Ver detalle"
                                 aria-label="Ver detalle">
@@ -202,7 +299,7 @@
                         </button>
                         @if($panel === 'admin')
                             <button type="button"
-                                    wire:click="editarEquipo({{ $inv->id_inventario ?? $inv->id }})"
+                                    wire:click="editarEquipo({{ $invId }})"
                                     class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--edit btn-icon"
                                     title="Modificar"
                                     aria-label="Modificar">
@@ -211,22 +308,24 @@
                                     <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" />
                                 </svg>
                             </button>
-                            <button type="button"
-                                    wire:click="eliminarEquipo({{ $inv->id_inventario ?? $inv->id }})"
-                                    class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--danger fi-icon-btn-danger btn-icon btn-icon--danger"
-                                    title="Eliminar"
-                                    aria-label="Eliminar">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
-                                    <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd" />
-                                </svg>
-                            </button>
+                            @if(! $esAltaPendiente)
+                                <button type="button"
+                                        wire:click="eliminarEquipo({{ $invId }})"
+                                        class="fi-icon-btn sigem-dash-btn sigem-icon-btn sigem-icon-btn--danger fi-icon-btn-danger btn-icon btn-icon--danger"
+                                        title="Eliminar"
+                                        aria-label="Eliminar">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;">
+                                        <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            @endif
                         @endif
                     </div>
                 </td>
             </tr>
         @empty
             <tr>
-                <td colspan="{{ $mostrarColumnaRenta ? 12 : 11 }}" style="padding: 0;">
+                <td colspan="{{ $mostrarColumnaRenta ? 13 : 12 }}" style="padding: 0;">
                     <div class="sigem-empty-state" role="status" aria-live="polite">
                         @if($tieneFiltrosActivos)
                             <div class="sigem-empty-state-icon" aria-hidden="true">🔍</div>
@@ -265,6 +364,7 @@
                 </td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 75px; height: 22px; border-radius: 9999px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 95px; height: 22px; border-radius: 9999px;"></span></td>
+                <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 100px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 105px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 90px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 80px;"></span></td>

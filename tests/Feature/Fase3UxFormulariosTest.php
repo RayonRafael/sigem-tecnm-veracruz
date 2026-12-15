@@ -181,21 +181,48 @@ class Fase3UxFormulariosTest extends TestCase
         $this->assertSame($areaMetal->id_area, $inv->area_id);
         $this->assertSame('Asignado', $inv->estado);
 
-        // Editar equipo cambiando al segundo departamento + área encadenados
+        // Editar equipo ya asignado: actualiza estado, pero depto/área permanecen protegidos (usan flujo Cambio de área)
         Livewire::actingAs($this->admin)
             ->test(Dashboard::class)
             ->mountAction('editarEquipo', ['id' => $inv->id_inventario, 'record' => $inv->id_inventario])
             ->setActionData([
                 'estado' => 'Disponible',
-                'departamento_id' => $deptoInd->id_departamento,
-                'area_id' => $areaInd->id_area,
             ])
             ->callMountedAction()
             ->assertHasNoActionErrors();
 
         $inv->refresh();
         $this->assertSame('Disponible', $inv->estado);
-        $this->assertSame($deptoInd->id_departamento, $inv->departamento_id);
-        $this->assertSame($areaInd->id_area, $inv->area_id);
+        $this->assertSame($deptoMetal->id_departamento, $inv->departamento_id);
+        $this->assertSame($areaMetal->id_area, $inv->area_id);
+
+        // Equipo sin área (almacén) sí permite editar los selects encadenados con nombres largos
+        $invSinArea = Inventario::create([
+            'id_producto' => $inv->id_producto,
+            'id_usuario' => $this->admin->id,
+            'codigo' => 'UX-LONG-SIN-AREA',
+            'num_serie' => 'UX-LONG-002',
+            'estado' => 'Disponible',
+            'aprobado' => true,
+            'estado_registro' => 'Aprobado',
+            'tipo_propiedad' => 'Propio',
+            'departamento_id' => null,
+            'area_id' => null,
+            'fecha_registro' => now(),
+        ]);
+
+        Livewire::actingAs($this->admin)
+            ->test(Dashboard::class)
+            ->mountAction('editarEquipo', ['id' => $invSinArea->id_inventario, 'record' => $invSinArea->id_inventario])
+            ->setActionData([
+                'departamento_id' => $deptoInd->id_departamento,
+                'area_id' => $areaInd->id_area,
+            ])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $invSinArea->refresh();
+        $this->assertSame($deptoInd->id_departamento, $invSinArea->departamento_id);
+        $this->assertSame($areaInd->id_area, $invSinArea->area_id);
     }
 }

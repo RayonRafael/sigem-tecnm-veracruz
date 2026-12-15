@@ -270,36 +270,38 @@ class EdicionRegistrosTest extends TestCase
         ]);
     }
 
-    public function test_e09_cambiar_area_sincroniza_departamento_y_fecha_cambio_area(): void
+    public function test_e09_asignar_area_en_equipo_sin_area_y_bloquear_cambio_directo_con_area(): void
     {
         $this->actingAs($this->admin);
-        $salon = Salon::create(['nombre' => 'A-101', 'area_id' => $this->areaA->id_area]);
-        $equipo = $this->crearEquipo([
-            'departamento_id' => $this->deptoA->id_departamento,
-            'area_id' => $this->areaA->id_area,
-            'salon_id' => $salon->id,
+        $equipoSinArea = $this->crearEquipo([
+            'departamento_id' => null,
+            'area_id' => null,
+            'salon_id' => null,
             'fecha_cambio_area' => null,
         ]);
 
-        // Cambiar a areaB (pertenece a deptoB)
-        EditarEquipoAction::guardarCambiosEquipo($equipo, [
+        // Equipo sin área sí permite asignación inicial y sincroniza departamento
+        EditarEquipoAction::guardarCambiosEquipo($equipoSinArea, [
             'area_id' => $this->areaB->id_area,
         ]);
 
-        $equipo->refresh();
-        $this->assertSame($this->areaB->id_area, (int) $equipo->area_id);
-        $this->assertSame($this->deptoB->id_departamento, (int) $equipo->departamento_id);
-        $this->assertNotNull($equipo->fecha_cambio_area);
+        $equipoSinArea->refresh();
+        $this->assertSame($this->areaB->id_area, (int) $equipoSinArea->area_id);
+        $this->assertSame($this->deptoB->id_departamento, (int) $equipoSinArea->departamento_id);
+        $this->assertNotNull($equipoSinArea->fecha_cambio_area);
 
-        // Desasignar área limpia salon_id
-        EditarEquipoAction::guardarCambiosEquipo($equipo, [
-            'departamento_id' => null,
-            'area_id' => null,
-        ]);
-        $equipo->refresh();
-        $this->assertNull($equipo->area_id);
-        $this->assertNull($equipo->departamento_id);
-        $this->assertNull($equipo->salon_id);
+        // Una vez que ya tiene área asignada, cambiarla directamente en edición queda bloqueado (debe usar Cambio de área)
+        try {
+            EditarEquipoAction::guardarCambiosEquipo($equipoSinArea, [
+                'area_id' => $this->areaA->id_area,
+            ]);
+            $this->fail('Debió bloquear el cambio directo de área en un equipo ya asignado.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('area_id', $e->errors());
+        }
+
+        $equipoSinArea->refresh();
+        $this->assertSame($this->areaB->id_area, (int) $equipoSinArea->area_id);
     }
 
     public function test_e10_cambiar_rentado_a_propio_limpia_datos_de_renta_y_proveedor(): void

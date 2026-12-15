@@ -231,8 +231,12 @@ class EditFormTabs
                                 ->searchable()
                                 ->preload()
                                 ->live()
+                                ->disabled(fn (?Inventario $record = null): bool => $record !== null && filled($record->area_id))
+                                ->dehydrated(fn (?Inventario $record = null): bool => ! ($record !== null && filled($record->area_id)))
                                 ->required(fn (Forms\Get $get): bool => filled($get('area_id')))
-                                ->helperText('Obligatorio si el equipo tiene área asignada')
+                                ->helperText(fn (?Inventario $record = null): string => ($record !== null && filled($record->area_id))
+                                    ? 'Para cambiar la ubicación usa la acción "Cambio de área"'
+                                    : 'Obligatorio si el equipo tiene área asignada')
                                 ->prefixIcon('heroicon-m-building-office')
                                 ->afterStateHydrated(function (Forms\Components\Select $component, ?Inventario $record): void {
                                     if ($record && blank($component->getState())) {
@@ -257,8 +261,12 @@ class EditFormTabs
                                 ->searchable()
                                 ->preload()
                                 ->live()
+                                ->disabled(fn (?Inventario $record = null): bool => $record !== null && filled($record->area_id))
+                                ->dehydrated(fn (?Inventario $record = null): bool => ! ($record !== null && filled($record->area_id)))
                                 ->required(fn (Forms\Get $get): bool => filled($get('departamento_id')))
-                                ->helperText('Deja vacío si el equipo está en almacén sin asignar')
+                                ->helperText(fn (?Inventario $record = null): string => ($record !== null && filled($record->area_id))
+                                    ? 'Para cambiar la ubicación usa la acción "Cambio de área"'
+                                    : 'Deja vacío si el equipo está en almacén sin asignar')
                                 ->afterStateUpdated(fn (Forms\Set $set) => $set('aula', null))
                                 ->prefixIcon('heroicon-m-rectangle-group'),
 

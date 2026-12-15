@@ -329,7 +329,7 @@ class CorreccionesClienteTecNMTest extends TestCase
     // BLOQUE 4: "Requieren atención" accionable + Botones Dashboard + Badges
     // =========================================================================
 
-    public function test_b4_kpi_requieren_atencion_muestra_desglose_con_pills_clicables_y_select_sincronizado(): void
+    public function test_b4_kpi_requieren_atencion_muestra_total_correcto_sin_pills_y_select_sincronizado(): void
     {
         $eqBaja = $this->crearEquipo(['estado' => EstadoInventario::SolicitudDeBaja->value]);
         $eqCambio = $this->crearEquipo(['estado' => EstadoInventario::CambioDeArea->value]);
@@ -343,10 +343,10 @@ class CorreccionesClienteTecNMTest extends TestCase
         $comp = Livewire::test(AdminDashboard::class);
         $html = $comp->html();
 
-        $this->assertStringContainsString('1 baja por aprobar', $html);
-        $this->assertStringContainsString('1 cambio por autorizar', $html);
-        $this->assertStringContainsString('1 dañado', $html);
-        $this->assertStringContainsString('1 alta por aprobar', $html);
+        // Diseño simple sin pills + texto descriptivo + conteo total (4 = 1 baja + 1 cambio + 1 dañado + 1 alta SS)
+        $this->assertStringNotContainsString('sigem-kpi-desglose', $html);
+        $this->assertStringNotContainsString('sigem-kpi-pill', $html);
+        $this->assertStringContainsString('cambios de área, solicitudes de baja y altas pendientes', $html);
         $this->assertStringContainsString('value="__requieren_atencion__"', $html);
         $this->assertStringContainsString('value="__pendientes_aprobacion__"', $html);
 
@@ -355,12 +355,13 @@ class CorreccionesClienteTecNMTest extends TestCase
         $idsPendientes = $comp->instance()->getFilteredTableQuery()->pluck('id_inventario')->all();
         $this->assertSame([$eqAltaSS->id_inventario], $idsPendientes);
 
-        // Verificar que los 3 de atención se filtran juntos
+        // Clic directo en KPI filtra los 4 equipos que requieren atención (incluyendo alta SS pendiente)
         $comp->call('filtrarRequierenAtencionDirecto');
         $idsAtencion = $comp->instance()->getFilteredTableQuery()->pluck('id_inventario')->all();
         $this->assertContains($eqBaja->id_inventario, $idsAtencion);
         $this->assertContains($eqCambio->id_inventario, $idsAtencion);
         $this->assertContains($eqDanado->id_inventario, $idsAtencion);
+        $this->assertContains($eqAltaSS->id_inventario, $idsAtencion);
     }
 
     public function test_b4_dashboard_incluye_acciones_aprobar_alta_cambio_y_baja_en_slide_over(): void

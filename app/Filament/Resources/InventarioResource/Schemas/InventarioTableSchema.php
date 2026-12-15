@@ -120,8 +120,10 @@ class InventarioTableSchema
                         . e($estado)
                         . '</span>';
 
-                    if ($record->estado_registro === 'Pendiente' || ! $record->aprobado) {
-                        $html .= '<span class="sigem-badge sigem-badge-pill sigem-badge-pill--yellow" style="margin-top:3px;display:inline-flex;">Pendiente de aprobación</span>';
+                    if ($record->estado_registro === 'Rechazado') {
+                        $html .= '<span class="sigem-badge sigem-badge-pill sigem-badge-pill--red sigem-badge--danger" style="margin-top:3px;display:inline-flex;">Rechazado</span>';
+                    } elseif ($record->estado_registro === 'Pendiente' || ! $record->aprobado) {
+                        $html .= '<span class="sigem-badge sigem-badge-pill sigem-badge-pill--yellow sigem-badge--warning" style="margin-top:3px;display:inline-flex;">Pendiente de aprobación</span>';
                     }
 
                     return $html;

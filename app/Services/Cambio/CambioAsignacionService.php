@@ -35,14 +35,22 @@ class CambioAsignacionService
         $specs['cambio_destino_area'] = $ctx['area_model']?->nombre ?? ($areaFinal ? Area::find($areaFinal)?->nombre : null);
         if ($ctx['nueva_aula']) {
             $specs['cambio_nueva_aula'] = $ctx['nueva_aula'];
-            $specs['aula'] = $ctx['nueva_aula'];
-            $record->aula = $ctx['nueva_aula'];
+            if ($esAdmin) {
+                $specs['aula'] = $ctx['nueva_aula'];
+                $record->aula = $ctx['nueva_aula'];
+            } else {
+                $ubicSolicitada = is_array($record->ubicacion_solicitada) ? $record->ubicacion_solicitada : [];
+                $ubicSolicitada['aula'] = $ctx['nueva_aula'];
+                $record->ubicacion_solicitada = $ubicSolicitada;
+            }
         }
         $specs['cambio_motivo'] = $ctx['motivo'];
         $specs['fecha_cambio'] = now()->toDateString();
 
         $record->skipHistorialObserver = true;
-        $record->salon_id = null;
+        if ($esAdmin) {
+            $record->salon_id = null;
+        }
         $record->especificaciones = $specs;
         $record->save();
     }
@@ -100,19 +108,25 @@ class CambioAsignacionService
 
             if ($esAdmin) {
                 $record->cambiarAreaDirecto($deptoFinal, $ctx['nueva_area_id'], null, null, $ctx['motivo'], $userId);
+                $record->skipHistorialObserver = true;
+                $record->salon_id = null;
+                if ($ctx['nueva_aula']) {
+                    $specs = is_array($record->especificaciones) ? $record->especificaciones : [];
+                    $specs['aula'] = $ctx['nueva_aula'];
+                    $record->aula = $ctx['nueva_aula'];
+                    $record->especificaciones = $specs;
+                }
+                $record->save();
             } else {
                 $record->solicitarCambioArea($deptoFinal, $ctx['nueva_area_id'], null, null, $ctx['motivo'], $userId);
+                if ($ctx['nueva_aula']) {
+                    $ubicSolicitada = is_array($record->ubicacion_solicitada) ? $record->ubicacion_solicitada : [];
+                    $ubicSolicitada['aula'] = $ctx['nueva_aula'];
+                    $record->skipHistorialObserver = true;
+                    $record->ubicacion_solicitada = $ubicSolicitada;
+                    $record->save();
+                }
             }
-
-            $record->skipHistorialObserver = true;
-            $record->salon_id = null;
-            if ($ctx['nueva_aula']) {
-                $specs = is_array($record->especificaciones) ? $record->especificaciones : [];
-                $specs['aula'] = $ctx['nueva_aula'];
-                $record->aula = $ctx['nueva_aula'];
-                $record->especificaciones = $specs;
-            }
-            $record->save();
         }
 
         if ($ctx['nuevo_estado'] && $record->estado !== EstadoInventario::CambioDeArea->value) {

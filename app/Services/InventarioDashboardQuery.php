@@ -66,7 +66,7 @@ class InventarioDashboardQuery
         string $sortDirection = 'desc'
     ): Builder {
         $invQuery = Inventario::query()
-            ->with(['material.tipo', 'area.departamento', 'departamento', 'salon'])
+            ->with(['material.tipo', 'area.departamento', 'departamento', 'salon', 'usuario', 'usuarioBaja', 'ultimoHistorial.usuario'])
             ->select('inventario.*');
 
         $deptoSearch = $searches['departamento'] ?? $searches['departamento_nombre'] ?? null;
@@ -103,12 +103,18 @@ class InventarioDashboardQuery
         if (filled($searches['estado'] ?? null)) {
             $estadoFiltro = trim((string) $searches['estado']);
             if ($estadoFiltro === '__requieren_atencion__') {
-                $invQuery->whereIn('inventario.estado', ['Cambio de área', 'Solicitud de baja', 'Dañado']);
-            } elseif ($estadoFiltro === '__pendientes_aprobacion__') {
                 $invQuery->where(function (Builder $q) {
-                    $q->where('inventario.estado_registro', 'Pendiente')
-                        ->orWhere('inventario.aprobado', false);
+                    $q->where(function (Builder $sub) {
+                        $sub->where('inventario.estado_registro', 'Aprobado')
+                            ->whereIn('inventario.estado', ['Cambio de área', 'Solicitud de baja', 'Dañado']);
+                    })->orWhere(function (Builder $sub) {
+                        $sub->where('inventario.estado_registro', 'Pendiente')
+                            ->where('inventario.aprobado', false);
+                    });
                 });
+            } elseif ($estadoFiltro === '__pendientes_aprobacion__') {
+                $invQuery->where('inventario.estado_registro', 'Pendiente')
+                    ->where('inventario.aprobado', false);
             } else {
                 $invQuery->where('inventario.estado', $estadoFiltro);
             }

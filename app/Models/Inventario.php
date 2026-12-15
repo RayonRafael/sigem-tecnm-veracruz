@@ -179,6 +179,11 @@ class Inventario extends Model
         return $this->hasMany(HistorialEstado::class, 'id_inventario', 'id_inventario');
     }
 
+    public function ultimoHistorial()
+    {
+        return $this->hasOne(HistorialEstado::class, 'id_inventario', 'id_inventario')->latestOfMany('id_historial');
+    }
+
     public function resolverUsuarioId(?int $usuarioId = null): ?int
     {
         return $usuarioId

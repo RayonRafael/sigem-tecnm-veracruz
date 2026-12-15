@@ -151,6 +151,8 @@ class InventarioCambioAreaService
                 'aula' => $aulaTexto,
                 'estacion' => $estacion,
                 'motivo' => $motivo,
+                'solicitado_por' => $userId,
+                'solicitado_at' => now()->toDateTimeString(),
             ];
 
             $inventario->update([
