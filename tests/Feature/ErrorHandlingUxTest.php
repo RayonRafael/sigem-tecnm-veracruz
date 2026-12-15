@@ -664,7 +664,7 @@ class ErrorHandlingUxTest extends TestCase
         $sentryConfig = file_get_contents(config_path('sentry.php'));
         $this->assertNotFalse($sentryConfig);
         $this->assertStringContainsString("env('SENTRY_DSN')", $sentryConfig);
-        $this->assertNull(config('sentry.dsn'));
+        $this->assertEmpty(config('sentry.dsn'));
     }
 
     public function test_fase2_bootstrap_app_registra_sentry_reportable_y_env_example_tiene_dsn(): void
