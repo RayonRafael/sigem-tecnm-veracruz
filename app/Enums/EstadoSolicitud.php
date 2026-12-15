@@ -48,6 +48,33 @@ enum EstadoSolicitud: string
     }
 
     /**
+     * Estados activos que requieren seguimiento (pendiente de autorizar o pendiente de entregar).
+     *
+     * @return list<string>
+     */
+    public static function activos(): array
+    {
+        return [
+            self::Pendiente->value,
+            self::Autorizado->value,
+        ];
+    }
+
+    /**
+     * Estados históricos / cerrados.
+     *
+     * @return list<string>
+     */
+    public static function cerrados(): array
+    {
+        return [
+            self::Completado->value,
+            self::Rechazado->value,
+            self::Cancelado->value,
+        ];
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function options(): array

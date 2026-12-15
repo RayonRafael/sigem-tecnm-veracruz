@@ -8,6 +8,7 @@ use App\Filament\Schemas\CatalogoBaseTableSchema;
 use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\Receptor;
+use App\Models\TipoReceptor;
 use App\Support\SigemUniqueValidator;
 use App\Support\SubformSlideOverHelper;
 use Filament\Forms;
@@ -70,12 +71,72 @@ class ReceptorSchema
                         return SigemUniqueValidator::renderAlertaHtml($analisis);
                     })
                     ->columnSpanFull(),
-                Forms\Components\Select::make('tipo')
+                Forms\Components\Select::make('id_tipo_receptor')
                     ->label('Tipo')
                     ->placeholder('Selecciona el tipo...')
-                    ->options(ReceptorResource::getTiposOptions())
+                    ->options(fn (): array => TipoReceptor::orderBy('nombre')->pluck('nombre', 'id_tipo_receptor')->toArray())
+                    ->searchable()
+                    ->preload()
                     ->nullable()
-                    ->prefixIcon('heroicon-m-identification'),
+                    ->prefixIcon('heroicon-m-identification')
+                    ->afterStateHydrated(function (Forms\Components\Select $component, ?Receptor $record): void {
+                        if ($record && blank($record->id_tipo_receptor) && filled($record->tipo)) {
+                            $idTipo = TipoReceptor::withTrashed()
+                                ->whereRaw('LOWER(nombre) = ?', [mb_strtolower(trim((string) $record->tipo), 'UTF-8')])
+                                ->value('id_tipo_receptor');
+                            if ($idTipo) {
+                                $component->state($idTipo);
+                            }
+                        }
+                    })
+                    ->createOptionForm([
+                        SubformSlideOverHelper::headerNav(),
+                        Forms\Components\TextInput::make('nombre')
+                            ->label('Nombre del tipo de receptor')
+                            ->placeholder('Ej. Coordinador, Investigador, Residente...')
+                            ->required()
+                            ->maxLength(100)
+                            ->live(onBlur: true)
+                            ->rule(CatalogoBaseFormSchema::reglaNombreUnico(TipoReceptor::class, 'un tipo de receptor', 'nombre', false)),
+                        CatalogoBaseFormSchema::alertaSimilitudCatalogo('nombre', TipoReceptor::class, 'un tipo de receptor', 'nombre', false),
+                        SubformSlideOverHelper::catalogTip('El tipo de receptor estará disponible inmediatamente en el catálogo.'),
+                    ])
+                    ->createOptionUsing(function (array $data): int {
+                        abort_unless(
+                            auth()->user()?->can('create', TipoReceptor::class),
+                            403,
+                            'No tienes permisos para crear tipos de receptor.'
+                        );
+
+                        $nombre = trim((string) ($data['nombre'] ?? ''));
+                        if ($nombre === '') {
+                            throw ValidationException::withMessages([
+                                'nombre' => ['El nombre del tipo de receptor es obligatorio.'],
+                            ]);
+                        }
+
+                        $existente = SigemUniqueValidator::buscarPorValorNormalizado(TipoReceptor::class, 'nombre', $nombre);
+                        if ($existente) {
+                            if (method_exists($existente, 'trashed') && $existente->trashed()) {
+                                throw ValidationException::withMessages([
+                                    'nombre' => ["El tipo de receptor \"{$existente->nombre}\" existe en la Papelera. Restáuralo desde Configuración → Papelera."],
+                                ]);
+                            }
+
+                            return (int) $existente->getKey();
+                        }
+
+                        return (int) TipoReceptor::create([
+                            'nombre' => $nombre,
+                            'activo' => true,
+                        ])->id_tipo_receptor;
+                    })
+                    ->createOptionAction(fn (Action $action) => SubformSlideOverHelper::configureAction(
+                        $action,
+                        '✏️ Agregar tipo de receptor como nueva opción',
+                        '+ Agregar',
+                        'Tipo de receptor creado correctamente',
+                    )->visible(fn (): bool => (bool) auth()->user()?->can('create', TipoReceptor::class))),
                 Forms\Components\TextInput::make('num_control')
                     ->label('No. Control / Empleado')
                     ->placeholder('Ej. 20240001')

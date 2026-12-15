@@ -46,7 +46,6 @@
                     :departamentos-filtro="$departamentosFiltro ?? []"
                     :categorias-filtro="$categoriasFiltro ?? []"
                     :areas-filtro="$areasFiltro ?? []"
-                    :aulas-filtro="$aulasFiltro ?? []"
                     :inventarios-paginados="$inventariosPaginados ?? null"
                     :inventarios-completos="$inventariosCompletos ?? []"
                     :pagina-actual-ids="$paginaActualIds ?? []"

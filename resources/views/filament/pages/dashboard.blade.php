@@ -35,6 +35,10 @@
                     :inventario-en-mantenimiento="$inventarioEnMantenimiento ?? 0"
                     :mantenimientos-pendientes="$mantenimientosPendientes ?? 0"
                     :requieren-atencion="$requierenAtencion"
+                    :inventario-solicitudes-baja="$inventarioSolicitudesBaja ?? 0"
+                    :inventario-solicitudes-cambio-area="$inventarioSolicitudesCambioArea ?? 0"
+                    :inventario-danados="$inventarioDanados ?? 0"
+                    :inventario-pendientes-aprobacion="$inventarioPendientesAprobacion ?? 0"
                 />
 
                 {{-- 3. ACCIONES RÁPIDAS (4 CARDS CON FLECHA "→") --}}
@@ -59,7 +63,6 @@
                     :departamentos-filtro="$departamentosFiltro ?? []"
                     :categorias-filtro="$categoriasFiltro ?? []"
                     :areas-filtro="$areasFiltro ?? []"
-                    :aulas-filtro="$aulasFiltro ?? []"
                     :inventarios-paginados="$inventariosPaginados ?? null"
                     :inventarios-completos="$inventariosCompletos ?? []"
                     :pagina-actual-ids="$paginaActualIds ?? []"

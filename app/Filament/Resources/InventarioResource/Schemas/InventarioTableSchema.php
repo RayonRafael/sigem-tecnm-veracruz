@@ -172,34 +172,6 @@ class InventarioTableSchema
                 })
                 ->placeholder('—'),
 
-            Tables\Columns\TextColumn::make('aula')
-                ->label('Aula')
-                ->extraHeaderAttributes(['style' => 'min-width: 80px;'])
-                ->extraCellAttributes(['style' => 'min-width: 80px;'])
-                ->getStateUsing(function (Inventario $record): string {
-                    return $record->aula
-                        ?? $record->salon?->nombre
-                        ?? ($record->especificaciones['aula'] ?? null)
-                        ?? (preg_match('/Aula\s+([A-Za-z0-9_-]+)/i', $record->ubicacion_fisica ?? '', $m) ? $m[1] : null)
-                        ?? '—';
-                })
-                ->searchable(query: function (Builder $query, string $search): Builder {
-                    return $query->where(function (Builder $q) use ($search) {
-                        $q->where('inventario.aula', 'like', "%{$search}%")
-                            ->orWhereHas('salon', fn ($sub) => $sub->where('nombre', 'like', "%{$search}%"))
-                            ->orWhere('especificaciones->aula', 'like', "%{$search}%")
-                            ->orWhere('ubicacion_fisica', 'like', "%{$search}%");
-                    });
-                }, isIndividual: true)
-                ->sortable(query: function (Builder $query, string $direction): Builder {
-                    $dir = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
-
-                    return $query->leftJoin('salones', 'inventario.salon_id', '=', 'salones.id')
-                        ->orderByRaw("COALESCE(NULLIF(inventario.aula, ''), salones.nombre) {$dir}")
-                        ->select('inventario.*');
-                })
-                ->placeholder('—'),
-
             Tables\Columns\TextColumn::make('num_serie')
                 ->label('No. de serie')
                 ->extraHeaderAttributes(['style' => 'min-width: 150px;'])

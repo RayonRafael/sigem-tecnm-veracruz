@@ -16,6 +16,7 @@ use App\Models\Receptor;
 use App\Models\Salon;
 use App\Models\Solicitud;
 use App\Models\TipoMaterial;
+use App\Models\TipoReceptor;
 use App\Models\UnidadMedida;
 use App\Models\User;
 use Filament\Actions\DeleteAction as PageDeleteAction;
@@ -66,6 +67,9 @@ class SafeDeleteService
             $record instanceof Receptor => self::verificarCatalogo($record, 'el receptor', [
                 'solicitudes' => $record->solicitudes()->count(),
             ]),
+            $record instanceof TipoReceptor => self::verificarCatalogo($record, 'el tipo de receptor', [
+                'receptores' => $record->receptores()->count(),
+            ]),
             default => null,
         };
     }
@@ -115,6 +119,9 @@ class SafeDeleteService
             ]),
             $record instanceof Salon => self::verificarPurgaCatalogoTrashed($record, 'el aula', [
                 'equipos en papelera' => $record->inventarios()->onlyTrashed()->count(),
+            ]),
+            $record instanceof TipoReceptor => self::verificarPurgaCatalogoTrashed($record, 'el tipo de receptor', [
+                'receptores en papelera' => $record->receptores()->onlyTrashed()->count(),
             ]),
             default => null,
         };

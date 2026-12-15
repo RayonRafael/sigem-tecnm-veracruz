@@ -265,6 +265,7 @@ class Fase7IntegracionUiPdfTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
 
         $adminOt = Livewire::test(ListMantenimientos::class)
+            ->set('activeTab', 'todos')
             ->assertTableActionVisible('ordenTrabajo', $mantPendiente)
             ->assertTableActionVisible('ordenTrabajo', $mantCompletado)
             ->assertTableActionHidden('ordenTrabajo', $mantCancelado)
@@ -275,10 +276,12 @@ class Fase7IntegracionUiPdfTest extends TestCase
         $this->assertLivewirePdfDownloaded($adminOt, "orden-trabajo-{$mantPendiente->id_mantenimiento}.pdf");
 
         $adminLv = Livewire::test(ListMantenimientos::class)
+            ->set('activeTab', 'todos')
             ->callTableAction('listaVerificacion', $mantCompletado);
         $this->assertLivewirePdfDownloaded($adminLv, "lista-verificacion-{$mantCompletado->id_mantenimiento}.pdf");
 
         Livewire::test(ListMantenimientos::class)
+            ->set('activeTab', 'todos')
             ->mountTableAction('view', $mantCompletado)
             ->assertSeeHtml('ordenTrabajoDetalle')
             ->assertSeeHtml('listaVerificacionDetalle')
@@ -286,6 +289,7 @@ class Fase7IntegracionUiPdfTest extends TestCase
             ->assertSee('Lista Verificación');
 
         Livewire::test(ListMantenimientos::class)
+            ->set('activeTab', 'todos')
             ->mountTableAction('view', $mantPendiente)
             ->assertSeeHtml('ordenTrabajoDetalle')
             ->assertDontSeeHtml('listaVerificacionDetalle');
@@ -295,6 +299,7 @@ class Fase7IntegracionUiPdfTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('servicio-social'));
 
         $ssOt = Livewire::test(SSListMantenimientos::class)
+            ->set('activeTab', 'todos')
             ->assertTableActionVisible('ordenTrabajo', $mantPendiente)
             ->assertTableActionVisible('listaVerificacion', $mantCompletado)
             ->callTableAction('ordenTrabajo', $mantPendiente);
@@ -333,6 +338,7 @@ class Fase7IntegracionUiPdfTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
 
         $adminSol = Livewire::test(ListSolicituds::class)
+            ->set('activeTab', 'todas')
             ->assertTableActionVisible('actaEntrega', $solAutorizada)
             ->assertTableActionHidden('actaEntrega', $solRechazada)
             ->callTableAction('actaEntrega', $solAutorizada);
@@ -347,6 +353,7 @@ class Fase7IntegracionUiPdfTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('servicio-social'));
 
         $ssSol = Livewire::test(SSListSolicituds::class)
+            ->set('activeTab', 'todas')
             ->assertTableActionVisible('actaEntrega', $solAutorizada)
             ->assertTableActionHidden('actaEntrega', $solRechazada)
             ->callTableAction('actaEntrega', $solAutorizada);

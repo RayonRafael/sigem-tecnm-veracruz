@@ -439,10 +439,11 @@ class PostRefactorFullVerificationTest extends TestCase
         $this->assertStringContainsString('sigem-network.js', $dashHtml);
         $this->assertStringContainsString('sigem-titles.js', $dashHtml);
         $this->assertStringContainsString('sigem-theme.css', $dashHtml);
-        // #2 Tabla Dashboard (11 columnas + renta = 12)
-        foreach (['DEPARTAMENTO', 'EQUIPO', 'CATEGORÍA', 'ESTADO', 'ESTADO RENTA', 'ÁREA', 'AULA', 'NO. DE SERIE', 'IP', 'MAC', 'ACCIONES'] as $col) {
+        // #2 Tabla Dashboard (sin columna AULA)
+        foreach (['DEPARTAMENTO', 'EQUIPO', 'CATEGORÍA', 'ESTADO', 'ESTADO RENTA', 'ÁREA', 'NO. DE SERIE', 'IP', 'MAC', 'ACCIONES'] as $col) {
             $this->assertStringContainsString($col, $dashHtml, "Falta columna {$col} en Dashboard");
         }
+        $this->assertStringNotContainsString("sortBy('aula')", $dashHtml);
         // #3 Acciones de fila (ver, editar, eliminar)
         $this->assertStringContainsString('wire:click="verEquipo(', $dashHtml);
         $this->assertStringContainsString('wire:click="editarEquipo(', $dashHtml);

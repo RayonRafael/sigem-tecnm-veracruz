@@ -37,6 +37,27 @@ class SolicitudResource extends Resource
         return false;
     }
 
+    public static function getNavigationBadge(): ?string
+    {
+        if (static::esPanelServicioSocial()) {
+            return null;
+        }
+
+        $ver = \App\Support\SigemReportExporter::cacheVersion();
+        $count = \Illuminate\Support\Facades\Cache::remember(
+            "sigem_nav_badge_solicitudes_v{$ver}",
+            300,
+            static fn (): int => Solicitud::where('estado', 'Pendiente')->count()
+        );
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string | array | null
+    {
+        return 'warning';
+    }
+
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()

@@ -26,6 +26,10 @@ Route::get('/health', function () {
     }
 })->name('health');
 
+Route::post('/session/keep-alive', function () {
+    return response()->noContent();
+})->middleware(['auth', 'active', 'throttle:30,1'])->name('session.keep-alive');
+
 Route::get('/reportes/export/{tipo}', [ReportesController::class, 'export'])
     ->middleware(['auth', 'active', 'throttle:20,1'])
     ->name('reportes.export');

@@ -89,6 +89,12 @@ trait ConPanelConfig
 <link rel="stylesheet" href="{{ asset('css/sigem-theme.css') }}?v={{ file_exists(public_path('css/sigem-theme.css')) ? filemtime(public_path('css/sigem-theme.css')) : 1 }}">
 <script src="{{ asset('js/sigem-network.js') }}?v={{ file_exists(public_path('js/sigem-network.js')) ? filemtime(public_path('js/sigem-network.js')) : 1 }}" defer></script>
 <script src="{{ asset('js/sigem-titles.js') }}?v={{ file_exists(public_path('js/sigem-titles.js')) ? filemtime(public_path('js/sigem-titles.js')) : 1 }}" defer></script>
+@if (auth()->check())
+@include('filament.partials.session-keepalive', [
+    'lifetime' => config('session.lifetime'),
+    'keepAliveUrl' => route('session.keep-alive'),
+])
+@endif
 BLADE);
     }
 

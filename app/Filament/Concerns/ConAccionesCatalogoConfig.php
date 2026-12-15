@@ -64,6 +64,11 @@ trait ConAccionesCatalogoConfig
     public function verReceptorAction(): Actions\ViewAction { return $this->accionVer('verReceptor', ReceptorResource::class, 'receptor'); }
     public function eliminarReceptorAction(): Actions\DeleteAction { return $this->accionEliminar('eliminarReceptor', ReceptorResource::class, 'Receptor eliminado', 'receptor'); }
 
+    public function crearTipoReceptorAction(): Actions\CreateAction { return $this->accionCrear('crearTipoReceptor', \App\Filament\Resources\TipoReceptorResource::class, 'Tipo de receptor creado', 'tipo de receptor'); }
+    public function editarTipoReceptorAction(): Actions\EditAction { return $this->accionEditar('editarTipoReceptor', \App\Filament\Resources\TipoReceptorResource::class, 'Tipo de receptor actualizado', 'tipo de receptor'); }
+    public function verTipoReceptorAction(): Actions\ViewAction { return $this->accionVer('verTipoReceptor', \App\Filament\Resources\TipoReceptorResource::class, 'tipo de receptor'); }
+    public function eliminarTipoReceptorAction(): Actions\DeleteAction { return $this->accionEliminar('eliminarTipoReceptor', \App\Filament\Resources\TipoReceptorResource::class, 'Tipo de receptor eliminado', 'tipo de receptor'); }
+
     public function crearUsuarioAction(): Actions\CreateAction { return $this->accionCrear('crearUsuario', UserResource::class, 'Usuario creado exitosamente', 'usuario'); }
     public function editarUsuarioAction(): Actions\EditAction { return $this->accionEditar('editarUsuario', UserResource::class, 'Usuario actualizado exitosamente', 'usuario'); }
     public function verUsuarioAction(): Actions\ViewAction { return $this->accionVer('verUsuario', UserResource::class, 'usuario'); }
@@ -130,6 +135,7 @@ trait ConAccionesCatalogoConfig
             'proveedor' => ['icono' => '🚚', 'titulo' => 'Crear proveedor', 'descripcion' => 'Registra un nuevo proveedor en el catálogo'],
             'unidad de medida' => ['icono' => '📏', 'titulo' => 'Crear unidad', 'descripcion' => 'Registra una nueva unidad de medida'],
             'receptor' => ['icono' => '👤', 'titulo' => 'Crear receptor', 'descripcion' => 'Registra un nuevo receptor de equipo'],
+            'tipo de receptor' => ['icono' => '🪪', 'titulo' => 'Crear tipo de receptor', 'descripcion' => 'Registra un nuevo tipo de receptor en el catálogo'],
             'usuario' => ['icono' => '👥', 'titulo' => 'Crear usuario', 'descripcion' => 'Registra un nuevo usuario en el sistema'],
             default => ['icono' => '⚙️', 'titulo' => 'Crear ' . $singular, 'descripcion' => 'Da de alta un registro en el catálogo institucional.'],
         };

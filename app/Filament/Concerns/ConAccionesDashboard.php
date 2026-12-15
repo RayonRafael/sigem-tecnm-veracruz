@@ -115,6 +115,178 @@ trait ConAccionesDashboard
                         ? ($record && ! in_array($record->estado, ['Dado de baja', 'Solicitud de baja', 'Cambio de área'], true))
                         : ($record && ! in_array($record->estado, ['Dado de baja', 'Solicitud de baja', 'Cambio de área'], true) && auth()->user()?->can('delete', $record)))
                     ->alpineClickHandler(fn (?Inventario $record) => "\$wire.replaceMountedAction('" . ($esSS ? 'solicitarBaja' : 'darBaja') . "', { id: '{$record?->getKey()}', record: '{$record?->getKey()}' })"),
+                Action::make('aprobar_alta_dash')
+                    ->label('Aprobar alta')
+                    ->color('success')
+                    ->icon('heroicon-m-check-circle')
+                    ->authorize(fn (): bool => ! $esSS && (bool) auth()->user()?->esAdmin())
+                    ->visible(fn (?Inventario $record) => ! $esSS && $record && ($record->estado_registro === 'Pendiente' || ! $record->aprobado) && auth()->user()?->esAdmin())
+                    ->requiresConfirmation()
+                    ->modalHeading('Aprobar alta de equipo')
+                    ->modalDescription('El equipo registrado por Servicio Social quedará aprobado e incorporado oficialmente al inventario.')
+                    ->modalSubmitActionLabel('Sí, aprobar alta')
+                    ->modalCancelActionLabel('Cancelar')
+                    ->action(function (?Inventario $record) {
+                        if (! $record) {
+                            return;
+                        }
+                        $record->update(['aprobado' => true, 'estado_registro' => 'Aprobado']);
+                        \App\Support\SigemReportExporter::clearCache();
+                        Notification::make()->title('Alta de equipo aprobada exitosamente')->success()->send();
+                    }),
+                Action::make('rechazar_alta_dash')
+                    ->label('Rechazar alta')
+                    ->color('danger')
+                    ->icon('heroicon-m-x-circle')
+                    ->authorize(fn (): bool => ! $esSS && (bool) auth()->user()?->esAdmin())
+                    ->visible(fn (?Inventario $record) => ! $esSS && $record && ($record->estado_registro === 'Pendiente' || ! $record->aprobado) && auth()->user()?->esAdmin())
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('motivo_rechazo')
+                            ->label('Motivo del rechazo')
+                            ->placeholder('Indica por qué se rechaza el alta de este equipo...')
+                            ->maxLength(500)
+                            ->required(),
+                    ])
+                    ->modalHeading('Rechazar alta de equipo')
+                    ->modalDescription('El registro quedará marcado como Rechazado.')
+                    ->modalSubmitActionLabel('Confirmar rechazo')
+                    ->modalCancelActionLabel('Cancelar')
+                    ->action(function (?Inventario $record, array $data) {
+                        if (! $record) {
+                            return;
+                        }
+                        $specs = is_array($record->especificaciones) ? $record->especificaciones : [];
+                        $specs['motivo_rechazo_alta'] = trim((string) ($data['motivo_rechazo'] ?? ''));
+                        $record->update([
+                            'aprobado' => false,
+                            'estado_registro' => 'Rechazado',
+                            'especificaciones' => $specs,
+                        ]);
+                        \App\Support\SigemReportExporter::clearCache();
+                        Notification::make()->title('Alta de equipo rechazada')->warning()->send();
+                    }),
+                Action::make('aprobar_cambio_dash')
+                    ->label('Aprobar cambio')
+                    ->color('success')
+                    ->icon('heroicon-m-check-circle')
+                    ->authorize(fn (): bool => ! $esSS && (bool) auth()->user()?->esAdmin())
+                    ->visible(fn (?Inventario $record) => ! $esSS && $record && $record->estado === 'Cambio de área' && auth()->user()?->esAdmin())
+                    ->requiresConfirmation()
+                    ->modalHeading('Aprobar cambio de área')
+                    ->modalDescription('¿Deseas autorizar el cambio de área solicitado? Se actualizará la ubicación del equipo.')
+                    ->modalSubmitActionLabel('Sí, autorizar cambio')
+                    ->modalCancelActionLabel('Cancelar')
+                    ->action(function (?Inventario $record) {
+                        if (! $record) {
+                            return;
+                        }
+                        try {
+                            $record->aprobarCambioArea(auth()->id());
+                            Notification::make()->title('Cambio de área aprobado exitosamente')->success()->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()->title('No se pudo aprobar el cambio')->body($e->getMessage())->warning()->send();
+                        }
+                    }),
+                Action::make('rechazar_cambio_dash')
+                    ->label('Rechazar cambio')
+                    ->color('danger')
+                    ->icon('heroicon-m-x-circle')
+                    ->authorize(fn (): bool => ! $esSS && (bool) auth()->user()?->esAdmin())
+                    ->visible(fn (?Inventario $record) => ! $esSS && $record && $record->estado === 'Cambio de área' && auth()->user()?->esAdmin())
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('motivo_rechazo')
+                            ->label('Motivo del rechazo')
+                            ->placeholder('Explica por qué se rechaza el cambio de área...')
+                            ->maxLength(500)
+                            ->required(),
+                    ])
+                    ->modalHeading('Rechazar cambio de área')
+                    ->modalDescription('El equipo regresará al estado previo y la solicitud quedará cancelada.')
+                    ->modalSubmitActionLabel('Confirmar rechazo')
+                    ->modalCancelActionLabel('Cancelar')
+                    ->action(function (?Inventario $record, array $data) {
+                        if (! $record) {
+                            return;
+                        }
+                        try {
+                            $record->rechazarCambioArea($data['motivo_rechazo'] ?? null, auth()->id());
+                            Notification::make()->title('Solicitud de cambio de área rechazada')->warning()->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()->title('No se pudo rechazar el cambio')->body($e->getMessage())->warning()->send();
+                        }
+                    }),
+                Action::make('aprobar_baja_dash')
+                    ->label('Aprobar baja')
+                    ->color('success')
+                    ->icon('heroicon-m-check-circle')
+                    ->authorize(fn (): bool => ! $esSS && (bool) auth()->user()?->esAdmin())
+                    ->visible(fn (?Inventario $record) => ! $esSS && $record && $record->estado === 'Solicitud de baja' && auth()->user()?->esAdmin())
+                    ->requiresConfirmation()
+                    ->modalHeading('Aprobar baja del equipo')
+                    ->modalDescription('¿Deseas autorizar la baja definitiva de este equipo? El estado pasará a Dado de baja.')
+                    ->modalSubmitActionLabel('Sí, autorizar baja')
+                    ->modalCancelActionLabel('Cancelar')
+                    ->action(function (?Inventario $record) {
+                        if (! $record) {
+                            return;
+                        }
+                        try {
+                            $record->aprobarBaja(auth()->id());
+                            Notification::make()->title('Baja aprobada exitosamente')->success()->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()->title('No se pudo aprobar la baja')->body($e->getMessage())->warning()->send();
+                        }
+                    }),
+                Action::make('rechazar_baja_dash')
+                    ->label('Rechazar baja')
+                    ->color('danger')
+                    ->icon('heroicon-m-x-circle')
+                    ->authorize(fn (): bool => ! $esSS && (bool) auth()->user()?->esAdmin())
+                    ->visible(fn (?Inventario $record) => ! $esSS && $record && $record->estado === 'Solicitud de baja' && auth()->user()?->esAdmin())
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('motivo_rechazo')
+                            ->label('Motivo del rechazo')
+                            ->placeholder('Explica por qué se rechaza la solicitud de baja...')
+                            ->maxLength(500)
+                            ->required(),
+                    ])
+                    ->modalHeading('Rechazar solicitud de baja')
+                    ->modalDescription('El equipo regresará al estado previo y la solicitud quedará cancelada.')
+                    ->modalSubmitActionLabel('Confirmar rechazo')
+                    ->modalCancelActionLabel('Cancelar')
+                    ->action(function (?Inventario $record, array $data) {
+                        if (! $record) {
+                            return;
+                        }
+                        try {
+                            $record->rechazarBaja($data['motivo_rechazo'] ?? null, auth()->id());
+                            Notification::make()->title('Solicitud de baja rechazada')->warning()->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()->title('No se pudo rechazar la baja')->body($e->getMessage())->warning()->send();
+                        }
+                    }),
+                Action::make('reactivar_equipo_dash')
+                    ->label('Reactivar')
+                    ->color('success')
+                    ->icon('heroicon-m-arrow-path')
+                    ->authorize(fn (): bool => ! $esSS && (bool) auth()->user()?->esAdmin())
+                    ->visible(fn (?Inventario $record) => ! $esSS && $record && $record->estado === 'Dado de baja' && auth()->user()?->esAdmin())
+                    ->requiresConfirmation()
+                    ->modalHeading('Reactivar equipo')
+                    ->modalDescription('El equipo volverá al estado Disponible y se limpiará la información de baja.')
+                    ->modalSubmitActionLabel('Sí, reactivar')
+                    ->modalCancelActionLabel('Cancelar')
+                    ->action(function (?Inventario $record) {
+                        if (! $record) {
+                            return;
+                        }
+                        try {
+                            $record->reactivar(auth()->id());
+                            Notification::make()->title('Equipo reactivado y disponible')->success()->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()->title('No se pudo reactivar el equipo')->body($e->getMessage())->warning()->send();
+                        }
+                    }),
             ]);
     }
 

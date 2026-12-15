@@ -2,7 +2,6 @@
     'departamentosFiltro' => [],
     'categoriasFiltro' => [],
     'areasFiltro' => [],
-    'aulasFiltro' => [],
     'paginaActualIds' => [],
     'selectedRows' => [],
     'sortColumn' => 'created_at',
@@ -135,11 +134,6 @@
                         ÁREA {!! $renderSort('area') !!}
                     </button>
                 </th>
-                <th style="min-width: 80px; user-select: none;" aria-sort="{{ $ariaSort('aula') }}">
-                    <button type="button" wire:click="sortBy('aula')" class="sigem-th-sort-btn" title="Ordenar por aula" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
-                        AULA {!! $renderSort('aula') !!}
-                    </button>
-                </th>
                 <th style="min-width: 140px; user-select: none;" aria-sort="{{ $ariaSort('num_serie') }}">
                     <button type="button" wire:click="sortBy('num_serie')" class="sigem-th-sort-btn" title="Ordenar por número de serie" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; width: 100%;">
                         NO. DE SERIE {!! $renderSort('num_serie') !!}
@@ -207,6 +201,8 @@
                 <th class="fi-table-individual-search-cell" style="padding: 4px 6px;">
                     <select wire:model.live="tableColumnSearches.estado" class="fi-table-individual-search-select" title="Filtrar por estado" aria-label="Filtrar por estado" data-sigem-static-title="1">
                         <option value="">Todos</option>
+                        <option value="__requieren_atencion__">⚠ Requieren atención</option>
+                        <option value="__pendientes_aprobacion__">⏳ Altas SS por aprobar</option>
                         <option value="Disponible">Disponible</option>
                         <option value="Asignado">Asignado</option>
                         <option value="Reasignado">Reasignado</option>
@@ -225,16 +221,6 @@
                     <select wire:model.live="tableColumnSearches.area" class="fi-table-individual-search-select" title="Filtrar por área" aria-label="Filtrar por área" data-sigem-static-title="1">
                         <option value="">Todas</option>
                         @foreach (($areasFiltro ?? []) as $optVal => $optLbl)
-                            @if($optVal !== '')
-                                <option value="{{ $optVal }}">{{ $optLbl }}</option>
-                            @endif
-                        @endforeach
-                    </select>
-                </th>
-                <th class="fi-table-individual-search-cell" style="padding: 4px 6px;">
-                    <select wire:model.live="tableColumnSearches.aula" class="fi-table-individual-search-select" title="Filtrar por aula" aria-label="Filtrar por aula" data-sigem-static-title="1">
-                        <option value="">Todas</option>
-                        @foreach (($aulasFiltro ?? []) as $optVal => $optLbl)
                             @if($optVal !== '')
                                 <option value="{{ $optVal }}">{{ $optLbl }}</option>
                             @endif

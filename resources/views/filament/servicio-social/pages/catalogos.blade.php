@@ -33,6 +33,7 @@
                 'marcas' => ['icono' => '🏷️', 'titulo' => 'No hay marcas registradas'],
                 'unidades' => ['icono' => '📏', 'titulo' => 'No hay unidades registradas'],
                 'receptores' => ['icono' => '👤', 'titulo' => 'No hay receptores registrados'],
+                'tipos_receptor' => ['icono' => '🪪', 'titulo' => 'No hay tipos de receptor registrados'],
             ];
             $emptyMeta = $emptyCatalogos[$catSlug] ?? [
                 'icono' => '📭',
@@ -177,6 +178,7 @@
                             'tipos' => url('/servicio-social/tipo-materials'),
                             'unidades' => url('/servicio-social/unidad-medidas'),
                             'receptores' => url('/servicio-social/receptors'),
+                            'tipos_receptor' => url('/servicio-social/tipo-receptors'),
                             default => null,
                         };
                     @endphp

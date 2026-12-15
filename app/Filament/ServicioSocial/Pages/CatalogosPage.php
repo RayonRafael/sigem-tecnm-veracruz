@@ -190,6 +190,7 @@ class CatalogosPage extends Page
             'unidades' => 'Buscar por nombre de la unidad...',
             'proveedores' => 'Buscar por empresa, RFC, contacto o correo...',
             'receptores' => 'Buscar por nombre, cargo, área o correo...',
+            'tipos_receptor' => 'Buscar por nombre del tipo de receptor...',
             default => 'Buscar en este catálogo...',
         };
     }
@@ -204,6 +205,7 @@ class CatalogosPage extends Page
             'tipos' => ['nombre' => 'Tipos de material', 'emoji' => '📑', 'singular' => 'tipo de material'],
             'unidades' => ['nombre' => 'Unidades de medida', 'emoji' => '⚖️', 'singular' => 'unidad de medida'],
             'receptores' => ['nombre' => 'Receptores', 'emoji' => '👤', 'singular' => 'receptor'],
+            'tipos_receptor' => ['nombre' => 'Tipos de receptor', 'emoji' => '🪪', 'singular' => 'tipo de receptor'],
         ];
 
         if ($this->esUsuarioAdmin()) {
@@ -225,6 +227,7 @@ class CatalogosPage extends Page
             ['id' => 'tipos', 'nombre' => 'Tipos de material', 'emoji' => '📑', 'total' => $counts['tipos']],
             ['id' => 'unidades', 'nombre' => 'Unidades de medida', 'emoji' => '⚖️', 'total' => $counts['unidades']],
             ['id' => 'receptores', 'nombre' => 'Receptores', 'emoji' => '👤', 'total' => $counts['receptores']],
+            ['id' => 'tipos_receptor', 'nombre' => 'Tipos de receptor', 'emoji' => '🪪', 'total' => $counts['tipos_receptor']],
         ];
 
         if ($this->esUsuarioAdmin()) {
@@ -463,6 +466,22 @@ class CatalogosPage extends Page
                     ];
                 }
                 break;
+
+            case 'tipos_receptor':
+                $headers = ['ID', 'Tipo de receptor', 'Receptores', 'Detalle'];
+                $query = \App\Models\TipoReceptor::withCount('receptores')->orderBy('nombre');
+                if ($term !== '') {
+                    $query->where('nombre', 'like', "%{$term}%");
+                }
+                foreach ($paginar($query) as $tr) {
+                    $rows[] = [
+                        '<span class="sigem-td-folio">#' . $tr->id_tipo_receptor . '</span>',
+                        '<strong>' . e($tr->nombre) . '</strong>',
+                        '<span class="sigem-pill neutral">' . (int) $tr->receptores_count . '</span>',
+                        $this->renderActionButtons('verTipoReceptor', $tr->getKey()),
+                    ];
+                }
+                break;
         }
 
         return [
@@ -505,6 +524,7 @@ class CatalogosPage extends Page
     public function verUnidadAction(): Actions\ViewAction { return $this->accionVer('verUnidad', UnidadMedidaResource::class, 'unidad de medida'); }
     public function verProveedorAction(): Actions\ViewAction { return $this->accionVer('verProveedor', ProveedorResource::class, 'proveedor'); }
     public function verReceptorAction(): Actions\ViewAction { return $this->accionVer('verReceptor', ReceptorResource::class, 'receptor'); }
+    public function verTipoReceptorAction(): Actions\ViewAction { return $this->accionVer('verTipoReceptor', \App\Filament\Resources\TipoReceptorResource::class, 'tipo de receptor'); }
 
     protected function accionVer(string $nombre, string $resource, string $singular): Actions\ViewAction
     {

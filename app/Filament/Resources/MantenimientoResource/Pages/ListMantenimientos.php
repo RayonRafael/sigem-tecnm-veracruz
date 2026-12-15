@@ -7,7 +7,9 @@ use App\Filament\Concerns\ConDashboardBreadcrumb;
 use App\Filament\Concerns\ConSlideOver;
 use App\Filament\Resources\MantenimientoResource;
 use Filament\Actions;
+use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Database\Eloquent\Builder;
 
 class ListMantenimientos extends ListRecords
 {
@@ -15,6 +17,88 @@ class ListMantenimientos extends ListRecords
     use ConSlideOver;
 
     protected static string $resource = MantenimientoResource::class;
+
+    /** @var array<string, int>|null */
+    protected ?array $tabCountsCache = null;
+
+    public function getDefaultActiveTab(): string | int | null
+    {
+        if (filled($this->tableSearch) || filled(request()->query('tableSearch')) || filled(request()->query('registro'))) {
+            return 'todos';
+        }
+
+        return 'activos';
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    protected function obtenerConteosTabs(): array
+    {
+        if ($this->tabCountsCache === null) {
+            $baseQuery = static::getResource()::getEloquentQuery();
+            $this->tabCountsCache = (clone $baseQuery)
+                ->reorder()
+                ->selectRaw('estado, COUNT(*) as total')
+                ->groupBy('estado')
+                ->pluck('total', 'estado')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+        }
+
+        return $this->tabCountsCache;
+    }
+
+    public function getTabs(): array
+    {
+        $counts = $this->obtenerConteosTabs();
+
+        $activos = 0;
+        foreach (EstadoMantenimiento::activos() as $e) {
+            $activos += $counts[$e] ?? 0;
+        }
+
+        $completados = 0;
+        foreach (EstadoMantenimiento::cerrados() as $e) {
+            $completados += $counts[$e] ?? 0;
+        }
+
+        $total = array_sum($counts);
+
+        return [
+            'activos' => Tab::make('Activos')
+                ->badge($activos)
+                ->badgeColor($activos > 0 ? 'warning' : 'gray')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('estado', EstadoMantenimiento::activos())),
+            'completados' => Tab::make('Completados')
+                ->badge($completados)
+                ->badgeColor('gray')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('estado', EstadoMantenimiento::cerrados())),
+            'todos' => Tab::make('Todos')
+                ->badge($total)
+                ->badgeColor('gray'),
+        ];
+    }
+
+    public function updatedActiveTab(): void
+    {
+        $this->resetPage();
+        if (isset($this->tableColumnSearches['estado'])) {
+            $this->tableColumnSearches['estado'] = '';
+        }
+    }
+
+    public function updatedTableColumnSearches($value = null, $key = null): void
+    {
+        if ($key === 'estado' && filled($value)) {
+            $estado = EstadoMantenimiento::normalize((string) $value);
+            if ($this->activeTab === 'activos' && in_array($estado, EstadoMantenimiento::cerrados(), true)) {
+                $this->activeTab = 'todos';
+            } elseif ($this->activeTab === 'completados' && in_array($estado, EstadoMantenimiento::activos(), true)) {
+                $this->activeTab = 'todos';
+            }
+        }
+    }
 
     public function getTitle(): string
     {

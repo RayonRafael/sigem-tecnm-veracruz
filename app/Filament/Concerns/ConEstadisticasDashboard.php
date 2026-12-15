@@ -25,7 +25,6 @@ trait ConEstadisticasDashboard
         $areasFiltro = ($deptoActivo !== '' && strtoupper($deptoActivo) !== 'TODOS')
             ? $this->areasFiltradas
             : $areasFiltroBase;
-        $aulasFiltro = $this->aulasFiltradas;
 
         $inventariosPaginados = $this->getFilteredTableQuery()->paginate($this->perPage);
         $this->paginaActualIds = $inventariosPaginados
@@ -38,7 +37,6 @@ trait ConEstadisticasDashboard
         return [
             'categoriasFiltro' => $categoriasFiltro,
             'areasFiltro' => $areasFiltro,
-            'aulasFiltro' => $aulasFiltro,
             'departamentosFiltro' => $departamentosFiltro,
             'inventariosPaginados' => $inventariosPaginados,
             'inventariosCompletos' => $inventariosPaginados,
@@ -71,6 +69,7 @@ trait ConEstadisticasDashboard
                 COUNT(CASE WHEN estado = 'Dado de baja' AND estado_registro = 'Aprobado' THEN 1 END) as dados_de_baja,
                 COUNT(CASE WHEN estado_registro = 'Aprobado' AND (estado IS NULL OR estado NOT IN ('Disponible', 'Asignado', 'En Mantenimiento', 'Dañado', 'Solicitud de baja', 'Cambio de área', 'Dado de baja')) THEN 1 END) as otros_estados,
                 COUNT(CASE WHEN estado_registro IS NULL OR estado_registro != 'Aprobado' THEN 1 END) as no_aprobados,
+                COUNT(CASE WHEN estado_registro = 'Pendiente' OR aprobado = 0 THEN 1 END) as pendientes_aprobacion,
                 COUNT(CASE WHEN created_at BETWEEN ? AND ? THEN 1 END) as creados_este_mes
             ", [$startOfMonth, $endOfMonth])
             ->first();
@@ -127,6 +126,7 @@ trait ConEstadisticasDashboard
                 'inventarioDadosDeBaja' => (int) ($inventarioStats->dados_de_baja ?? 0),
                 'inventarioOtrosEstados' => (int) ($inventarioStats->otros_estados ?? 0),
                 'inventarioNoAprobados' => (int) ($inventarioStats->no_aprobados ?? 0),
+                'inventarioPendientesAprobacion' => (int) ($inventarioStats->pendientes_aprobacion ?? 0),
                 'requierenAtencion' => $requierenAtencion,
             ];
         });

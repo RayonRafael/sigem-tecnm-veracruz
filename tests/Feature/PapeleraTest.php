@@ -135,14 +135,18 @@ class PapeleraTest extends TestCase
             'nombre' => 'Aula Borrada 01',
             'area_id' => $this->areaBase->id_area,
         ]);
+        $tipoReceptor = \App\Models\TipoReceptor::create([
+            'nombre' => 'Tipo Receptor Borrado 01',
+            'activo' => true,
+        ]);
 
-        foreach ([$equipo, $area, $depto, $material, $tipoMat, $marca, $unidad, $proveedor, $receptor, $salon] as $record) {
+        foreach ([$equipo, $area, $depto, $material, $tipoMat, $marca, $unidad, $proveedor, $receptor, $salon, $tipoReceptor] as $record) {
             $record->delete();
         }
 
         $res = PapeleraService::obtenerEliminados(perPage: 50);
 
-        $this->assertSame(10, $res['total']);
+        $this->assertSame(11, $res['total']);
         $tiposEncontrados = array_values(array_unique(array_column($res['datos'], 'tipo')));
         sort($tiposEncontrados);
 
@@ -152,6 +156,7 @@ class PapeleraTest extends TestCase
 
         Livewire::test(ConfiguracionPage::class)
             ->call('setTab', 'papelera')
+            ->set('papeleraPerPage', 50)
             ->assertSee('PAP-EQ-001')
             ->assertSee('Area Borrada 01')
             ->assertSee('Depto Borrado 01')
@@ -161,7 +166,8 @@ class PapeleraTest extends TestCase
             ->assertSee('Unidad Borrada 01')
             ->assertSee('Proveedor Borrado SA')
             ->assertSee('Juan Papelera')
-            ->assertSee('Aula Borrada 01');
+            ->assertSee('Aula Borrada 01')
+            ->assertSee('Tipo Receptor Borrado 01');
     }
 
     public function test_papelera_filtra_por_tipo_de_modelo(): void

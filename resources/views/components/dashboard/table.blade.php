@@ -4,7 +4,6 @@
     'departamentosFiltro' => [],
     'categoriasFiltro' => [],
     'areasFiltro' => [],
-    'aulasFiltro' => [],
     'inventariosPaginados' => null,
     'inventariosCompletos' => [],
     'paginaActualIds' => [],
@@ -82,7 +81,6 @@
                     :departamentos-filtro="$departamentosFiltro"
                     :categorias-filtro="$categoriasFiltro"
                     :areas-filtro="$areasFiltro"
-                    :aulas-filtro="$aulasFiltro"
                     :pagina-actual-ids="$paginaActualIds"
                     :selected-rows="$selectedRows"
                     :sort-column="$sortColumn"

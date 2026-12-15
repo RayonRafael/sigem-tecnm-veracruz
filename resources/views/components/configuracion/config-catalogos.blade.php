@@ -20,6 +20,7 @@
         'unidades' => ['icono' => '📏', 'titulo' => 'No hay unidades registradas', 'desc' => 'Agrega unidades usando el botón "+ Nueva unidad"'],
         'salones' => ['icono' => '🚪', 'titulo' => 'No hay salones registrados', 'desc' => 'Agrega salones usando el botón "+ Nuevo salón"'],
         'receptores' => ['icono' => '👤', 'titulo' => 'No hay receptores registrados', 'desc' => 'Agrega receptores usando el botón "+ Nuevo receptor"'],
+        'tipos_receptor' => ['icono' => '🪪', 'titulo' => 'No hay tipos de receptor registrados', 'desc' => 'Agrega tipos de receptor usando el botón "+ Nuevo tipo de receptor"'],
         'usuarios' => ['icono' => '👥', 'titulo' => 'No hay usuarios registrados', 'desc' => 'Agrega usuarios usando el botón "+ Nuevo usuario"'],
     ];
     $catSlug = $catActivo['id'] ?? $catalogoActivo;

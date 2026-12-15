@@ -16,6 +16,7 @@ use App\Models\Receptor;
 use App\Models\Salon;
 use App\Models\Solicitud;
 use App\Models\TipoMaterial;
+use App\Models\TipoReceptor;
 use App\Models\UnidadMedida;
 use App\Models\User;
 use App\Observers\InventarioObserver;
@@ -33,6 +34,7 @@ use App\Policies\ReceptorPolicy;
 use App\Policies\SalonPolicy;
 use App\Policies\SolicitudPolicy;
 use App\Policies\TipoMaterialPolicy;
+use App\Policies\TipoReceptorPolicy;
 use App\Policies\UnidadMedidaPolicy;
 use App\Policies\UserPolicy;
 use App\Services\SafeDeleteService;
@@ -131,6 +133,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(UnidadMedida::class, UnidadMedidaPolicy::class);
         Gate::policy(Proveedor::class, ProveedorPolicy::class);
         Gate::policy(Receptor::class, ReceptorPolicy::class);
+        Gate::policy(TipoReceptor::class, TipoReceptorPolicy::class);
         Gate::policy(Salon::class, SalonPolicy::class);
 
         Inventario::observe(InventarioObserver::class);
@@ -154,6 +157,7 @@ class AppServiceProvider extends ServiceProvider
             UnidadMedida::class,
             Proveedor::class,
             Receptor::class,
+            TipoReceptor::class,
         ] as $protectedModel) {
             $protectedModel::deleting($guardDeleting);
         }
@@ -176,6 +180,7 @@ class AppServiceProvider extends ServiceProvider
             UnidadMedida::class,
             Proveedor::class,
             Receptor::class,
+            TipoReceptor::class,
             Material::class,
             User::class,
         ] as $modelClass) {

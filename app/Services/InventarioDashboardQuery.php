@@ -104,6 +104,11 @@ class InventarioDashboardQuery
             $estadoFiltro = trim((string) $searches['estado']);
             if ($estadoFiltro === '__requieren_atencion__') {
                 $invQuery->whereIn('inventario.estado', ['Cambio de área', 'Solicitud de baja', 'Dañado']);
+            } elseif ($estadoFiltro === '__pendientes_aprobacion__') {
+                $invQuery->where(function (Builder $q) {
+                    $q->where('inventario.estado_registro', 'Pendiente')
+                        ->orWhere('inventario.aprobado', false);
+                });
             } else {
                 $invQuery->where('inventario.estado', $estadoFiltro);
             }
@@ -159,7 +164,9 @@ class InventarioDashboardQuery
                     ->orWhere('inventario.codigo', 'like', $term)
                     ->orWhere('inventario.subtipo', 'like', $term)
                     ->orWhere('inventario.modelo', 'like', $term)
+                    ->orWhere('inventario.aula', 'like', $term)
                     ->orWhere('inventario.ubicacion_fisica', 'like', $term)
+                    ->orWhereHas('salon', fn ($s) => $s->where('nombre', 'like', $term))
                     ->orWhere('inventario.mac_address', 'like', $term)
                     ->orWhere('inventario.ip_address', 'like', $term)
                     ->orWhereHas('area', fn ($a) => $a->where('nombre', 'like', $term))

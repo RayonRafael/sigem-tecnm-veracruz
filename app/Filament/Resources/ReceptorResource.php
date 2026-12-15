@@ -22,7 +22,7 @@ class ReceptorResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['area.departamento']);
+        return parent::getEloquentQuery()->with(['area.departamento', 'tipoReceptor']);
     }
 
     public static function getGloballySearchableAttributes(): array
@@ -32,12 +32,25 @@ class ReceptorResource extends Resource
 
     public static function getTiposOptions(): array
     {
+        try {
+            $dinamicos = \App\Models\TipoReceptor::orderBy('nombre')
+                ->pluck('nombre', 'nombre')
+                ->toArray();
+
+            if (! empty($dinamicos)) {
+                return $dinamicos;
+            }
+        } catch (\Throwable) {
+            // Fallback seguro en caso de migración pendiente
+        }
+
         return [
             'Docente' => 'Docente',
             'Administrativo' => 'Administrativo',
             'Auxiliar' => 'Auxiliar',
             'Alumno' => 'Alumno',
             'Externo' => 'Externo',
+            'Coordinador' => 'Coordinador',
         ];
     }
 

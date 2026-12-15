@@ -38,9 +38,15 @@
 
     .fi-badge {
       position: absolute !important;
-      top: 0px !important;
-      right: 0px !important;
+      top: 2px !important;
+      right: 4px !important;
       z-index: 10 !important;
+      font-size: 12px !important;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px !important;
+      line-height: 18px;
+      border-radius: 9999px !important;
     }
   }
 

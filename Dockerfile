@@ -40,7 +40,7 @@ ENV APP_ENV=production \
     APP_DEBUG=false \
     SESSION_SECURE_COOKIE=true \
     SESSION_ENCRYPT=true \
-    SESSION_LIFETIME=30
+    SESSION_LIFETIME=35
 
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/fonts bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache \

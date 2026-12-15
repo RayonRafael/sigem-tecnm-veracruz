@@ -24,7 +24,6 @@
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 75px; height: 22px; border-radius: 9999px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 95px; height: 22px; border-radius: 9999px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 105px;"></span></td>
-                <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 50px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 90px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 80px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 95px;"></span></td>
@@ -57,12 +56,6 @@
                     $areaUbicacion = $parts[1] ?? $parts[0] ?? null;
                 }
                 $areaUbicacion = $areaUbicacion ?: '—';
-
-                $aula = $inv->aula
-                    ?? $inv->salon?->nombre
-                    ?? ($inv->especificaciones['aula'] ?? null)
-                    ?? (preg_match('/Aula\s+([A-Za-z0-9_-]+)/i', $inv->ubicacion_fisica ?? '', $m) ? $m[1] : null)
-                    ?? '—';
 
                 $numSerie = $inv->num_serie ?: '—';
                 $ipAddress = $inv->ip_address ?? ($inv->especificaciones['ip_address'] ?? null) ?? '—';
@@ -179,12 +172,7 @@
                     <div class="sigem-cell-wrap-2" style="font-size: 13px; color: var(--sig-muted);">{{ $areaUbicacion }}</div>
                 </td>
 
-                {{-- 6. AULA --}}
-                <td style="min-width: 80px; white-space: nowrap;">
-                    <span style="font-size: 13px; color: var(--sig-muted);">{{ $aula }}</span>
-                </td>
-
-                {{-- 7. NO. DE SERIE --}}
+                {{-- 6. NO. DE SERIE --}}
                 <td style="min-width: 165px; white-space: nowrap;" title="{{ $numSerie }}">
                     <span style="font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--sig-text);">{{ $numSerie }}</span>
                 </td>
@@ -238,7 +226,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="{{ $mostrarColumnaRenta ? 13 : 12 }}" style="padding: 0;">
+                <td colspan="{{ $mostrarColumnaRenta ? 12 : 11 }}" style="padding: 0;">
                     <div class="sigem-empty-state" role="status" aria-live="polite">
                         @if($tieneFiltrosActivos)
                             <div class="sigem-empty-state-icon" aria-hidden="true">🔍</div>
@@ -278,7 +266,6 @@
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 75px; height: 22px; border-radius: 9999px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 95px; height: 22px; border-radius: 9999px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 105px;"></span></td>
-                <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 50px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 90px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 80px;"></span></td>
                 <td><span class="sigem-skeleton sigem-skeleton-cell" style="width: 95px;"></span></td>

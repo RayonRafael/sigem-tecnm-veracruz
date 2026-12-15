@@ -37,6 +37,7 @@ class ConfigCatalogosService
         'unidades' => 'Unidad',
         'proveedores' => 'Proveedor',
         'receptores' => 'Receptor',
+        'tipos_receptor' => 'TipoReceptor',
         'usuarios' => 'Usuario',
     ];
 
@@ -51,6 +52,7 @@ class ConfigCatalogosService
             'unidades' => 'Buscar por nombre de la unidad...',
             'proveedores' => 'Buscar por empresa, RFC, contacto o correo...',
             'receptores' => 'Buscar por nombre, cargo, área o correo...',
+            'tipos_receptor' => 'Buscar por nombre del tipo de receptor...',
             'usuarios' => 'Buscar por nombre, correo o número de control...',
             default => 'Buscar en este catálogo...',
         };
@@ -76,6 +78,7 @@ class ConfigCatalogosService
                     (SELECT COUNT(*) FROM unidad_medida WHERE deleted_at IS NULL) AS unidades,
                     (SELECT COUNT(*) FROM proveedores WHERE deleted_at IS NULL) AS proveedores,
                     (SELECT COUNT(*) FROM receptor WHERE deleted_at IS NULL) AS receptores,
+                    (SELECT COUNT(*) FROM tipo_receptor WHERE deleted_at IS NULL) AS tipos_receptor,
                     (SELECT COUNT(*) FROM users) AS usuarios
             ');
 
@@ -88,6 +91,7 @@ class ConfigCatalogosService
                 'unidades' => (int) ($row->unidades ?? 0),
                 'proveedores' => (int) ($row->proveedores ?? 0),
                 'receptores' => (int) ($row->receptores ?? 0),
+                'tipos_receptor' => (int) ($row->tipos_receptor ?? 0),
                 'usuarios' => (int) ($row->usuarios ?? 0),
             ];
         });
@@ -163,6 +167,14 @@ class ConfigCatalogosService
                 'resource' => ReceptorResource::class,
             ],
             [
+                'id' => 'tipos_receptor',
+                'emoji' => '🪪',
+                'nombre' => 'Tipos de receptor',
+                'singular' => 'tipo de receptor',
+                'total' => $counts['tipos_receptor'],
+                'resource' => \App\Filament\Resources\TipoReceptorResource::class,
+            ],
+            [
                 'id' => 'usuarios',
                 'emoji' => '👥',
                 'nombre' => 'Usuarios',
@@ -186,13 +198,16 @@ class ConfigCatalogosService
                     ->orderBy('nombre')
                     ->pluck('nombre', 'id_area')
                     ->toArray(),
-                'tipos_receptor' => Receptor::query()
-                    ->whereNotNull('tipo')
-                    ->where('tipo', '!=', '')
-                    ->distinct()
-                    ->orderBy('tipo')
-                    ->pluck('tipo', 'tipo')
-                    ->toArray(),
+                'tipos_receptor' => array_merge(
+                    \App\Models\TipoReceptor::orderBy('nombre')->pluck('nombre', 'nombre')->toArray(),
+                    Receptor::query()
+                        ->whereNotNull('tipo')
+                        ->where('tipo', '!=', '')
+                        ->distinct()
+                        ->orderBy('tipo')
+                        ->pluck('tipo', 'tipo')
+                        ->toArray()
+                ),
             ],
             'materiales' => [
                 'tipos' => TipoMaterial::orderBy('nombre')->pluck('nombre', 'id_tipodematerial')->toArray(),
@@ -457,6 +472,22 @@ class ConfigCatalogosService
                         e($r->area?->nombre ?? 'N/A'),
                         e($contacto ?: 'Sin datos'),
                         self::renderActionButtons('editarReceptor', 'verReceptor', 'eliminarReceptor', $r->getKey()),
+                    ];
+                }
+                break;
+
+            case 'tipos_receptor':
+                $headers = ['ID', 'Tipo de receptor', 'Receptores', 'Acciones'];
+                $tiposRecQ = \App\Models\TipoReceptor::withCount('receptores')->orderBy('nombre');
+                if ($term !== '') {
+                    $tiposRecQ->where('nombre', 'like', "%{$term}%");
+                }
+                foreach ($paginar($tiposRecQ) as $tr) {
+                    $rows[] = [
+                        '<span class="sigem-td-folio">#' . $tr->id_tipo_receptor . '</span>',
+                        '<strong>' . e($tr->nombre) . '</strong>',
+                        '<span class="sigem-pill neutral">' . (int) $tr->receptores_count . '</span>',
+                        self::renderActionButtons('editarTipoReceptor', 'verTipoReceptor', 'eliminarTipoReceptor', $tr->getKey()),
                     ];
                 }
                 break;

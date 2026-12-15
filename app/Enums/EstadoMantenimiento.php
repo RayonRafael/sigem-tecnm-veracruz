@@ -105,6 +105,19 @@ enum EstadoMantenimiento: string
     }
 
     /**
+     * Estados históricos / cerrados de mantenimiento.
+     *
+     * @return list<string>
+     */
+    public static function cerrados(): array
+    {
+        return [
+            self::Completado->value,
+            self::Cancelado->value,
+        ];
+    }
+
+    /**
      * Devuelve opciones [valor_canonico => etiqueta_ui].
      *
      * @return array<string, string>

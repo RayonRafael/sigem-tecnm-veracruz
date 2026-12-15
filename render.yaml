@@ -16,7 +16,7 @@ services:
       - key: SESSION_ENCRYPT
         value: "true"
       - key: SESSION_LIFETIME
-        value: "30"
+        value: "35"
       - key: APP_KEY
         sync: false
       - key: APP_URL

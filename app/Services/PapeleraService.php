@@ -11,6 +11,7 @@ use App\Models\Proveedor;
 use App\Models\Receptor;
 use App\Models\Salon;
 use App\Models\TipoMaterial;
+use App\Models\TipoReceptor;
 use App\Models\UnidadMedida;
 use App\Support\SigemReportExporter;
 use Carbon\Carbon;
@@ -110,6 +111,14 @@ class PapeleraService
             'plural' => 'Aulas',
             'nombre' => 'nombre',
             'icon' => '🏫',
+        ],
+        'tipo_receptor' => [
+            'model' => TipoReceptor::class,
+            'table' => 'tipo_receptor',
+            'label' => 'Tipo de receptor',
+            'plural' => 'Tipos de receptor',
+            'nombre' => 'nombre',
+            'icon' => '🪪',
         ],
     ];
 
@@ -403,6 +412,7 @@ class PapeleraService
             ],
             Receptor::class => [
                 ['campo' => 'id_area', 'modelo' => Area::class, 'etiqueta' => 'Área'],
+                ['campo' => 'id_tipo_receptor', 'modelo' => TipoReceptor::class, 'etiqueta' => 'Tipo de receptor'],
             ],
             Salon::class => [
                 ['campo' => 'area_id', 'modelo' => Area::class, 'etiqueta' => 'Área'],
@@ -537,6 +547,20 @@ class PapeleraService
             if ($conflicto) {
                 throw ValidationException::withMessages([
                     'nombre' => ["Ya existe una unidad de medida activa llamada \"{$registro->nombre}\"."],
+                ]);
+            }
+
+            return;
+        }
+
+        if ($registro instanceof TipoReceptor && filled($registro->nombre)) {
+            $conflicto = TipoReceptor::where('nombre', $registro->nombre)
+                ->whereNull('deleted_at')
+                ->where('id_tipo_receptor', '!=', $registro->id_tipo_receptor)
+                ->exists();
+            if ($conflicto) {
+                throw ValidationException::withMessages([
+                    'nombre' => ["Ya existe un tipo de receptor activo llamado \"{$registro->nombre}\"."],
                 ]);
             }
 

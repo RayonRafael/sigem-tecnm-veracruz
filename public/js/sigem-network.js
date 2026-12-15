@@ -393,6 +393,7 @@
           showNetworkToast('offline');
         } else if (status === 419) {
           showCustomToast('Tu sesión expiró. Recarga la página para continuar.', 'warning', 10000);
+          window.dispatchEvent(new CustomEvent('sigem:session-expired'));
         } else if (status === 403) {
           showCustomToast('No tienes permisos para realizar esta acción.', 'danger', 6000);
         } else if (status === 429) {

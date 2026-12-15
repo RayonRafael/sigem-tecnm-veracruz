@@ -256,8 +256,9 @@ class DisenoFase3TablaModernaOverflowTest extends TestCase
             ->assertSee('sigem-badge-pill--blue', false)
             ->assertSee('sigem-badge-pill--green', false);
 
-        // Mantenimiento
+        // Mantenimiento (registro de prueba en estado Completado → tab 'todos')
         Livewire::test(ListMantenimientos::class)
+            ->set('activeTab', 'todos')
             ->assertSee('sigem-cell-id', false)
             ->assertSee('sigem-cell-primary sigem-cell-equipo', false)
             ->assertSee('sigem-cell-equipo-id', false)

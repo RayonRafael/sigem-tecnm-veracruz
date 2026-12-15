@@ -38,6 +38,7 @@ class ConfigBitacoraService
         Area::class => 'Áreas',
         Proveedor::class => 'Proveedores',
         Receptor::class => 'Receptores',
+        \App\Models\TipoReceptor::class => 'Tipos de receptor',
         MarcaMaterial::class => 'Marcas',
         TipoMaterial::class => 'Tipos de material',
         UnidadMedida::class => 'Unidades de medida',
