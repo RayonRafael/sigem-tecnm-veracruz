@@ -104,8 +104,8 @@
                 })
                 : collect();
 
-            $todosLosProveedores = (in_array($curStep, ['cambio', 'cambiar'], true) && $estadoAct === 'Devuelto a Proveedor')
-                ? \App\Models\Proveedor::orderBy('nombre_empresa')->pluck('nombre_empresa', 'id_proveedor')
+            $todosLosProveedores = ($panel === 'admin' && in_array($curStep, ['cambio', 'cambiar'], true) && $estadoAct === 'Devuelto a Proveedor')
+                ? \App\Models\Proveedor::where('activo', true)->orderBy('nombre_empresa')->pluck('nombre_empresa', 'id_proveedor')
                 : collect();
 
             $motivosBajaOpciones = in_array($curStep, ['cambio', 'cambiar', 'baja'], true)
@@ -122,6 +122,7 @@
 
         @if($curStep === 'principal')
             <x-dashboard.side-panel-principal
+                :panel="$panel"
                 :selected-rows="$selectedRows"
                 :selected-records="$selectedRecords"
                 :cant-sel="$cantSel"
@@ -132,6 +133,7 @@
             />
         @elseif($curStep === 'cambio')
             <x-dashboard.side-panel-cambio
+                :panel="$panel"
                 :cant-sel="$cantSel"
                 :codigos-preview="$codigosPreview"
                 :estado-act="$estadoAct"
@@ -152,7 +154,7 @@
                 :motivos-baja-opciones="$motivosBajaOpciones"
                 :todas-las-areas="$todasLasAreas"
             />
-        @elseif($curStep === 'modificar')
+        @elseif($curStep === 'modificar' && $panel === 'admin')
             <x-dashboard.side-panel-modificar
                 :cant-sel="$cantSel"
                 :codigos-preview="$codigosPreview"

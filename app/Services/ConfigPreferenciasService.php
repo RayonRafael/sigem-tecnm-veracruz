@@ -200,17 +200,23 @@ class ConfigPreferenciasService
     public static function guardarRegistrosPorHoja(int $registrosPorHoja, string $otroValor = '', ?int $userId = null): array
     {
         $valorFinal = $registrosPorHoja;
+        $otroTrim = trim($otroValor);
 
-        if (! empty($otroValor)) {
-            $val = (int) $otroValor;
-            if ($val < 5 || $val > 500) {
+        if ($otroTrim !== '') {
+            if (! is_numeric($otroTrim) || (int) $otroTrim < 5 || (int) $otroTrim > 500) {
                 return [
                     'ok' => false,
                     'valor' => $registrosPorHoja,
                     'mensaje' => 'El valor personalizado debe estar entre 5 y 500.',
                 ];
             }
-            $valorFinal = $val;
+            $valorFinal = (int) $otroTrim;
+        } elseif ($valorFinal < 5 || $valorFinal > 500) {
+            return [
+                'ok' => false,
+                'valor' => max(5, min(500, $valorFinal)),
+                'mensaje' => 'El valor debe estar entre 5 y 500.',
+            ];
         }
 
         $uid = $userId ?? auth()->id();

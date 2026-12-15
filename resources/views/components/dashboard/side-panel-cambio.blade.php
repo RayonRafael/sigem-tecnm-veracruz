@@ -1,4 +1,5 @@
 @props([
+    'panel' => 'admin',
     'cantSel' => 0,
     'codigosPreview' => '',
     'estadoAct' => '',
@@ -11,6 +12,14 @@
     'motivosBajaOpciones' => [],
     'propiedadActual' => 'Sin definir',
 ])
+
+@php
+    $esAdminPanel = $panel === 'admin';
+    $estadosPermitidosSS = ['Cambio de área', 'Solicitud de baja'];
+    $estadosVisibles = $esAdminPanel
+        ? $estadosEnum
+        : array_values(array_filter($estadosEnum, fn ($opt) => in_array($opt->value, $estadosPermitidosSS, true)));
+@endphp
 
 <div class="sigem-sel-header">
     <button type="button" wire:click="volverAPanelPrincipal" class="sigem-sel-back-btn" title="Volver al panel principal">
@@ -39,7 +48,7 @@
         </div>
         <div class="sigem-sel-form-tip">
             <span>💡</span>
-            <span>Cambia el estado o el área. Queda registrado en el historial.</span>
+            <span>{{ $esAdminPanel ? 'Cambia el estado o el área. Queda registrado en el historial.' : 'Solicita un cambio de área o baja. Quedará pendiente de autorización por el Administrador.' }}</span>
         </div>
     </div>
 
@@ -48,10 +57,12 @@
         <label for="sigem-cambio-estado" class="sigem-sel-form-label">Nuevo estado</label>
         <select id="sigem-cambio-estado" wire:model.live="cambioNuevoEstado" class="sigem-sel-form-control">
             <option value="">-- sin cambio --</option>
-            @foreach($estadosEnum as $optEst)
+            @foreach($estadosVisibles as $optEst)
                 <option value="{{ $optEst->value }}">{{ $optEst->value }}</option>
             @endforeach
-            <option value="Cambio de propiedad">Cambio de propiedad</option>
+            @if($esAdminPanel)
+                <option value="Cambio de propiedad">Cambio de propiedad</option>
+            @endif
         </select>
     </div>
 
@@ -193,7 +204,7 @@
             </div>
         </div>
 
-    @elseif($estadoAct === 'Devuelto a Proveedor')
+    @elseif($esAdminPanel && $estadoAct === 'Devuelto a Proveedor')
         <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
             <div style="font-size: 11px; font-weight: 700; color: #92400e; text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
                 <span>↩️</span>
@@ -216,7 +227,7 @@
             </div>
         </div>
 
-    @elseif($estadoAct === 'Cambio de propiedad')
+    @elseif($esAdminPanel && $estadoAct === 'Cambio de propiedad')
         <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
             <div class="sigem-sel-form-group">
                 <span class="sigem-sel-form-label">Propiedad actual</span>
@@ -260,12 +271,12 @@
     </button>
     <button type="button"
             wire:click="ejecutarCambioSlideOver"
-            wire:confirm="¿Confirmas aplicar este cambio a los equipos seleccionados?"
+            wire:confirm="{{ $esAdminPanel ? '¿Confirmas aplicar este cambio a los equipos seleccionados?' : '¿Confirmas enviar esta solicitud de cambio para los equipos seleccionados?' }}"
             wire:loading.attr="disabled"
             wire:target="ejecutarCambioSlideOver"
             class="sigem-btn-primary"
             style="padding: 8px 18px; font-size: 13.5px;">
-        <span wire:loading.remove wire:target="ejecutarCambioSlideOver">Aplicar cambio</span>
-        <span wire:loading wire:target="ejecutarCambioSlideOver">Aplicando...</span>
+        <span wire:loading.remove wire:target="ejecutarCambioSlideOver">{{ $esAdminPanel ? 'Aplicar cambio' : 'Solicitar cambio' }}</span>
+        <span wire:loading wire:target="ejecutarCambioSlideOver">{{ $esAdminPanel ? 'Aplicando...' : 'Enviando...' }}</span>
     </button>
 </div>

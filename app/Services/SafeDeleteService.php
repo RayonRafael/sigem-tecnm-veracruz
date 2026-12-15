@@ -13,6 +13,7 @@ use App\Models\MarcaMaterial;
 use App\Models\Material;
 use App\Models\Proveedor;
 use App\Models\Receptor;
+use App\Models\Salon;
 use App\Models\Solicitud;
 use App\Models\TipoMaterial;
 use App\Models\UnidadMedida;
@@ -111,6 +112,9 @@ class SafeDeleteService
             ]),
             $record instanceof Proveedor => self::verificarPurgaCatalogoTrashed($record, 'el proveedor', [
                 'equipos rentados en papelera' => $record->inventarios()->onlyTrashed()->where('tipo_propiedad', 'Rentado')->count(),
+            ]),
+            $record instanceof Salon => self::verificarPurgaCatalogoTrashed($record, 'el aula', [
+                'equipos en papelera' => $record->inventarios()->onlyTrashed()->count(),
             ]),
             default => null,
         };

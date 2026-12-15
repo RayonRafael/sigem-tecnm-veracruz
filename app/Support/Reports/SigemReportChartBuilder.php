@@ -51,7 +51,7 @@ class SigemReportChartBuilder
                 break;
 
             case 'mantenimiento_por_mes':
-                foreach (array_slice($rows, 0, 12) as $r) {
+                foreach (array_reverse(array_slice($rows, 0, 12)) as $r) {
                     $labels[] = trim(($r[0] ?? '') . ' ' . ($r[1] ?? ''));
                     $data[] = (int) ($r[2] ?? 0);
                 }
@@ -76,7 +76,7 @@ class SigemReportChartBuilder
                 break;
 
             case 'rentas_gasto_mensual':
-                foreach (array_slice($rows, 0, 12) as $r) {
+                foreach (array_reverse(array_slice($rows, 0, 12)) as $r) {
                     $labels[] = (string) ($r[0] ?? '');
                     $val = preg_replace('/[^0-9.]/', '', (string) ($r[2] ?? ($r[1] ?? 0)));
                     $data[] = (float) $val;
@@ -101,6 +101,7 @@ class SigemReportChartBuilder
                     $labels = ['Sin datos'];
                     $data = [0];
                 } else {
+                    $porMes = array_reverse($porMes, true);
                     $labels = array_keys($porMes);
                     $data = array_values($porMes);
                 }

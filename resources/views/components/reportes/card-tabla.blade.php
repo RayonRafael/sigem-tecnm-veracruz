@@ -193,13 +193,17 @@
     <div class="sigem-rep-acc-toolbar">
         <div class="sigem-rep-foot sigem-rep-principal-controls" style="border-top: none; padding-top: 0;">
             @if ($esAdmin)
-                <label class="sigem-sw" title="Activar o desactivar visibilidad para Servicio Social">
-                    <input type="checkbox"
-                           wire:click="toggleVisibilidad('{{ $repId }}')"
-                           @checked($esVisible)>
-                    <span class="sigem-sw-ui"></span>
-                    <span class="sigem-sw-l">Visible para Servicio Social</span>
-                </label>
+                @if ($livewire->esReporteSoloAdmin($repId))
+                    <span class="sigem-pill" style="font-size: 12.5px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;" title="Este reporte es exclusivo de Administrador y no se muestra a Servicio Social">🔒 Solo Administrador</span>
+                @else
+                    <label class="sigem-sw" title="Activar o desactivar visibilidad para Servicio Social">
+                        <input type="checkbox"
+                               wire:click="toggleVisibilidad('{{ $repId }}')"
+                               @checked($esVisible)>
+                        <span class="sigem-sw-ui"></span>
+                        <span class="sigem-sw-l">Visible para Servicio Social</span>
+                    </label>
+                @endif
             @else
                 <span class="sigem-pill ok" style="font-size: 13px;">✓ Autorizado</span>
             @endif

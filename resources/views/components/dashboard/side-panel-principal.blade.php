@@ -1,4 +1,5 @@
 @props([
+    'panel' => 'admin',
     'selectedRows' => [],
     'selectedRecords' => null,
     'cantSel' => 0,
@@ -9,6 +10,7 @@
 ])
 
 @php
+    $esAdminPanel = $panel === 'admin';
     $records = $selectedRecords ?? collect();
     $selRecord = $records->first();
 @endphp
@@ -40,22 +42,24 @@
                     <span class="sigem-sel-action-desc">Características, IP/MAC e historial</span>
                 </button>
 
-                <button type="button" wire:click="setSlideOverStep('modificar')" class="sigem-sel-action-card" title="Modificar datos del equipo">
-                    <span class="sigem-sel-action-icon">✏️</span>
-                    <span class="sigem-sel-action-title">Modificar</span>
-                    <span class="sigem-sel-action-desc">Editar los datos del equipo</span>
-                </button>
+                @if($esAdminPanel)
+                    <button type="button" wire:click="setSlideOverStep('modificar')" class="sigem-sel-action-card" title="Modificar datos del equipo">
+                        <span class="sigem-sel-action-icon">✏️</span>
+                        <span class="sigem-sel-action-title">Modificar</span>
+                        <span class="sigem-sel-action-desc">Editar los datos del equipo</span>
+                    </button>
+                @endif
 
                 <button type="button" wire:click="setSlideOverStep('cambio')" class="sigem-sel-action-card" title="Cambio de estado o área">
                     <span class="sigem-sel-action-icon">🔄</span>
-                    <span class="sigem-sel-action-title">Cambio de estado o área</span>
-                    <span class="sigem-sel-action-desc">Cambiar su estado o moverlo de área</span>
+                    <span class="sigem-sel-action-title">{{ $esAdminPanel ? 'Cambio de estado o área' : 'Solicitar cambio de área' }}</span>
+                    <span class="sigem-sel-action-desc">{{ $esAdminPanel ? 'Cambiar su estado o moverlo de área' : 'Solicitar traslado o baja (requiere autorización)' }}</span>
                 </button>
 
-                <button type="button" wire:click="setSlideOverStep('baja')" class="sigem-sel-action-card is-danger" title="Dar de baja">
+                <button type="button" wire:click="setSlideOverStep('baja')" class="sigem-sel-action-card is-danger" title="{{ $esAdminPanel ? 'Dar de baja' : 'Solicitar baja' }}">
                     <span class="sigem-sel-action-icon">↓</span>
-                    <span class="sigem-sel-action-title">Dar de baja</span>
-                    <span class="sigem-sel-action-desc">Pasa a Solicitud de baja</span>
+                    <span class="sigem-sel-action-title">{{ $esAdminPanel ? 'Dar de baja' : 'Solicitar baja' }}</span>
+                    <span class="sigem-sel-action-desc">{{ $esAdminPanel ? 'Pasa a Dado de baja' : 'Pasa a Solicitud de baja' }}</span>
                 </button>
 
                 <button type="button" wire:click="exportarSeleccion" class="sigem-sel-action-card is-export" title="Exportar a Excel">
@@ -126,22 +130,24 @@
         <div>
             <div class="sigem-sel-section-label">ACCIONES</div>
             <div class="sigem-sel-actions-grid">
-                <button type="button" wire:click="setSlideOverStep('modificar')" class="sigem-sel-action-card" title="Modificar todos los equipos seleccionados">
-                    <span class="sigem-sel-action-icon">✏️</span>
-                    <span class="sigem-sel-action-title">Modificar todos</span>
-                    <span class="sigem-sel-action-desc">Cambiar un mismo campo en todos</span>
-                </button>
+                @if($esAdminPanel)
+                    <button type="button" wire:click="setSlideOverStep('modificar')" class="sigem-sel-action-card" title="Modificar todos los equipos seleccionados">
+                        <span class="sigem-sel-action-icon">✏️</span>
+                        <span class="sigem-sel-action-title">Modificar todos</span>
+                        <span class="sigem-sel-action-desc">Cambiar un mismo campo en todos</span>
+                    </button>
+                @endif
 
                 <button type="button" wire:click="setSlideOverStep('cambio')" class="sigem-sel-action-card" title="Cambio masivo de estado o área">
                     <span class="sigem-sel-action-icon">🔄</span>
-                    <span class="sigem-sel-action-title">Cambio de estado o área</span>
-                    <span class="sigem-sel-action-desc">Cambiar su estado o moverlo de área</span>
+                    <span class="sigem-sel-action-title">{{ $esAdminPanel ? 'Cambio de estado o área' : 'Solicitar cambio de área' }}</span>
+                    <span class="sigem-sel-action-desc">{{ $esAdminPanel ? 'Cambiar su estado o moverlo de área' : 'Solicitar traslado o baja (requiere autorización)' }}</span>
                 </button>
 
-                <button type="button" wire:click="setSlideOverStep('baja')" class="sigem-sel-action-card is-danger" title="Dar de baja">
+                <button type="button" wire:click="setSlideOverStep('baja')" class="sigem-sel-action-card is-danger" title="{{ $esAdminPanel ? 'Dar de baja' : 'Solicitar baja' }}">
                     <span class="sigem-sel-action-icon">↓</span>
-                    <span class="sigem-sel-action-title">Dar de baja</span>
-                    <span class="sigem-sel-action-desc">Pasa a Solicitud de baja</span>
+                    <span class="sigem-sel-action-title">{{ $esAdminPanel ? 'Dar de baja' : 'Solicitar baja' }}</span>
+                    <span class="sigem-sel-action-desc">{{ $esAdminPanel ? 'Pasa a Dado de baja' : 'Pasa a Solicitud de baja' }}</span>
                 </button>
 
                 <button type="button" wire:click="exportarSeleccion" class="sigem-sel-action-card is-export" title="Exportar selección a Excel">

@@ -81,7 +81,7 @@
                     title="Filtrar formatos existentes"
                     class="sigem-subtab-btn sigem-level2-btn {{ $pestanaFormatoActiva === 'filtrar' ? 'is-active' : '' }}">
                 <span class="sigem-level2-btn-label">🔍 Filtrar</span>
-                <span class="sr-only">🔍 Filtrar existentes — Descargar seleccionados</span>
+                <span class="sr-only">🔍 Filtrar existentes</span>
             </button>
         </div>
     </div>
@@ -590,12 +590,17 @@
                                 title="Limpiar filtros">
                             Limpiar
                         </button>
-                        <button type="button"
-                                wire:click="generarFormatosFiltrados"
-                                class="sigem-pdf-btn"
-                                title="Descargar formatos de los registros filtrados">
-                            📥 Descargar seleccionados
-                        </button>
+                        @if ($livewire->formatoFiltroTipo === 'baja')
+                            <button type="button"
+                                    wire:click="generarFormatosFiltrados"
+                                    wire:loading.attr="disabled"
+                                    wire:target="generarFormatosFiltrados"
+                                    class="sigem-pdf-btn"
+                                    title="Descargar lote de formatos de baja filtrados (máx. 50)">
+                                <span wire:loading.remove wire:target="generarFormatosFiltrados">📥 Descargar lote de bajas (máx. 50)</span>
+                                <span wire:loading wire:target="generarFormatosFiltrados">Generando PDF...</span>
+                            </button>
+                        @endif
                     </div>
                 </div>
 

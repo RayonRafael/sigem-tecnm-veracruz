@@ -211,7 +211,11 @@ class FixCatalogosPrincipalesPestanasTest extends TestCase
 
             $this->assertStringContainsString($resumenEsperado, $htmlTab);
             $this->assertStringContainsString($descEsperada, $htmlTab);
-            $this->assertStringContainsString('Visible para Servicio Social', $htmlTab);
+            if (in_array($repId, \App\Services\ConfigPreferenciasService::REPORTES_SOLO_ADMIN, true)) {
+                $this->assertStringContainsString('Solo Administrador', $htmlTab);
+            } else {
+                $this->assertStringContainsString('Visible para Servicio Social', $htmlTab);
+            }
             $this->assertStringContainsString('↓ Excel', $htmlTab);
             $this->assertStringContainsString('↓ CSV', $htmlTab);
         }

@@ -111,10 +111,15 @@ class CatalogosPage extends Page
         }
     }
 
+    public function mount(): void
+    {
+        $this->perPage = \App\Services\ConfigPreferenciasService::obtenerRegistrosPorHoja();
+    }
+
     public function updatedPerPage(): void
     {
-        if (! in_array($this->perPage, [10, 20, 50, 100], true)) {
-            $this->perPage = 10;
+        if ($this->perPage < 5 || $this->perPage > 500) {
+            $this->perPage = \App\Services\ConfigPreferenciasService::obtenerRegistrosPorHoja();
         }
         $this->catalogoPage = 1;
     }

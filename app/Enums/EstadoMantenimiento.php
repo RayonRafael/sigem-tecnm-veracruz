@@ -42,8 +42,8 @@ enum EstadoMantenimiento: string
         return match ($this) {
             self::PendienteRevisionAdmin => 'En revisión',
             self::EnProceso => 'En proceso',
-            self::Completado => 'Terminado',
-            self::Cancelado => 'Rechazado',
+            self::Completado => 'Completado',
+            self::Cancelado => 'Cancelado',
         };
     }
 

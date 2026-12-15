@@ -67,6 +67,7 @@ class ConfiguracionPage extends Page
     public int $registrosPorHoja = 10;
     public string $otroValor = '';
     public string $mensajePreferencia = '';
+    public bool $mensajePreferenciaOk = true;
 
     // Filtros de Papelera
     public string $papeleraTipo = '';
@@ -104,6 +105,11 @@ class ConfiguracionPage extends Page
         }
 
         $this->registrosPorHoja = ConfigPreferenciasService::obtenerRegistrosPorHoja();
+        $this->perPage = $this->registrosPorHoja;
+        $this->papeleraPerPage = $this->registrosPorHoja;
+        if (! in_array($this->registrosPorHoja, [10, 20, 50, 100, 200], true)) {
+            $this->otroValor = (string) $this->registrosPorHoja;
+        }
     }
 
     public function setTab(string $tab): void
@@ -122,8 +128,8 @@ class ConfiguracionPage extends Page
 
     public function updatedPerPage(): void
     {
-        if (! in_array($this->perPage, [10, 20, 50, 100], true)) {
-            $this->perPage = 10;
+        if ($this->perPage < 5 || $this->perPage > 500) {
+            $this->perPage = ConfigPreferenciasService::obtenerRegistrosPorHoja();
         }
         $this->catalogoPage = 1;
     }
@@ -284,6 +290,7 @@ class ConfiguracionPage extends Page
         $this->registrosPorHoja = $valor;
         $this->otroValor = '';
         $this->mensajePreferencia = '';
+        $this->mensajePreferenciaOk = true;
     }
 
     public function guardarPreferencias(): void
@@ -293,8 +300,11 @@ class ConfiguracionPage extends Page
         $res = ConfigPreferenciasService::guardarRegistrosPorHoja($this->registrosPorHoja, $this->otroValor);
         $this->registrosPorHoja = $res['valor'];
         $this->mensajePreferencia = $res['mensaje'];
+        $this->mensajePreferenciaOk = (bool) $res['ok'];
 
         if ($res['ok']) {
+            $this->perPage = $res['valor'];
+            $this->papeleraPerPage = $res['valor'];
             Notification::make()
                 ->title('Preferencias guardadas exitosamente')
                 ->success()

@@ -15,6 +15,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Get;
 use Filament\Notifications\Notification;
+use Illuminate\Auth\Access\AuthorizationException;
 
 trait ConAccionesMasivas
 {
@@ -147,10 +148,15 @@ trait ConAccionesMasivas
                 Select::make('nuevo_estado')
                     ->label('Nuevo estado')
                     ->placeholder('— sin cambio —')
-                    ->options(array_merge(
-                        EstadoInventario::options(),
-                        ['Cambio de propiedad' => 'Cambio de propiedad']
-                    ))
+                    ->options(fn () => $this->esUsuarioAdminMasivo()
+                        ? array_merge(
+                            EstadoInventario::options(),
+                            ['Cambio de propiedad' => 'Cambio de propiedad']
+                        )
+                        : [
+                            EstadoInventario::CambioDeArea->value => EstadoInventario::CambioDeArea->value,
+                            EstadoInventario::SolicitudDeBaja->value => EstadoInventario::SolicitudDeBaja->value,
+                        ])
                     ->live(),
 
                 Select::make('nuevo_departamento_id')
@@ -273,7 +279,18 @@ trait ConAccionesMasivas
         }
 
         $esAdmin = $this->esUsuarioAdminMasivo();
-        $resultado = InventarioCambioService::aplicarCambioMasivo($this->selectedRows, $data, $esAdmin);
+
+        try {
+            $resultado = InventarioCambioService::aplicarCambioMasivo($this->selectedRows, $data, $esAdmin);
+        } catch (AuthorizationException) {
+            Notification::make()
+                ->danger()
+                ->title('No tienes permiso para esta acción')
+                ->body('Contacta al administrador si necesitas realizar este cambio.')
+                ->send();
+
+            return;
+        }
 
         $this->deseleccionarTodos();
 
@@ -281,8 +298,8 @@ trait ConAccionesMasivas
         $omitidos = $resultado['omitidos'];
 
         Notification::make()
-            ->title("Cambio procesado para {$aplicados} equipos" . ($omitidos > 0 ? " ({$omitidos} omitidos por estar en baja o con solicitud)" : ''))
-            ->success()
+            ->title(($esAdmin ? 'Cambio procesado' : 'Solicitud de cambio enviada') . " para {$aplicados} equipos" . ($omitidos > 0 ? " ({$omitidos} omitidos por estar en baja o con solicitud)" : ''))
+            ->color($esAdmin ? 'success' : 'warning')
             ->send();
     }
 

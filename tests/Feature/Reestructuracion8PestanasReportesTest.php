@@ -118,7 +118,11 @@ class Reestructuracion8PestanasReportesTest extends TestCase
                 ->html();
 
             $this->assertStringContainsString("sigem-level2-active-{$seccion}-{$ultimoId}", $htmlUltimo);
-            $this->assertStringContainsString('Visible para Servicio Social', $htmlUltimo);
+            if (in_array($ultimoId, \App\Services\ConfigPreferenciasService::REPORTES_SOLO_ADMIN, true)) {
+                $this->assertStringContainsString('Solo Administrador', $htmlUltimo);
+            } else {
+                $this->assertStringContainsString('Visible para Servicio Social', $htmlUltimo);
+            }
             $this->assertStringContainsString('↓ Excel', $htmlUltimo);
             $this->assertStringContainsString('↓ CSV', $htmlUltimo);
         }

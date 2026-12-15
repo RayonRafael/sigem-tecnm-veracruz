@@ -250,9 +250,12 @@ class CommandPalette extends Component
                     $estado = $i->estado ?? 'Sin estado';
                     $area = $i->ubicacion_fisica ?: 'Sin área asignada';
 
-                    $url = $isSS
-                        ? \App\Filament\ServicioSocial\Resources\InventarioResource::getUrl('index') . '?tableSearch=' . urlencode($codigo)
-                        : InventarioResource::getUrl('edit', ['record' => $i]);
+                    $puedeEditar = ! $isSS && (bool) auth()->user()?->can('update', $i);
+                    $url = $puedeEditar
+                        ? InventarioResource::getUrl('edit', ['record' => $i])
+                        : ($isSS
+                            ? \App\Filament\ServicioSocial\Resources\InventarioResource::getUrl('index')
+                            : InventarioResource::getUrl('index')) . '?tableSearch=' . urlencode($codigo);
 
                     return [
                         'titulo' => "{$identificador} · {$nombre}",
@@ -349,9 +352,13 @@ class CommandPalette extends Component
                 $tipo = $m->tipo_mantenimiento ?? 'Mantenimiento';
                 $estado = \App\Enums\EstadoMantenimiento::labelFor($m->estado);
 
-                $url = $isSS
-                    ? \App\Filament\ServicioSocial\Resources\MantenimientoResource::getUrl('index')
-                    : MantenimientoResource::getUrl('edit', ['record' => $m]);
+                $puedeEditar = ! $isSS && (bool) auth()->user()?->can('update', $m);
+                $searchMant = (string) ($m->inventario?->codigo ?: $m->inventario?->num_serie ?: $m->id_mantenimiento);
+                $url = $puedeEditar
+                    ? MantenimientoResource::getUrl('edit', ['record' => $m])
+                    : ($isSS
+                        ? \App\Filament\ServicioSocial\Resources\MantenimientoResource::getUrl('index')
+                        : MantenimientoResource::getUrl('index')) . '?tableSearch=' . urlencode($searchMant);
 
                 return [
                     'titulo' => $folio,

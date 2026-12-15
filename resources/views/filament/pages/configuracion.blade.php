@@ -72,6 +72,7 @@
                 :registros-por-hoja="$registrosPorHoja"
                 :otro-valor="$otroValor"
                 :mensaje-preferencia="$mensajePreferencia"
+                :mensaje-preferencia-ok="$mensajePreferenciaOk"
             />
         @elseif ($tabActiva === 'papelera')
             <x-configuracion.config-papelera

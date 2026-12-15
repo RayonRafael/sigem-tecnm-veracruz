@@ -113,16 +113,35 @@ class ReportesPage extends Page
         }
     }
 
+    public function esReporteSoloAdmin(string $reportId): bool
+    {
+        $canonical = SigemReportExporter::$aliasMap[$reportId] ?? $reportId;
+
+        return in_array($canonical, \App\Services\ConfigPreferenciasService::REPORTES_SOLO_ADMIN, true);
+    }
+
     public function toggleVisibilidad(string $reportId): void
     {
         abort_unless($this->esUsuarioAdminReportes(), 403);
+
+        if ($this->esReporteSoloAdmin($reportId)) {
+            $this->visibilidadServicioSocial = \App\Services\ConfigPreferenciasService::obtenerVisibilidadReportesSS();
+            Notification::make()
+                ->title('Reporte exclusivo de Administrador')
+                ->body('Este reporte contiene información administrativa restringida y no puede habilitarse para Servicio Social.')
+                ->warning()
+                ->send();
+
+            return;
+        }
 
         $current = $this->visibilidadServicioSocial[$reportId] ?? false;
         $this->visibilidadServicioSocial[$reportId] = ! $current;
 
         \App\Services\ConfigPreferenciasService::guardarVisibilidadReportesSS($this->visibilidadServicioSocial);
+        $this->visibilidadServicioSocial = \App\Services\ConfigPreferenciasService::obtenerVisibilidadReportesSS();
 
-        $estado = $this->visibilidadServicioSocial[$reportId] ? 'visible' : 'oculto';
+        $estado = ($this->visibilidadServicioSocial[$reportId] ?? false) ? 'visible' : 'oculto';
         Notification::make()
             ->title("Reporte configurado como {$estado} para Servicio Social")
             ->success()

@@ -230,7 +230,7 @@ class ErrorHandlingUxTest extends TestCase
         } catch (ValidationException $e) {
             $msg = collect($e->errors())->flatten()->first();
             $this->assertStringNotContainsString('Pendiente Revision Admin', (string) $msg);
-            $this->assertStringContainsString('Terminado', (string) $msg);
+            $this->assertStringContainsString('Completado', (string) $msg);
         }
     }
 

@@ -131,14 +131,18 @@ class PapeleraTest extends TestCase
             'tipo' => 'Docente',
             'id_area' => $this->areaBase->id_area,
         ]);
+        $salon = \App\Models\Salon::create([
+            'nombre' => 'Aula Borrada 01',
+            'area_id' => $this->areaBase->id_area,
+        ]);
 
-        foreach ([$equipo, $area, $depto, $material, $tipoMat, $marca, $unidad, $proveedor, $receptor] as $record) {
+        foreach ([$equipo, $area, $depto, $material, $tipoMat, $marca, $unidad, $proveedor, $receptor, $salon] as $record) {
             $record->delete();
         }
 
         $res = PapeleraService::obtenerEliminados(perPage: 50);
 
-        $this->assertSame(9, $res['total']);
+        $this->assertSame(10, $res['total']);
         $tiposEncontrados = array_values(array_unique(array_column($res['datos'], 'tipo')));
         sort($tiposEncontrados);
 
@@ -156,7 +160,8 @@ class PapeleraTest extends TestCase
             ->assertSee('Marca Borrada 01')
             ->assertSee('Unidad Borrada 01')
             ->assertSee('Proveedor Borrado SA')
-            ->assertSee('Juan Papelera');
+            ->assertSee('Juan Papelera')
+            ->assertSee('Aula Borrada 01');
     }
 
     public function test_papelera_filtra_por_tipo_de_modelo(): void

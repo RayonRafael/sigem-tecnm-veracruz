@@ -342,7 +342,7 @@ return [
                 'has_chart' => true,
                 'usa_fechas' => false,
                 'chart_type' => 'pie',
-                'chart_colors' => ['#059669', '#d97706', '#dc2626'],
+                'chart_colors' => ['#dc2626', '#d97706', '#059669'],
                 'columnas' => ['Código', 'Equipo', 'Proveedor', 'Fecha fin', 'Días restantes', 'Área', 'Depto', 'Receptor', 'Fecha registro', 'Hora', 'Tipo Propiedad'],
             ],
             'rentas_vencidas' => [

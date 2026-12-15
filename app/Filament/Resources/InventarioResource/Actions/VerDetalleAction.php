@@ -44,7 +44,7 @@ class VerDetalleAction
                     ->slideOver()
                     ->visible(fn (?Inventario $record) => $record && ! in_array($record->estado, ['Dado de baja', 'Cambio de área', 'Solicitud de baja'], true))
                     ->modalHeading(fn () => InventarioResource::esAdmin() ? '🔄 Cambio de área' : '🔄 Solicitar cambio de área')
-                    ->modalDescription(fn () => InventarioResource::esAdmin() ? 'Solicita el cambio de ubicación del equipo. Se actualizará de forma inmediata.' : 'Solicita el cambio de ubicación del equipo. Quedará en espera de aprobación por el Administrador.')
+                    ->modalDescription(fn () => InventarioResource::esAdmin() ? 'Actualiza la ubicación física del equipo de forma inmediata.' : 'Solicita el cambio de ubicación del equipo. Quedará en espera de aprobación por el Administrador.')
                     ->form(ConModalesBajaCambio::getModalCambioAreaFormSchema(InventarioResource::esAdmin()))
                     ->modalSubmitActionLabel(fn () => InventarioResource::esAdmin() ? 'Confirmar cambio' : 'Solicitar cambio')
                     ->modalCancelActionLabel('Cancelar')
@@ -62,8 +62,15 @@ class VerDetalleAction
                                     $data['motivo'] ?? null,
                                     auth()->id()
                                 );
-                                ConModalesBajaCambio::guardarMetadatosCambioArea($inv, $data, $origenDeptoObj, $origenAreaObj);
-                                Notification::make()->title('Cambio registrado')->body('Área del equipo actualizada correctamente')->success()->send();
+                                ConModalesBajaCambio::guardarMetadatosCambioArea($inv, $data, $origenDeptoObj, $origenAreaObj, true);
+                                $origenLbl = $origenAreaObj?->nombre ?? 'Sin área';
+                                $destinoLbl = $inv->fresh(['area'])?->area?->nombre ?? 'Nueva área';
+                                $codigo = $inv->codigo ?: ('#' . $inv->id_inventario);
+                                Notification::make()
+                                    ->title('Cambio registrado')
+                                    ->body("{$codigo}: {$origenLbl} → {$destinoLbl}")
+                                    ->success()
+                                    ->send();
                             } else {
                                 $inv->solicitarCambioArea(
                                     $data['departamento_id'],
@@ -73,8 +80,12 @@ class VerDetalleAction
                                     $data['motivo'] ?? null,
                                     auth()->id()
                                 );
-                                ConModalesBajaCambio::guardarMetadatosCambioArea($inv, $data, $origenDeptoObj, $origenAreaObj);
-                                Notification::make()->title('Cambio registrado')->body('Solicitud de cambio de área enviada a revisión')->warning()->send();
+                                ConModalesBajaCambio::guardarMetadatosCambioArea($inv, $data, $origenDeptoObj, $origenAreaObj, false);
+                                Notification::make()
+                                    ->title('Solicitud de cambio enviada')
+                                    ->body('Tu solicitud está pendiente de autorización por el administrador.')
+                                    ->warning()
+                                    ->send();
                             }
 
                             if ($livewire && method_exists($livewire, 'replaceMountedTableAction')) {
@@ -272,7 +283,7 @@ class VerDetalleAction
             ->icon('heroicon-o-document-arrow-down')
             ->extraAttributes(['style' => 'display: none;'])
             ->slideOver()
-            ->modalHeading('Cambio registrado')
+            ->modalHeading(fn (?Inventario $record) => ($record?->estado === 'Cambio de área' || ! InventarioResource::esAdmin()) ? 'Solicitud de cambio enviada' : 'Cambio registrado')
             ->modalDescription('Selecciona qué datos mostrar en el formato de Cambio de Área.')
             ->form(ConModalesBajaCambio::getChecklistCambioAreaSchema())
             ->modalSubmitActionLabel('Generar Formato PDF')

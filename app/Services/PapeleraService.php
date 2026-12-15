@@ -103,6 +103,14 @@ class PapeleraService
             'nombre' => 'nombre',
             'icon' => '👤',
         ],
+        'salon' => [
+            'model' => Salon::class,
+            'table' => 'salones',
+            'label' => 'Aula',
+            'plural' => 'Aulas',
+            'nombre' => 'nombre',
+            'icon' => '🏫',
+        ],
     ];
 
     /**
@@ -630,6 +638,10 @@ class PapeleraService
 
         if ($record instanceof Material && filled($record->descripcion)) {
             return mb_strimwidth((string) $record->descripcion, 0, 60, '…', 'UTF-8');
+        }
+
+        if ($record instanceof Salon && $record->area) {
+            return 'Área: ' . $record->area->nombre;
         }
 
         return '';

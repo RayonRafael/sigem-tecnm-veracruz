@@ -80,7 +80,7 @@ class RentasReportsBuilder
         $deptosMap = SigemReportExporter::getDepartamentosMap();
         $receptoresMap = SigemReportExporter::getReceptoresMap();
         $hoy = Carbon::now()->startOfDay();
-        $limite = $hoy->copy()->addMonths(6)->endOfDay();
+        $limite = $hoy->copy()->addDays(90)->endOfDay();
 
         $q = Inventario::where('tipo_propiedad', 'Rentado')
             ->whereNotIn('estado', self::ESTADOS_EXCLUIDOS)

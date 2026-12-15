@@ -2,6 +2,7 @@
     'registrosPorHoja' => 10,
     'otroValor' => '',
     'mensajePreferencia' => '',
+    'mensajePreferenciaOk' => true,
 ])
 
 <div class="sigem-pref-card">
@@ -50,7 +51,9 @@
 
             {{-- Mensaje de estado --}}
             @if (! empty($mensajePreferencia))
-                <div class="sigem-pref-msg ok" role="status" aria-live="polite">
+                <div class="sigem-pref-msg {{ $mensajePreferenciaOk ? 'ok' : 'err' }}"
+                     role="{{ $mensajePreferenciaOk ? 'status' : 'alert' }}"
+                     aria-live="polite">
                     {{ $mensajePreferencia }}
                 </div>
             @endif

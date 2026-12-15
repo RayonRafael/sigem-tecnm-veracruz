@@ -156,16 +156,33 @@ trait ConModalesBajaCambio
         return [
             Forms\Components\Placeholder::make('exito')
                 ->hiddenLabel()
-                ->content(new HtmlString("
-                    <div style='background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 8px; padding: 12px 14px;'>
-                        <div style='font-weight: 700; color: #065f46; font-size: 13.5px;'>
-                            ✅ Cambio registrado correctamente
+                ->content(function (?Inventario $record): HtmlString {
+                    $esPendiente = $record?->estado === 'Cambio de área' || ! auth()->user()?->esAdmin();
+
+                    if ($esPendiente) {
+                        return new HtmlString("
+                            <div style='background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 12px 14px;'>
+                                <div style='font-weight: 700; color: #92400e; font-size: 13.5px;'>
+                                    ⏳ Solicitud de cambio enviada — pendiente de autorización
+                                </div>
+                                <div style='font-size: 12px; color: #b45309; margin-top: 2px;'>
+                                    Tu solicitud quedará aplicada cuando el Administrador la autorice. Puedes generar un formato preliminar.
+                                </div>
+                            </div>
+                        ");
+                    }
+
+                    return new HtmlString("
+                        <div style='background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 8px; padding: 12px 14px;'>
+                            <div style='font-weight: 700; color: #065f46; font-size: 13.5px;'>
+                                ✅ Cambio registrado correctamente
+                            </div>
+                            <div style='font-size: 12px; color: #047857; margin-top: 2px;'>
+                                Selecciona los datos que deseas incluir en el Formato PDF de Cambio de Área.
+                            </div>
                         </div>
-                        <div style='font-size: 12px; color: #047857; margin-top: 2px;'>
-                            Selecciona los datos que deseas incluir en el Formato PDF de Cambio de Área.
-                        </div>
-                    </div>
-                "))
+                    ");
+                })
                 ->columnSpanFull(),
 
             Forms\Components\CheckboxList::make('campos_pdf')

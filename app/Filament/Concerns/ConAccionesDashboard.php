@@ -139,7 +139,7 @@ trait ConAccionesDashboard
             ->authorize(fn (?Inventario $record = null): bool => (bool) (auth()->user()?->activo && ($record ? auth()->user()?->can('view', $record) : auth()->user()?->can('viewAny', Inventario::class))))
             ->label('Generar Formato PDF')
             ->slideOver()
-            ->modalHeading('Cambio registrado')
+            ->modalHeading(fn (?Inventario $record) => ($record?->estado === 'Cambio de área' || ! auth()->user()?->esAdmin()) ? 'Solicitud de cambio enviada' : 'Cambio registrado')
             ->modalDescription('Selecciona qué datos mostrar en el formato de Cambio de Área.')
             ->model(Inventario::class)
             ->record(function (array $arguments) {
@@ -296,11 +296,22 @@ trait ConAccionesDashboard
                     if ($esDirecto) {
                         $record->cambiarAreaDirecto($data['departamento_id'], $data['area_id'], $data['aula'] ?? null, null, $data['motivo'] ?? null, auth()->id());
                         ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj, true);
-                        Notification::make()->title('Cambio registrado')->body('Área del equipo actualizada correctamente')->success()->send();
+                        $origenLbl = $origenAreaObj?->nombre ?? 'Sin área';
+                        $destinoLbl = $record->fresh(['area'])?->area?->nombre ?? 'Nueva área';
+                        $codigo = $record->codigo ?: ('#' . $record->id_inventario);
+                        Notification::make()
+                            ->title('Cambio registrado')
+                            ->body("{$codigo}: {$origenLbl} → {$destinoLbl}")
+                            ->success()
+                            ->send();
                     } else {
                         $record->solicitarCambioArea($data['departamento_id'], $data['area_id'], $data['aula'] ?? null, null, $data['motivo'] ?? null, auth()->id());
                         ConModalesBajaCambio::guardarMetadatosCambioArea($record, $data, $origenDeptoObj, $origenAreaObj, false);
-                        Notification::make()->title('Cambio registrado')->body('Solicitud de cambio de área enviada a revisión')->warning()->send();
+                        Notification::make()
+                            ->title('Solicitud de cambio enviada')
+                            ->body('Tu solicitud está pendiente de autorización por el administrador.')
+                            ->warning()
+                            ->send();
                     }
 
                     $this->replaceMountedAction('checklistCambioArea', ['id' => $record->getKey(), 'record' => $record->getKey()]);

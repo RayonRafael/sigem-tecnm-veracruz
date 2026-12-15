@@ -38,7 +38,8 @@ class NormalizacionEstadosTest extends TestCase
         $this->assertSame('Completado', EstadoMantenimiento::normalize('Terminado'));
         $this->assertSame('Cancelado', EstadoMantenimiento::normalize('Rechazado'));
         $this->assertSame('En revisión', EstadoMantenimiento::labelFor('Pendiente Revision Admin'));
-        $this->assertSame('Terminado', EstadoMantenimiento::labelFor('Completado'));
+        $this->assertSame('Completado', EstadoMantenimiento::labelFor('Completado'));
+        $this->assertSame('Cancelado', EstadoMantenimiento::labelFor('Cancelado'));
 
         // EstadoSolicitud
         $this->assertSame('Pendiente', EstadoSolicitud::normalize('Solicitado'));
