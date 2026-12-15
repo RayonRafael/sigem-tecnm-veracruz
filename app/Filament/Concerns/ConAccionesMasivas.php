@@ -346,16 +346,38 @@ trait ConAccionesMasivas
         }
 
         $esAdmin = $this->esUsuarioAdminMasivo();
-        $resultado = InventarioCambioService::aplicarBajaMasiva($this->selectedRows, $data, $esAdmin);
+
+        try {
+            $resultado = InventarioCambioService::aplicarBajaMasiva($this->selectedRows, $data, $esAdmin);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $mensaje = collect($e->errors())->flatten()->first() ?: 'Algunos equipos no son elegibles para baja.';
+            Notification::make()
+                ->warning()
+                ->title('No se pudo procesar la baja masiva')
+                ->body($mensaje)
+                ->persistent()
+                ->send();
+
+            return;
+        }
 
         $this->deseleccionarTodos();
 
         $aplicados = $resultado['aplicados'];
         $omitidos = $resultado['omitidos'];
+        $sufijoOmitidos = $omitidos > 0 ? " ({$omitidos} omitidos por estar en baja, sin aprobar o con solicitud)" : '';
 
-        Notification::make()
-            ->title("Baja procesada para {$aplicados} equipos" . ($omitidos > 0 ? " ({$omitidos} omitidos por estar en baja o con solicitud)" : ''))
-            ->success()
-            ->send();
+        if ($esAdmin) {
+            Notification::make()
+                ->title("Baja procesada para {$aplicados} equipos{$sufijoOmitidos}")
+                ->success()
+                ->send();
+        } else {
+            Notification::make()
+                ->title("Solicitud de baja enviada para {$aplicados} equipos{$sufijoOmitidos}")
+                ->body('El administrador revisará tu solicitud.')
+                ->warning()
+                ->send();
+        }
     }
 }

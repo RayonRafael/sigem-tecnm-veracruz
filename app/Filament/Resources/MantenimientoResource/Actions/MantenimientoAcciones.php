@@ -30,6 +30,8 @@ class MantenimientoAcciones
             $actions[] = static::autorizarAction();
             $actions[] = static::completarAction();
             $actions[] = static::cancelarAction();
+        } else {
+            $actions[] = static::cancelarPropioAction();
         }
 
         return $actions;
@@ -113,7 +115,17 @@ class MantenimientoAcciones
                     ->modalSubmitActionLabel('Sí, autorizar')
                     ->action(fn (?Mantenimiento $record) => static::ejecutarAccionSegura($record, 'No se pudo autorizar', fn (Mantenimiento $m) => static::autorizarMantenimiento($m))),
             ]
-            : static::getAccionesPdfMantenimiento(true);
+            : [
+                Tables\Actions\Action::make('cancelar_propio_slideover')
+                    ->label('Cancelar reporte')
+                    ->color('danger')
+                    ->icon('heroicon-m-no-symbol')
+                    ->visible(fn (?Mantenimiento $record): bool => $record !== null
+                        && $record->estado === EstadoMantenimiento::PendienteRevisionAdmin->value
+                        && (int) $record->id_usuario_solicita === (int) auth()->id())
+                    ->alpineClickHandler(fn (?Mantenimiento $record) => "\$wire.replaceMountedTableAction('cancelar_mantenimiento', '{$record?->getKey()}')"),
+                ...static::getAccionesPdfMantenimiento(true),
+            ];
 
         return Tables\Actions\ViewAction::make()
             ->iconButton()
@@ -205,6 +217,72 @@ class MantenimientoAcciones
                     static::ejecutarAccionSegura($record, 'No se pudo cancelar', fn (Mantenimiento $m) => static::cancelarMantenimiento($m, $motivo));
                 }
             });
+    }
+
+    /**
+     * Permite a Servicio Social cancelar su propio reporte mientras esté en Pendiente Revision Admin (G-11).
+     */
+    public static function cancelarPropioAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('cancelar_mantenimiento')
+            ->label('Cancelar')
+            ->iconButton()
+            ->color('danger')
+            ->icon('heroicon-m-x-circle')
+            ->tooltip('Cancelar mi reporte')
+            ->extraAttributes(['title' => 'Cancelar mantenimiento'])
+            ->visible(fn (Mantenimiento $record): bool => $record->estado === EstadoMantenimiento::PendienteRevisionAdmin->value
+                && (int) $record->id_usuario_solicita === (int) auth()->id())
+            ->form([
+                Textarea::make('motivo_cancelacion')
+                    ->label('Motivo de cancelación')
+                    ->required()
+                    ->maxLength(500)
+                    ->placeholder('Explica por qué deseas cancelar este reporte de mantenimiento...'),
+            ])
+            ->modalHeading(fn (Mantenimiento $record) => 'Cancelar mantenimiento #' . str_pad($record->id_mantenimiento, 4, '0', STR_PAD_LEFT))
+            ->modalDescription('El reporte se cancelará y el equipo volverá a su estado anterior (Asignado o Disponible).')
+            ->modalSubmitActionLabel('Confirmar cancelación')
+            ->action(function (?Mantenimiento $record, array $data): void {
+                if (! $record) {
+                    return;
+                }
+                static::cancelarPropioMantenimiento($record, (string) ($data['motivo_cancelacion'] ?? ''));
+                Notification::make()->title('Mantenimiento cancelado')->success()->send();
+            });
+    }
+
+    /**
+     * Cancela un reporte de mantenimiento propio en revisión con verificación estricta en servidor (G-11).
+     */
+    public static function cancelarPropioMantenimiento(Mantenimiento $record, string $motivoCancelacion): void
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->activo || (int) $record->id_usuario_solicita !== (int) $user->id) {
+            abort(403, 'Solo puedes cancelar tus propios reportes de mantenimiento.');
+        }
+
+        DB::transaction(function () use ($record, $user, $motivoCancelacion): void {
+            $mant = Mantenimiento::whereKey($record->id_mantenimiento)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($mant->estado !== EstadoMantenimiento::PendienteRevisionAdmin->value) {
+                throw ValidationException::withMessages([
+                    'estado' => ['Solo puedes cancelar un mantenimiento mientras está en revisión.'],
+                ]);
+            }
+
+            $motivoLimpio = trim($motivoCancelacion);
+            $obsActual = trim((string) ($mant->observaciones ?? ''));
+            $linea = "CANCELADO por {$user->name}: {$motivoLimpio}";
+
+            // MantenimientoObserver::updated() libera el equipo automáticamente a Asignado/Disponible.
+            $mant->update([
+                'estado' => EstadoMantenimiento::Cancelado->value,
+                'observaciones' => $obsActual !== '' ? "{$obsActual}\n{$linea}" : $linea,
+            ]);
+        });
     }
 
     protected static function formatearContextoRechazoMantenimiento(?Mantenimiento $record, ?string $nota = null): HtmlString

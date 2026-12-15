@@ -11,6 +11,7 @@ use App\Models\Salon;
 use App\Models\TipoMaterial;
 use App\Models\UnidadMedida;
 use App\Models\User;
+use App\Services\NotificationService;
 use App\Services\SafeDeleteService;
 use Illuminate\Validation\ValidationException;
 
@@ -29,6 +30,14 @@ class InventarioObserver
 
     public function creating(Inventario $inventario): void
     {
+        // 0. Mantener consistentes estado_registro y aprobado cuando solo se especifica uno al crear
+        $attrs = $inventario->getAttributes();
+        if ($inventario->estado_registro === 'Aprobado' && ! array_key_exists('aprobado', $attrs)) {
+            $inventario->aprobado = true;
+        } elseif (($attrs['aprobado'] ?? false) === true && ! array_key_exists('estado_registro', $attrs)) {
+            $inventario->estado_registro = 'Aprobado';
+        }
+
         // 1. Validar integridad de salon_id para el area_id indicado
         if ($inventario->salon_id) {
             $salonValido = Salon::where('id', $inventario->salon_id)
@@ -183,6 +192,8 @@ class InventarioObserver
 
     protected function autoMatchMaterial(Inventario $inventario): void
     {
+        $nuevosCatalogos = [];
+
         // Resolver TipoMaterial
         $tipoId = $inventario->id_tipodematerial
             ?? $inventario->tipo_material_id
@@ -229,6 +240,7 @@ class InventarioObserver
                 }
 
                 $tipoMaterial = TipoMaterial::create(['nombre' => $tipoNombre]);
+                $nuevosCatalogos[] = "Tipo: {$tipoMaterial->nombre}";
             }
         }
 
@@ -244,6 +256,7 @@ class InventarioObserver
                     ]);
                 }
                 $tipoMaterial = TipoMaterial::create(['nombre' => 'Equipo de Cómputo']);
+                $nuevosCatalogos[] = "Tipo: {$tipoMaterial->nombre}";
             }
         }
 
@@ -281,6 +294,7 @@ class InventarioObserver
                 }
 
                 $marca = MarcaMaterial::create(['nombre' => $marcaNombre]);
+                $nuevosCatalogos[] = "Marca: {$marca->nombre}";
             }
         }
 
@@ -296,6 +310,7 @@ class InventarioObserver
                     ]);
                 }
                 $marca = MarcaMaterial::create(['nombre' => 'Genérico']);
+                $nuevosCatalogos[] = "Marca: {$marca->nombre}";
             }
         }
 
@@ -352,12 +367,15 @@ class InventarioObserver
                 }
 
                 $unidad = UnidadMedida::create(['nombre' => 'Pieza']);
+                $nuevosCatalogos[] = "Unidad: {$unidad->nombre}";
             }
 
             $nombreCompuesto = trim($marca->nombre . ' ' . $tipoMaterial->nombre . ($modelo ? ' ' . $modelo : ''));
+            $refEquipo = $inventario->codigo ?: ($inventario->num_serie ?: 'nuevo equipo');
 
             $material = Material::create([
                 'nombre' => substr($nombreCompuesto, 0, 150),
+                'descripcion' => "Auto-creado por registro de equipo {$refEquipo}",
                 'modelo' => $modelo ? substr($modelo, 0, 100) : null,
                 'id_marca' => $marca->id_marca,
                 'id_tipodematerial' => $tipoMaterial->id_tipodematerial,
@@ -365,6 +383,15 @@ class InventarioObserver
                 'requiere_control_individual' => 1,
                 'stock_actual' => 0,
                 'stock_minimo' => 0,
+            ]);
+            $nuevosCatalogos[] = "Material: {$material->nombre}";
+        }
+
+        if (! empty($nuevosCatalogos)) {
+            NotificationService::notifyAdmins('catalogo_implicito', [
+                'titulo' => 'Catálogos auto-creados',
+                'mensaje' => 'Se crearon automáticamente: ' . implode(', ', $nuevosCatalogos),
+                'action_url' => '/admin/configuracion',
             ]);
         }
 

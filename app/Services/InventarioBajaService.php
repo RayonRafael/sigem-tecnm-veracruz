@@ -68,6 +68,12 @@ class InventarioBajaService
             throw new AuthorizationException('El equipo ya se encuentra en baja o con un trámite pendiente.');
         }
 
+        if ($inventario->estado_registro !== 'Aprobado' || ! $inventario->aprobado) {
+            throw ValidationException::withMessages([
+                'estado' => ['No se puede solicitar baja de un equipo que no ha sido aprobado. Primero espera la aprobación del alta.'],
+            ]);
+        }
+
         self::validarElegibleParaBaja($inventario);
 
         DB::transaction(function () use ($inventario, $motivo, $observaciones, $usuarioId, $datosAdicionales) {

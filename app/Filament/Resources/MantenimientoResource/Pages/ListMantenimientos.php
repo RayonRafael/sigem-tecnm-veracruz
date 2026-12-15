@@ -122,17 +122,26 @@ class ListMantenimientos extends ListRecords
                 ->modalDescription('Solicita mantenimiento para un equipo')
                 ->modalSubmitActionLabel('Enviar reporte')
                 ->closeModalByClickingAway(false)
-                ->successNotificationTitle('Reporte de mantenimiento enviado'),
+                ->successNotificationTitle(fn (): string => auth()->user()?->esAdmin()
+                    ? 'Mantenimiento autorizado automáticamente'
+                    : 'Reporte de mantenimiento enviado'),
         ];
     }
 
     protected function mutateSlideOverCreateData(array $data): array
     {
+        $esAdmin = (bool) auth()->user()?->esAdmin();
+
         $data['id_usuario_solicita'] = auth()->id();
         $data['tipo_servicio'] = auth()->user()?->hasRole('Servicio Social')
             ? 'Servicio Social'
             : 'Personal Técnico';
-        $data['estado'] = EstadoMantenimiento::PendienteRevisionAdmin->value;
+        $data['estado'] = $esAdmin
+            ? EstadoMantenimiento::EnProceso->value
+            : EstadoMantenimiento::PendienteRevisionAdmin->value;
+        if ($esAdmin) {
+            $data['fecha_inicio'] = now();
+        }
         $data['fecha_solicitud'] = now();
 
         return $data;

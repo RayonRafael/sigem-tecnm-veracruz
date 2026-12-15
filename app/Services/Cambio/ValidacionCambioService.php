@@ -24,9 +24,24 @@ class ValidacionCambioService
         EstadoInventario::CambioDeArea->value,
     ];
 
+    /**
+     * Estados que NO pueden entrar a baja masiva (G-14: permite "Devuelto a Proveedor" para rentados devueltos).
+     */
+    public const ESTADOS_BLOQUEADOS_PARA_BAJA = [
+        EstadoInventario::DadoDeBaja->value,
+        EstadoInventario::SolicitudDeBaja->value,
+        EstadoInventario::EnMantenimiento->value,
+        EstadoInventario::CambioDeArea->value,
+    ];
+
     public static function esEstadoBloqueado(?string $estado): bool
     {
         return in_array(EstadoInventario::normalize($estado), self::ESTADOS_BLOQUEADOS, true);
+    }
+
+    public static function esEstadoBloqueadoParaBaja(?string $estado): bool
+    {
+        return in_array(EstadoInventario::normalize($estado), self::ESTADOS_BLOQUEADOS_PARA_BAJA, true);
     }
 
     /**

@@ -69,6 +69,12 @@ class MantenimientoFormSchema
                                         return;
                                     }
 
+                                    if ($inv->estado_registro !== EstadoRegistroInventario::Aprobado->value || ! $inv->aprobado) {
+                                        $fail('No se puede reportar mantenimiento de un equipo que no ha sido aprobado.');
+
+                                        return;
+                                    }
+
                                     if (in_array($inv->estado, [
                                         EstadoInventario::DadoDeBaja->value,
                                         EstadoInventario::SolicitudDeBaja->value,
@@ -220,7 +226,8 @@ class MantenimientoFormSchema
             ->whereNull('deleted_at')
             ->where(function ($q) use ($record): void {
                 $q->where(function ($elegible) use ($record): void {
-                    $elegible->where('estado_registro', EstadoRegistroInventario::Aprobado->value)
+                    $elegible->where('aprobado', true)
+                        ->where('estado_registro', EstadoRegistroInventario::Aprobado->value)
                         ->whereNotIn('estado', self::ESTADOS_BLOQUEADOS_MANTENIMIENTO)
                         ->whereDoesntHave('mantenimientos', function ($qm) use ($record): void {
                             $qm->whereIn('estado', EstadoMantenimiento::activos());

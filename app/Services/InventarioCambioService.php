@@ -83,6 +83,12 @@ class InventarioCambioService
                     continue;
                 }
 
+                // G-09: Excluir equipos no aprobados en solicitudes masivas de SS
+                if (! $esAdmin && ($record->estado_registro !== 'Aprobado' || ! $record->aprobado)) {
+                    $omitidos++;
+                    continue;
+                }
+
                 if (CambioEstadoService::aplicarCambioRegistro($record, $ctx, $esAdmin, $userId, $propiedadActual)) {
                     $aplicados++;
                 } else {
@@ -114,7 +120,14 @@ class InventarioCambioService
             $records = Inventario::whereIn('id_inventario', $selectedIds)->get();
 
             foreach ($records as $record) {
-                if (ValidacionCambioService::esEstadoBloqueado($record->estado)) {
+                // G-14: Permitir "Devuelto a Proveedor" en baja masiva (único estado elegible para rentados)
+                if (ValidacionCambioService::esEstadoBloqueadoParaBaja($record->estado)) {
+                    $omitidos++;
+                    continue;
+                }
+
+                // G-09: Excluir equipos no aprobados en baja masiva de SS
+                if (! $esAdmin && ($record->estado_registro !== 'Aprobado' || ! $record->aprobado)) {
                     $omitidos++;
                     continue;
                 }

@@ -30,6 +30,8 @@ class SolicitudAcciones
             $actions[] = static::rechazarAction();
             $actions[] = static::completarAction();
             $actions[] = static::cancelarAction();
+        } else {
+            $actions[] = static::cancelarPropiaAction();
         }
 
         return $actions;
@@ -71,7 +73,41 @@ class SolicitudAcciones
         unset($data['tipo_solicitud']);
 
         $data['id_usuario'] = auth()->id() ?? ($data['id_usuario'] ?? null);
-        $data['estado'] = 'Pendiente';
+        $esAdminCreando = (bool) (auth()->user()?->esAdmin() && (int) $data['id_usuario'] === (int) auth()->id());
+
+        // G-13: Prevenir solicitudes duplicadas en estado Pendiente para el mismo usuario, receptor y material
+        if (! $esAdminCreando && $productoId !== null && ! empty($data['id_usuario']) && ! empty($data['id_receptor'])) {
+            $duplicado = Solicitud::query()
+                ->where('id_usuario', $data['id_usuario'])
+                ->where('id_receptor', $data['id_receptor'])
+                ->where('estado', 'Pendiente')
+                ->whereHas('detalles', fn ($q) => $q->where('id_producto', $productoId))
+                ->first();
+
+            if ($duplicado) {
+                $folioDup = 'FOLIO-' . str_pad((string) $duplicado->id_solicitud, 5, '0', STR_PAD_LEFT);
+                Notification::make()
+                    ->warning()
+                    ->title('Solicitud duplicada')
+                    ->body("Ya tienes una solicitud pendiente para este material ({$folioDup}). Espera a que sea resuelta antes de crear otra.")
+                    ->send();
+
+                throw ValidationException::withMessages([
+                    'id_producto' => [
+                        "Ya tienes una solicitud pendiente para este material ({$folioDup}). Espera a que sea resuelta antes de crear otra.",
+                    ],
+                ]);
+            }
+        }
+
+        // G-10: Si la crea un Administrador, se auto-autoriza al momento (revalidando stock dentro del lock)
+        if ($esAdminCreando) {
+            $data['estado'] = 'Autorizado';
+            $data['autorizado_por'] = auth()->id();
+            $data['fecha_autorizacion'] = now();
+        } else {
+            $data['estado'] = 'Pendiente';
+        }
 
         $solicitudCreada = DB::transaction(function () use ($data, $productoId, $cantidad, $inventarioId): Solicitud {
             if ($productoId !== null) {
@@ -106,15 +142,23 @@ class SolicitudAcciones
             return $solicitud;
         });
 
-        $solicitanteNombre = $solicitudCreada->usuario?->name ?? auth()->user()?->name ?? 'Usuario';
-        $materialNombre = $productoId ? (Material::find($productoId)?->nombre ?? 'Material') : 'Material';
-        $folio = 'FOLIO-' . str_pad((string) $solicitudCreada->id_solicitud, 5, '0', STR_PAD_LEFT);
-        NotificationService::notifyAdmins('solicitud_material', [
-            'titulo' => 'Nueva solicitud de material',
-            'mensaje' => "{$solicitanteNombre} solicita {$cantidad} × {$materialNombre} ({$folio}).",
-            'solicitud_id' => $solicitudCreada->id_solicitud,
-            'action_url' => '/admin/solicituds',
-        ]);
+        if ($esAdminCreando) {
+            Notification::make()
+                ->success()
+                ->title('Solicitud autorizada automáticamente')
+                ->body('Como Administrador, tu solicitud fue autorizada al momento.')
+                ->send();
+        } else {
+            $solicitanteNombre = $solicitudCreada->usuario?->name ?? auth()->user()?->name ?? 'Usuario';
+            $materialNombre = $productoId ? (Material::find($productoId)?->nombre ?? 'Material') : 'Material';
+            $folio = 'FOLIO-' . str_pad((string) $solicitudCreada->id_solicitud, 5, '0', STR_PAD_LEFT);
+            NotificationService::notifyAdmins('solicitud_material', [
+                'titulo' => 'Nueva solicitud de material',
+                'mensaje' => "{$solicitanteNombre} solicita {$cantidad} × {$materialNombre} ({$folio}).",
+                'solicitud_id' => $solicitudCreada->id_solicitud,
+                'action_url' => '/admin/solicituds',
+            ]);
+        }
 
         return $solicitudCreada;
     }
@@ -387,7 +431,17 @@ class SolicitudAcciones
                     ->visible(fn (?Solicitud $record): bool => $record?->estado === 'Pendiente')
                     ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('autorizar', '{$record?->getKey()}')"),
             ]
-            : static::getAccionesPdfSolicitud(true);
+            : [
+                Tables\Actions\Action::make('cancelar_propia_slideover')
+                    ->label('Cancelar solicitud')
+                    ->color('danger')
+                    ->icon('heroicon-m-no-symbol')
+                    ->visible(fn (?Solicitud $record): bool => $record !== null
+                        && $record->estado === 'Pendiente'
+                        && (int) $record->id_usuario === (int) auth()->id())
+                    ->alpineClickHandler(fn (?Solicitud $record) => "\$wire.replaceMountedTableAction('cancelar_solicitud', '{$record?->getKey()}')"),
+                ...static::getAccionesPdfSolicitud(true),
+            ];
 
         return Tables\Actions\ViewAction::make()
             ->iconButton()
@@ -553,6 +607,70 @@ class SolicitudAcciones
                     Notification::make()->title('No se pudo cancelar')->body($msg)->danger()->send();
                 }
             });
+    }
+
+    /**
+     * Permite a Servicio Social cancelar su propia solicitud mientras esté en estado Pendiente (G-11).
+     */
+    public static function cancelarPropiaAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('cancelar_solicitud')
+            ->label('Cancelar')
+            ->iconButton()
+            ->color('danger')
+            ->icon('heroicon-m-x-circle')
+            ->tooltip('Cancelar mi solicitud')
+            ->extraAttributes(['title' => 'Cancelar solicitud'])
+            ->visible(fn (Solicitud $record): bool => $record->estado === 'Pendiente'
+                && (int) $record->id_usuario === (int) auth()->id())
+            ->form([
+                Textarea::make('motivo_cancelacion')
+                    ->label('Motivo de cancelación')
+                    ->required()
+                    ->maxLength(500)
+                    ->placeholder('Explica por qué deseas cancelar tu solicitud...'),
+            ])
+            ->modalHeading(fn (Solicitud $record) => 'Cancelar FOLIO-' . str_pad($record->id_solicitud, 5, '0', STR_PAD_LEFT))
+            ->modalDescription(fn (Solicitud $record) => '¿Seguro que deseas cancelar la solicitud FOLIO-' . str_pad($record->id_solicitud, 5, '0', STR_PAD_LEFT) . '?')
+            ->modalSubmitActionLabel('Confirmar cancelación')
+            ->action(function (Solicitud $record, array $data): void {
+                static::cancelarPropia($record, (string) ($data['motivo_cancelacion'] ?? ''));
+                Notification::make()->title('Solicitud cancelada')->success()->send();
+            });
+    }
+
+    /**
+     * Cancela una solicitud propia en estado Pendiente con verificación estricta en servidor (G-11).
+     */
+    public static function cancelarPropia(Solicitud $record, string $motivoCancelacion): Solicitud
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->activo || (int) $record->id_usuario !== (int) $user->id) {
+            abort(403, 'Solo puedes cancelar tus propias solicitudes.');
+        }
+
+        return DB::transaction(function () use ($record, $user, $motivoCancelacion): Solicitud {
+            $solicitud = Solicitud::whereKey($record->id_solicitud)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($solicitud->estado !== 'Pendiente') {
+                throw ValidationException::withMessages([
+                    'estado' => ["Solo puedes cancelar una solicitud en estado Pendiente (actual: {$solicitud->estado})."],
+                ]);
+            }
+
+            $motivoLimpio = trim($motivoCancelacion);
+            $obsActual = trim((string) ($solicitud->observaciones ?? ''));
+            $linea = "CANCELADO por {$user->name}: {$motivoLimpio}";
+
+            $solicitud->update([
+                'estado' => 'Cancelado',
+                'observaciones' => $obsActual !== '' ? "{$obsActual}\n{$linea}" : $linea,
+            ]);
+
+            return $solicitud->fresh();
+        });
     }
 
     public static function puedeDescargarActaEntrega(?Solicitud $record): bool

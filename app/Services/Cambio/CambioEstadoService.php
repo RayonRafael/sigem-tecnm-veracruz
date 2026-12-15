@@ -193,11 +193,12 @@ class CambioEstadoService
             ? $ctx['tipo_servicio']
             : 'Preventivo';
 
+        $esAdmin = (bool) auth()->user()?->esAdmin();
         $tipoServicio = auth()->user()?->esServicioSocial()
             ? 'Servicio Social'
             : 'Personal Técnico';
 
-        Mantenimiento::create([
+        $payload = [
             'id_inventario' => $record->id_inventario,
             'id_usuario_solicita' => $userId ?? auth()->id(),
             'tipo_mantenimiento' => $tipoMant,
@@ -205,9 +206,16 @@ class CambioEstadoService
             'nombre_tecnico' => $ctx['user_model']?->name ?? auth()->user()?->name ?? 'Personal Técnico',
             'descripcion_falla' => $ctx['descripcion_falla'] ?? 'Enviado desde cambio masivo',
             'fecha_solicitud' => now(),
-            'estado' => EstadoMantenimiento::PendienteRevisionAdmin->value,
+            'estado' => $esAdmin
+                ? EstadoMantenimiento::EnProceso->value
+                : EstadoMantenimiento::PendienteRevisionAdmin->value,
             'observaciones' => $ctx['motivo'] ?? null,
-        ]);
+        ];
+        if ($esAdmin) {
+            $payload['fecha_inicio'] = now();
+        }
+
+        Mantenimiento::create($payload);
 
         // MantenimientoObserver::created() ya bloquea el equipo en 'En Mantenimiento' y registra HistorialEstado.
     }

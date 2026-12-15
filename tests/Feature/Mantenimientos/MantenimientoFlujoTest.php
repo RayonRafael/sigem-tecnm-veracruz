@@ -44,6 +44,8 @@ class MantenimientoFlujoTest extends TestCase
             'modelo' => 'OptiPlex',
             'tipo_propiedad' => 'Propio',
             'estado' => 'Disponible',
+            'estado_registro' => 'Aprobado',
+            'aprobado' => true,
             'fecha_registro' => now(),
             'id_usuario' => $user->id,
         ]);
@@ -200,7 +202,7 @@ class MantenimientoFlujoTest extends TestCase
         $this->assertDatabaseHas('mantenimiento', [
             'id_inventario' => $inv->id_inventario,
             'tipo_mantenimiento' => 'Correctivo',
-            'estado' => 'Pendiente Revision Admin',
+            'estado' => 'En proceso',
             'id_usuario_solicita' => $adminUser->id,
         ]);
     }

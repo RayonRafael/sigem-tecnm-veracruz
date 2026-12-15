@@ -116,6 +116,7 @@ class ExperienciaGeneralP0UxTest extends TestCase
             'area_id' => $this->area->id_area,
             'aula' => 'A101',
             'tipo_propiedad' => 'Propio',
+            'estado_registro' => 'Aprobado',
             'aprobado' => true,
         ], $overrides));
     }

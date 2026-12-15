@@ -50,11 +50,18 @@ class CreateMantenimiento extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $esAdmin = (bool) auth()->user()?->esAdmin();
+
         $data['id_usuario_solicita'] = auth()->id();
         $data['tipo_servicio'] = auth()->user()?->hasRole('Servicio Social')
             ? 'Servicio Social'
             : 'Personal Técnico';
-        $data['estado'] = EstadoMantenimiento::PendienteRevisionAdmin->value;
+        $data['estado'] = $esAdmin
+            ? EstadoMantenimiento::EnProceso->value
+            : EstadoMantenimiento::PendienteRevisionAdmin->value;
+        if ($esAdmin) {
+            $data['fecha_inicio'] = now();
+        }
         $data['fecha_solicitud'] = now();
 
         return $data;
@@ -67,6 +74,8 @@ class CreateMantenimiento extends CreateRecord
 
     protected function getCreatedNotificationTitle(): ?string
     {
-        return 'Reporte de mantenimiento enviado';
+        return auth()->user()?->esAdmin()
+            ? 'Mantenimiento autorizado automáticamente'
+            : 'Reporte de mantenimiento enviado';
     }
 }

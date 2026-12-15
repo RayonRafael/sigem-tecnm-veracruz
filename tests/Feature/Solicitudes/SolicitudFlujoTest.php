@@ -262,7 +262,8 @@ class SolicitudFlujoTest extends TestCase
         $this->assertNotNull($solicitud);
         $this->assertEquals('Asignacion Temporal', $solicitud->tipo_movimiento);
         $this->assertEquals($receptor->id_receptor, $solicitud->id_receptor);
-        $this->assertEquals('Pendiente', $solicitud->estado);
+        // G-10: Cuando la crea Admin, se auto-autoriza al momento
+        $this->assertEquals('Autorizado', $solicitud->estado);
         $this->assertEquals($adminUser->id, $solicitud->id_usuario);
 
         $detalle = DetalleSolicitud::where('id_solicitud', $solicitud->id_solicitud)->first();

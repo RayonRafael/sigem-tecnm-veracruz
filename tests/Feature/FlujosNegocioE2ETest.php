@@ -425,8 +425,9 @@ class FlujosNegocioE2ETest extends TestCase
         ], $this->admin->id, EstadoInventario::Disponible->value);
 
         $mant = Mantenimiento::where('id_inventario', $eq->id_inventario)->firstOrFail();
-        $this->assertSame(EstadoMantenimiento::PendienteRevisionAdmin->value, $mant->estado);
-        $this->assertNull($mant->fecha_inicio);
+        // G-10: Cuando el Admin envía a mantenimiento, pasa directamente a En proceso con fecha_inicio
+        $this->assertSame(EstadoMantenimiento::EnProceso->value, $mant->estado);
+        $this->assertNotNull($mant->fecha_inicio);
         $this->assertSame(EstadoInventario::EnMantenimiento->value, $eq->fresh()->estado);
 
         // Segundo envío sobre el mismo equipo falla por doble mantenimiento

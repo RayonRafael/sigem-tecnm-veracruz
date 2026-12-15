@@ -131,6 +131,12 @@ class InventarioCambioAreaService
             throw new AuthorizationException('El equipo ya se encuentra en baja o con un trámite pendiente.');
         }
 
+        if ($inventario->estado_registro !== 'Aprobado' || ! $inventario->aprobado) {
+            throw ValidationException::withMessages([
+                'estado' => ['No se puede solicitar cambio de área de un equipo no aprobado.'],
+            ]);
+        }
+
         if (ValidacionCambioService::esEstadoBloqueado($inventario->estado)) {
             throw ValidationException::withMessages([
                 'estado' => ["Un equipo en estado \"{$inventario->estado}\" no puede cambiar de área."],
@@ -143,14 +149,17 @@ class InventarioCambioAreaService
             $userId = $inventario->resolverUsuarioId($usuarioId);
             $estadoAnterior = $inventario->estado ?? EstadoInventario::Disponible->value;
 
-            [$salonIdFinal, $aulaTexto] = self::resolverSalonYAula($salonId, $areaId);
+            // G-08: Al solicitar cambio de área NO crear Salon en BD todavía; se creará solo al aprobar si vino aula texto nueva
+            [$salonIdFinal, $aulaTexto] = self::resolverSalonYAula($salonId, $areaId, false);
             $salonIdFinal = self::validarSalonEnArea($salonIdFinal, $areaId);
+            $esAulaTextoNueva = is_string($salonId) && ! is_numeric($salonId) && filled($aulaTexto) && $salonIdFinal === null;
 
             $solicitudData = [
                 'departamento_id' => $departamentoId,
                 'area_id' => $areaId,
                 'salon_id' => $salonIdFinal,
                 'aula' => $aulaTexto,
+                'crear_salon_al_aprobar' => $esAulaTextoNueva,
                 'estacion' => $estacion,
                 'motivo' => $motivo,
                 'solicitado_por' => $userId,
@@ -236,6 +245,13 @@ class InventarioCambioAreaService
             $salon = $solicitud['salon_id'] ?? null;
             $aula = $solicitud['aula'] ?? ($salon ? Salon::find($salon)?->nombre : null);
             $estacion = $solicitud['estacion'] ?? null;
+
+            // G-08: Crear Salon SOLO al aprobar si venía aula texto nueva pendiente de crear
+            if (! empty($solicitud['crear_salon_al_aprobar']) && filled($aula) && empty($salon) && filled($area)) {
+                [$salonResuelto, $aulaResuelta] = self::resolverSalonYAula($aula, $area, true);
+                $salon = $salonResuelto;
+                $aula = $aulaResuelta ?? $aula;
+            }
 
             $inventario->skipHistorialObserver = true;
 
@@ -373,7 +389,7 @@ class InventarioCambioAreaService
     /**
      * @return array{0: ?int, 1: ?string}
      */
-    private static function resolverSalonYAula($salonId, $areaId): array
+    private static function resolverSalonYAula($salonId, $areaId, bool $crearSiNoExiste = true): array
     {
         $aulaTexto = null;
         $salonIdFinal = null;
@@ -394,7 +410,7 @@ class InventarioCambioAreaService
                     ]);
                 }
                 $salonIdFinal = $salonObj->id;
-            } else {
+            } elseif ($crearSiNoExiste && filled($areaId)) {
                 $salonObj = Salon::create([
                     'nombre' => $aulaTexto,
                     'area_id' => $areaId,
